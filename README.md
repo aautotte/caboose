@@ -96,7 +96,8 @@ works offline, and it doesn't phone home.
 
 ### Conflicts
 
-- A three-way merge tool: yours, the common ancestor and theirs side by side. Pick lines, edit the result and save.
+- A three-way merge tool: yours, the common ancestor and theirs side by side, scrolling together. Pick lines, edit
+  the result and save.
 - A paused merge, rebase or cherry-pick says what's left, with Continue and Abort.
 - Open a conflict in your own merge tool instead, if you prefer.
 

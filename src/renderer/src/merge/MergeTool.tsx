@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, Columns3, FileWarning, Lightbulb, RotateCcw, Shuffle, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Columns3, FileWarning, Lightbulb, Link2, RotateCcw, Shuffle, X } from 'lucide-react'
 import type { ConflictFile, ConflictWhy, MergeAgain, MergeAgainHow } from '../../../shared/types'
 import { Badge, Button, Checkbox, DropdownMenu, EmptyState, IconButton, Tooltip, type MenuEntry } from '@/ui'
 import { cn } from '@/ui/cn'
@@ -10,6 +10,7 @@ import { setPrefs, useApp } from '@/store'
 import * as act from '@/actions'
 import { baseLines, compose, eolOf, hasMarkers, parseConflicts, rangesIn, type Pick, type Segment } from './conflicts'
 import { suggest, wordMarks, type Marked, type Suggestion } from './suggest'
+import { alignScroll } from './scrollSync'
 
 const againName: Record<MergeAgainHow, string> = {
   'ignore-space': 'Ignoring changes in spacing',
@@ -40,6 +41,33 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
   const [saving, setSaving] = useState(false)
   const paneRefs = useRef<Array<HTMLDivElement | null>>([])
   const showBase = useApp((s) => s.prefs.mergeShowBase)
+  const together = useApp((s) => s.prefs.mergeScrollTogether)
+  // The scrolling columns, and where a column was just scrolled to so it follows another: its own scroll event
+  // for that move is then not passed on, or the columns would keep moving each other.
+  const columns = useRef<Record<'ours' | 'base' | 'theirs', HTMLDivElement | null>>({ ours: null, base: null, theirs: null })
+  const moved = useRef(new Map<HTMLElement, { top: number; left: number }>())
+  const followFrom = (from: HTMLElement): void => {
+    for (const to of Object.values(columns.current)) {
+      if (!to || to === from) continue
+      const before = { top: to.scrollTop, left: to.scrollLeft }
+      alignScroll(from, to)
+      if (to.scrollTop !== before.top || to.scrollLeft !== before.left) moved.current.set(to, { top: to.scrollTop, left: to.scrollLeft })
+    }
+  }
+  const onColumnScroll = (e: React.UIEvent<HTMLDivElement>): void => {
+    const el = e.currentTarget
+    const was = moved.current.get(el)
+    if (was) {
+      moved.current.delete(el)
+      if (Math.abs(el.scrollTop - was.top) <= 1 && Math.abs(el.scrollLeft - was.left) <= 1) return
+    }
+    if (together) followFrom(el)
+  }
+  // A column that appears (the base shown), or the option turned on: line it up with yours.
+  useEffect(() => {
+    if (together && columns.current.ours) followFrom(columns.current.ours)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [together, showBase])
 
   useEffect(() => {
     let live = true
@@ -263,11 +291,20 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
   const basePane = (): React.JSX.Element => {
     ci = -1
     return (
-      <div role="group" aria-label="Base lines" tabIndex={0} className="min-h-0 flex-1 overflow-auto font-mono text-code outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">
+      <div
+        role="group"
+        aria-label="Base lines"
+        tabIndex={0}
+        ref={(el) => {
+          columns.current.base = el
+        }}
+        onScroll={onColumnScroll}
+        className="relative min-h-0 flex-1 overflow-auto font-mono text-code outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+      >
         {segs.map((s, i) => {
           if (s.kind === 'common') {
             return (
-              <pre key={i} className="px-3 whitespace-pre text-muted">
+              <pre key={i} data-seg={i} className="px-3 whitespace-pre text-muted">
                 {s.lines.join('\n') || ' '}
               </pre>
             )
@@ -275,7 +312,7 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
           const idx = ++ci
           const lines = bases[idx]
           return (
-            <div key={i} className={cn('my-1 border-y border-border bg-surface-raised', idx === current && 'outline-2 -outline-offset-2 outline-focus-ring')}>
+            <div key={i} data-seg={i} className={cn('my-1 border-y border-border bg-surface-raised', idx === current && 'outline-2 -outline-offset-2 outline-focus-ring')}>
               <div className="flex h-8 items-center px-3 font-sans text-xs text-muted">
                 <span>{lines === null ? 'Not available' : file.base === null ? 'Nothing here before: both sides added this file' : lines.length === 0 ? 'Nothing here before (both sides added lines)' : `Before: ${lines.length === 1 ? '1 line' : `${lines.length} lines`}`}</span>
                 <span className="ml-auto">Conflict {idx + 1}</span>
@@ -296,12 +333,16 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
         role="group"
         aria-label={which === 'ours' ? 'Your lines' : 'Their lines'}
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-auto font-mono text-code outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+        ref={(el) => {
+          columns.current[which] = el
+        }}
+        onScroll={onColumnScroll}
+        className="relative min-h-0 flex-1 overflow-auto font-mono text-code outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
       >
         {segs.map((s, i) => {
           if (s.kind === 'common') {
             return (
-              <pre key={i} className="px-3 whitespace-pre text-muted">
+              <pre key={i} data-seg={i} className="px-3 whitespace-pre text-muted">
                 {s.lines.join('\n') || ' '}
               </pre>
             )
@@ -316,6 +357,7 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
           return (
             <div
               key={i}
+              data-seg={i}
               ref={(el) => {
                 if (which === 'ours') paneRefs.current[idx] = el
               }}
@@ -407,6 +449,11 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
         <Tooltip content={showBase ? 'Hide the common ancestor column' : 'Show what both sides started from, between them'}>
           <IconButton label="Show the base (common ancestor)" pressed={showBase} onClick={() => setPrefs({ mergeShowBase: !showBase })}>
             <Columns3 size={16} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content={together ? 'Scroll each column on its own' : 'Scroll yours, the base and theirs together, keeping the same lines in view'}>
+          <IconButton label="Scroll the columns together" pressed={together} onClick={() => setPrefs({ mergeScrollTogether: !together })}>
+            <Link2 size={16} />
           </IconButton>
         </Tooltip>
         {again.length ? (
