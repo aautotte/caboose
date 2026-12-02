@@ -38,6 +38,8 @@ The top shows **yours** (the branch you're on) and **theirs** (what's coming in)
 - For each conflict, pick the lines to use from either side: **Use this line** or **Use these lines**. Picks from
   both sides go in the order you pick them.
 - **Previous conflict** and **Next conflict** jump between them.
+- Yours, the base and theirs scroll together, keeping the same lines side by side even where a conflict is
+  longer on one side. **Scroll the columns together** in the toolbar turns this off, to scroll each on its own.
 - **Keep yours** or **Keep theirs** resolves the whole file one way.
 - You can type in the merged result directly. **Rebuild from picks** drops your edits and starts again from the
   picks.

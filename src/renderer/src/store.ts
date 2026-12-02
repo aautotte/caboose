@@ -194,6 +194,8 @@ export interface Prefs {
   editorCommand: string
   /** Show the common ancestor's lines between yours and theirs in the merge tool. */
   mergeShowBase: boolean
+  /** The merge tool's Yours, Base and Theirs columns scroll together, each keeping the same lines in view. */
+  mergeScrollTogether: boolean
   /** Diffs leave out lines that only changed whitespace (git diff -w). Line staging is off while it's on. */
   diffIgnoreWs: boolean
   /** Unchanged lines shown above and below each change (git diff -U), one of DIFF_CONTEXT_STEPS. */
@@ -235,6 +237,7 @@ export const defaultPrefs: Prefs = {
   terminalCommand: '',
   editorCommand: '',
   mergeShowBase: true,
+  mergeScrollTogether: true,
   diffIgnoreWs: false,
   diffContext: 3,
   showUntracked: true,
