@@ -35,7 +35,8 @@ to see them, click for their menus.
 - **Hide from the graph**: from a branch's or tag's menu, or press **H** on it in the branches panel. The eye on
   a section header hides or shows the whole section. Hidden branches stay listed in the panel, with their eye
   showing, and **Show all branches in the graph** (command palette) brings them all back.
-- **Pin to the left of the graph**: keeps a branch, usually main, in the leftmost lane.
+- **Pin to the left of the graph**: keeps a branch, usually main, in the leftmost lane. It's also first in the
+  branches panel, above the folders, with a pin.
 
 The branches panel has a **Filter** box (Ctrl+Alt+F) that narrows branches, tags and stashes as you type.
 

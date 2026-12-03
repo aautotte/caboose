@@ -385,10 +385,15 @@ interface FolderNode {
 }
 type TreeNode = FolderNode | { kind: 'leaf'; ref: Ref; name: string }
 
-/** Branch names grouped on "/" into folders: feature/a and feature/b sit under "feature". Folders first, then branches. */
-function buildTree(refs: Ref[], nameOf: (r: Ref) => string, key: string): TreeNode[] {
+/**
+ * Branch names grouped on "/" into folders: feature/a and feature/b sit under "feature". Folders first, then branches.
+ * The branch pinned to the left of the graph comes before them all, under its full name, out of its folder.
+ */
+function buildTree(refs: Ref[], nameOf: (r: Ref) => string, key: string, pinned?: string | null): TreeNode[] {
   const root: FolderNode = { kind: 'folder', key, name: '', children: [], refs: [] }
+  const pin = refs.find((r) => r.name === pinned)
   for (const r of refs) {
+    if (r === pin) continue
     const parts = nameOf(r).split('/')
     let node = root
     for (const part of parts.slice(0, -1)) {
@@ -406,7 +411,7 @@ function buildTree(refs: Ref[], nameOf: (r: Ref) => string, key: string): TreeNo
     for (const n of list) if (n.kind === 'folder') sort(n.children)
     return list.sort((a, b) => Number(b.kind === 'folder') - Number(a.kind === 'folder'))
   }
-  return sort(root.children)
+  return [...(pin ? [{ kind: 'leaf' as const, ref: pin, name: nameOf(pin) }] : []), ...sort(root.children)]
 }
 
 const COLLAPSED_KEY = (repoId: string): string => `caboose.collapsed.${repoId}`
@@ -689,12 +694,12 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
   const sectionFold = { isOpen: (title: string) => !collapsed.has(sectionKey(title)), toggle: (title: string) => toggleFolder(sectionKey(title)), menu: foldMenu }
 
   // Local branches and tags picked with Ctrl / Shift-click, to push, delete or hide several at once.
-  const localTree = buildTree(shownLocals, (r) => r.short, 'local')
+  const localTree = buildTree(shownLocals, (r) => r.short, 'local', view.pinned)
   const visibleLeaves = (nodes: TreeNode[]): Ref[] => nodes.flatMap((n) => (n.kind === 'leaf' ? [n.ref] : isOpen(n.key) ? visibleLeaves(n.children) : []))
   const branchPick = usePick(repoId, visibleLeaves(localTree).map((r) => r.short))
   const tagPick = usePick(repoId, shownTags.map((r) => r.short))
   // Remote branches, in the order they show: each open remote's tree (or the only remote's).
-  const remoteTree = (remote: string, list: Ref[]): TreeNode[] => buildTree(list.filter((r) => shownRemotes.includes(r)), (r) => r.short.slice(remote.length + 1), `remote:${remote}`)
+  const remoteTree = (remote: string, list: Ref[]): TreeNode[] => buildTree(list.filter((r) => shownRemotes.includes(r)), (r) => r.short.slice(remote.length + 1), `remote:${remote}`, view.pinned)
   const remotePick = usePick(
     repoId,
     [...byRemote.entries()].flatMap(([remote, list]) => (single || isOpen(`remote:${remote}`) ? visibleLeaves(remoteTree(remote, list)).map((r) => r.short) : []))
