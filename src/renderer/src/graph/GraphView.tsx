@@ -809,6 +809,8 @@ function rowMenu(repoId: string, row: CommitRow, refs: DisplayRef[], headBranch:
     if (onRemote) {
       items.push({ type: 'item', label: `Delete ${onRemote.remote}/${onRemote.name}…`, danger: true, icon: <Trash2 size={14} />, onSelect: () => act.deleteRemoteBranch(repoId, onRemote.remote, onRemote.name) })
     }
+    // As in the branches panel and a tag's menu. The name as the submenu shows it: "origin/x" for a remote branch.
+    items.push({ type: 'separator' }, { type: 'item', label: 'Copy name', icon: <Copy size={14} />, onSelect: () => void navigator.clipboard.writeText(r.name) })
     entries.push({ type: 'sub', label: r.name, icon: <GitBranch size={14} />, items })
   }
   for (const r of refs.filter((x) => x.kind === 'tag')) entries.push({ type: 'sub', label: r.name, icon: <Tag size={14} />, items: tagMenu(repoId, r.name, remotes) })
