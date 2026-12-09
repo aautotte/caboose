@@ -53,12 +53,20 @@ export async function boot(): Promise<void> {
   const list = await attempt(() => call('repo.list', {}))
   const tabs = list?.open ?? []
   useApp.setState({ tabs, active: tabs[0]?.id ?? 'home', ready: true })
-  for (const t of tabs) void loadRepo(t.id)
+  // The tab on screen first, then the others one at a time: all at once, several big repositories made the one being
+  // looked at wait behind the rest. One opened in the meantime (by switching to it) isn't loaded again.
+  void (async () => {
+    for (const t of tabs) if (!useApp.getState().repos[t.id] && useApp.getState().tabs.some((x) => x.id === t.id)) await loadRepo(t.id)
+  })()
   void loadGitHub().then(() => {
     for (const t of tabs) void loadPulls(t.id)
   })
   on('repo:changed', (e) => {
-    if (!useApp.getState().repos[e.repoId]) return
+    const s = useApp.getState()
+    if (!s.repos[e.repoId]) return
+    // A tab not on screen only notes what changed, and catches up when it's shown: reading several big repositories
+    // on every change elsewhere kept the one being looked at waiting.
+    if (s.active !== e.repoId) return markStale(e.repoId, e.what.includes('refs') ? 'refs' : 'status')
     // A full load started since these changes (the action that made them, or the window's focus) shows them already.
     if ((loadStarted.get(e.repoId) ?? 0) >= e.at) return
     if (e.what.includes('refs')) void loadRepo(e.repoId, { keepSelection: true })
@@ -107,8 +115,26 @@ export async function pickAndOpen(): Promise<void> {
 // The tabs by when they were last open, the latest first: closing the one you're on goes back to the one before it.
 let lastUsed: string[] = []
 useApp.subscribe((s, prev) => {
-  if (s.active !== prev.active) lastUsed = [s.active, ...[prev.active, ...lastUsed].filter((id) => id !== s.active)].filter((id, i, all) => all.indexOf(id) === i)
+  if (s.active === prev.active) return
+  lastUsed = [s.active, ...[prev.active, ...lastUsed].filter((id) => id !== s.active)].filter((id, i, all) => all.indexOf(id) === i)
+  if (s.active !== 'home') catchUp(s.active)
 })
+
+/** What changed in each tab while it wasn't on screen: its branches and commits ('refs'), or only its files. */
+const stale = new Map<string, 'refs' | 'status'>()
+function markStale(repoId: string, what: 'refs' | 'status'): void {
+  if (stale.get(repoId) !== 'refs') stale.set(repoId, what)
+}
+
+/** A tab shown again reads what changed while it was hidden, once; one never loaded (startup is still on it) loads now. */
+function catchUp(repoId: string): void {
+  if (!useApp.getState().tabs.some((t) => t.id === repoId)) return
+  if (!useApp.getState().repos[repoId]) return void loadRepo(repoId)
+  const what = stale.get(repoId)
+  stale.delete(repoId)
+  if (what === 'refs') void loadRepo(repoId, { keepSelection: true })
+  else if (what === 'status') void loadStatus(repoId)
+}
 
 export async function closeTab(repoId: string): Promise<void> {
   await attempt(() => call('repo.close', { repoId }))
@@ -212,7 +238,27 @@ export async function refreshOnReturn(repoId: string): Promise<void> {
   else await loadRepo(repoId, { keepSelection: true })
 }
 
-export async function loadStatus(repoId: string): Promise<void> {
+// One status read per repository at a time: changes seen while one runs are read once, by a single one after it.
+const statusLoads = new Map<string, { running: Promise<void>; next: Promise<void> | null }>()
+
+export function loadStatus(repoId: string): Promise<void> {
+  const load = statusLoads.get(repoId)
+  if (!load) return startStatus(repoId)
+  load.next ??= load.running.then(() => startStatus(repoId))
+  return load.next
+}
+
+function startStatus(repoId: string): Promise<void> {
+  if (stale.get(repoId) === 'status') stale.delete(repoId)
+  const running: Promise<void> = readStatus(repoId).finally(() => {
+    const load = statusLoads.get(repoId)
+    if (load?.running === running && !load.next) statusLoads.delete(repoId)
+  })
+  statusLoads.set(repoId, { running, next: null })
+  return running
+}
+
+async function readStatus(repoId: string): Promise<void> {
   const seq = next(statusSeq, repoId)
   try {
     const [status, undo] = await Promise.all([call('status.get', { repoId }), call('undo.peek', { repoId })])
@@ -531,6 +577,7 @@ export function loadRepo(repoId: string, opts: { keepSelection?: boolean } = {})
 
 function startLoad(repoId: string, keepSelection: boolean): Promise<void> {
   loadStarted.set(repoId, Date.now())
+  stale.delete(repoId)
   const running = readRepo(repoId, { keepSelection })
     .catch(() => {})
     .finally(() => {
@@ -2412,7 +2459,9 @@ async function backgroundFetch(repoId: string): Promise<void> {
   } finally {
     patchRepo(repoId, (r) => ({ busy: { ...r.busy, fetch: undefined } }))
   }
-  await loadRepo(repoId, { keepSelection: true })
+  // A tab not on screen shows what came in when it's shown.
+  if (useApp.getState().active === repoId) await loadRepo(repoId, { keepSelection: true })
+  else markStale(repoId, 'refs')
 }
 
 // ---------- stash names, graph layout, focus ----------

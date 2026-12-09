@@ -6,6 +6,13 @@ import type { GitRunner } from './git/runner'
 type What = RepoChangedEvent['what'][number]
 
 const DEBOUNCE_MS = 300
+/**
+ * Changes that keep coming (a build, an install, an editor saving as you type) pushed the debounce back for as long as
+ * they lasted, and the screen stayed behind all that time. They're sent at least this often.
+ */
+const MAX_WAIT_MS = 1000
+/** More changed files than this in one go aren't checked against .gitignore: something that big is read anyway. */
+const MAX_CHECKED = 500
 
 /**
  * On Linux, Node has no native recursive watch: it walks the whole folder and watches every directory and file
@@ -97,6 +104,11 @@ export class Watcher {
   private pending = new Map<string, Set<What>>()
   private lastSeen = new Map<string, number>()
   private timers = new Map<string, NodeJS.Timeout>()
+  /** When the oldest change not yet sent was seen. */
+  private firstSeen = new Map<string, number>()
+  /** The files changed since the last send (relative to the repository), for the .gitignore check; null: too many. */
+  private files = new Map<string, Set<string> | null>()
+  private paths = new Map<string, string>()
 
   constructor(
     private runner: GitRunner,
@@ -116,8 +128,10 @@ export class Watcher {
 
   start(repoId: string, path: string): void {
     if (this.watchers.has(repoId)) return
-    const note = (what: What | null, full?: string): void => {
+    this.paths.set(repoId, path)
+    const note = (what: What | null, full?: string, file?: string): void => {
       if (!what) return
+      if (what === 'worktree') this.noteFile(repoId, file)
       const set = this.pending.get(repoId) ?? new Set<What>()
       set.add(what)
       this.pending.set(repoId, set)
@@ -134,7 +148,7 @@ export class Watcher {
       return
     }
     try {
-      const w = watch(path, { recursive: true }, (_event, file) => file && note(notRead(classify(String(file)), join(path, String(file))), join(path, String(file))))
+      const w = watch(path, { recursive: true }, (_event, file) => file && note(notRead(classify(String(file)), join(path, String(file))), join(path, String(file)), String(file)))
       // A watch can fail (on Windows, a folder it covers gets deleted by a checkout, say): watching stopped for good
       // then, and nothing done outside the app showed. Start again, and refresh everything once.
       w.on('error', () => this.restart(repoId, path))
@@ -229,6 +243,34 @@ export class Watcher {
     this.timers.delete(repoId)
     this.pending.delete(repoId)
     this.lastSeen.delete(repoId)
+    this.firstSeen.delete(repoId)
+    this.files.delete(repoId)
+    this.paths.delete(repoId)
+  }
+
+  /** A file of the working tree changed; unnamed, or too many, and the change can't be ruled out as ignored. */
+  private noteFile(repoId: string, file: string | undefined): void {
+    const set = this.files.has(repoId) ? this.files.get(repoId)! : new Set<string>()
+    if (!set || !file || set.size >= MAX_CHECKED) return void this.files.set(repoId, null)
+    set.add(file.split('\\').join('/'))
+    this.files.set(repoId, set)
+  }
+
+  /**
+   * Whether every file changed is one git ignores (a build's output, node_modules): nothing on screen shows them, and
+   * on a big repository reading the status for them again and again kept the app busy. One check-ignore for them all.
+   */
+  private async allIgnored(repoId: string, files: Set<string>): Promise<boolean> {
+    const cwd = this.paths.get(repoId)
+    if (!cwd || files.size === 0) return false
+    try {
+      // Tracked files are never "ignored" here (check-ignore asks the index), so a change to one is always shown.
+      const r = await this.runner.run({ cwd, repoId, args: ['check-ignore', '-z', '--stdin'], stdin: [...files].join('\0') + '\0', okCodes: [0, 1] })
+      const ignored = new Set(r.stdout.split('\0').filter(Boolean))
+      return [...files].every((f) => ignored.has(f))
+    } catch {
+      return false
+    }
   }
 
   stopAll(): void {
@@ -237,15 +279,30 @@ export class Watcher {
 
   private schedule(repoId: string): void {
     clearTimeout(this.timers.get(repoId))
+    const now = Date.now()
+    if (!this.firstSeen.has(repoId)) this.firstSeen.set(repoId, now)
+    const wait = Math.max(0, Math.min(DEBOUNCE_MS, this.firstSeen.get(repoId)! + MAX_WAIT_MS - now))
     this.timers.set(
       repoId,
       setTimeout(() => {
         const set = this.pending.get(repoId)
         const at = this.lastSeen.get(repoId) ?? Date.now()
+        const files = this.files.get(repoId)
         this.pending.delete(repoId)
         this.lastSeen.delete(repoId)
-        if (set && set.size) this.emit({ repoId, what: [...set], at })
-      }, DEBOUNCE_MS)
+        this.firstSeen.delete(repoId)
+        this.files.delete(repoId)
+        this.timers.delete(repoId)
+        if (!set || !set.size) return
+        // Only files changed, all of them ignored: nothing to show.
+        if (set.size === 1 && set.has('worktree') && files) {
+          void this.allIgnored(repoId, files).then((ignored) => {
+            if (!ignored && this.watchers.has(repoId)) this.emit({ repoId, what: ['worktree'], at })
+          })
+          return
+        }
+        this.emit({ repoId, what: [...set], at })
+      }, wait)
     )
   }
 }
