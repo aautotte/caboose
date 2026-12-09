@@ -1196,8 +1196,11 @@ export class RepoOps {
    */
   async checkout(ref: string, opId?: string, onProgress?: RunOptions['onProgress']): Promise<void> {
     this.safeRev(ref)
-    const run = (args: string[]): Promise<string> => this.mut(['switch', '--progress', ...args], { opId, onProgress, timeoutMs: 30 * 60_000 })
-    const local = await this.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${ref}`])
+    // Parallel checkout (one worker per core): on Windows it writes the files of a far jump about a quarter faster.
+    // A repository or user that set checkout.workers keeps its own setting.
+    const [set, local] = await Promise.all([this.tryGit(['config', '--get', 'checkout.workers']), this.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${ref}`])])
+    const workers = set ? [] : ['-c', 'checkout.workers=0']
+    const run = (args: string[]): Promise<string> => this.mut([...workers, 'switch', '--progress', ...args], { opId, onProgress, timeoutMs: 30 * 60_000 })
     if (local) return void (await run([ref]))
     const remote = await this.tryGit(['rev-parse', '-q', '--verify', `refs/remotes/${ref}`])
     if (remote) {
@@ -1208,7 +1211,7 @@ export class RepoOps {
       if (exists) return void (await run([name]))
       return void (await run(['-c', name, '--track', ref]))
     }
-    await this.mut(['switch', '--detach', ref])
+    await this.mut([...workers, 'switch', '--detach', ref])
   }
 
   async renameBranch(name: string, newName: string): Promise<void> {

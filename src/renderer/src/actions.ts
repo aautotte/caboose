@@ -559,6 +559,8 @@ export function dismissLfs(repoId: string): void {
 const loads = new Map<string, { running: Promise<void>; next: { keepSelection: boolean; done: Promise<void> } | null }>()
 /** When each repository's latest full load started (ms since the epoch). */
 const loadStarted = new Map<string, number>()
+/** HEAD as each repository's latest full load read it. */
+const loadedHead = new Map<string, string | null>()
 
 export function loadRepo(repoId: string, opts: { keepSelection?: boolean } = {}): Promise<void> {
   const keepSelection = !!opts.keepSelection
@@ -615,7 +617,10 @@ async function readRepo(repoId: string, opts: { keepSelection?: boolean }): Prom
     if (!isLatest(repoSeq, repoId, seq)) return // a newer full load is on its way
     const freshStatus = isLatest(statusSeq, repoId, sseq)
     // HEAD as the screen last showed it: if it moved (a checkout, pull, reset, or a terminal), submodules may follow.
-    const headBefore = useApp.getState().repos[repoId]?.refs?.head.sha ?? null
+    // (As the last full load read it: a switch puts the new branch on screen before this load.)
+    const shown = useApp.getState().repos[repoId]?.refs
+    const headBefore = shown ? (loadedHead.get(repoId) ?? shown.head.sha) : null
+    loadedHead.set(repoId, refs.head.sha)
     patchRepo(repoId, (r) => ({
       refs,
       flow,
@@ -1255,6 +1260,10 @@ async function runCheckout(repoId: string, ref: string): Promise<void> {
   const done = (): void => patchRepo(repoId, (r) => ({ busy: { ...r.busy, checkout: undefined }, progress: null }))
   try {
     await call('branch.checkout', { repoId, ref, opId: newOpId() })
+    // The branch it's on, as soon as git is done: reading the status and the graph can take a while longer on a big
+    // repository, and the dot stayed on the old branch all that time. The commits shown don't change with a switch.
+    const refs = await call('refs.list', { repoId }).catch(() => null)
+    if (refs) patchRepo(repoId, { refs })
     done()
     toast({ tone: 'success', title: `Switched to ${refLabel(ref)}` })
   } catch (err) {

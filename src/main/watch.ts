@@ -66,9 +66,11 @@ function classify(file: string): What | null {
 /**
  * Not a change: Windows reports a folder git only read (its last-access time, updated at most once an hour), and on
  * opening, reading the branches made it look as if one had moved. A real change to a ref also names its file.
+ * The same goes for the working tree's folders: reading the status after a switch made them look changed, and the
+ * whole repository was read a second time. A file added, changed or deleted in a folder is reported by its own name.
  */
 function notRead(what: What | null, full: string): What | null {
-  if (what !== 'refs') return what
+  if (what !== 'refs' && what !== 'worktree') return what
   try {
     return statSync(full).isDirectory() ? null : what
   } catch {
@@ -109,12 +111,27 @@ export class Watcher {
   /** The files changed since the last send (relative to the repository), for the .gitignore check; null: too many. */
   private files = new Map<string, Set<string> | null>()
   private paths = new Map<string, string>()
+  /** Repositories whose watching is stopped while our own command runs, with their folder. */
+  private paused = new Map<string, string>()
 
   constructor(
     private runner: GitRunner,
     private emit: (e: RepoChangedEvent) => void
   ) {
     runner.on('busy', (repoId: string, busy: boolean) => {
+      // Our own command is about to change files: stop watching until it's done. A switch between far-apart branches
+      // rewrites thousands of files, and handling each one's event slowed git itself; some arrived after it ended, too
+      // late to be held, and the whole repository was read a second time. Everything is read once after it anyway.
+      if (busy && !GIT_ONLY && this.watchers.has(repoId)) {
+        this.paused.set(repoId, this.paths.get(repoId)!)
+        for (const w of this.watchers.get(repoId) ?? []) w.close()
+        this.watchers.delete(repoId)
+      }
+      if (!busy && this.paused.has(repoId)) {
+        const path = this.paused.get(repoId)!
+        this.paused.delete(repoId)
+        this.start(repoId, path)
+      }
       if (!busy) {
         // Our own command finished: always refresh everything once.
         const set = this.pending.get(repoId) ?? new Set<What>()
@@ -129,6 +146,8 @@ export class Watcher {
   start(repoId: string, path: string): void {
     if (this.watchers.has(repoId)) return
     this.paths.set(repoId, path)
+    // Opened again while our own command runs: watching starts when it ends.
+    if (this.runner.isBusy(repoId) && !GIT_ONLY && !OFF) return void this.paused.set(repoId, path)
     const note = (what: What | null, full?: string, file?: string): void => {
       if (!what) return
       if (what === 'worktree') this.noteFile(repoId, file)
@@ -239,13 +258,14 @@ export class Watcher {
   stop(repoId: string): void {
     for (const w of this.watchers.get(repoId) ?? []) w.close()
     this.watchers.delete(repoId)
+    this.paused.delete(repoId)
+    this.paths.delete(repoId)
     clearTimeout(this.timers.get(repoId))
     this.timers.delete(repoId)
     this.pending.delete(repoId)
     this.lastSeen.delete(repoId)
     this.firstSeen.delete(repoId)
     this.files.delete(repoId)
-    this.paths.delete(repoId)
   }
 
   /** A file of the working tree changed; unnamed, or too many, and the change can't be ruled out as ignored. */
@@ -274,7 +294,7 @@ export class Watcher {
   }
 
   stopAll(): void {
-    for (const id of [...this.watchers.keys()]) this.stop(id)
+    for (const id of new Set([...this.watchers.keys(), ...this.paused.keys()])) this.stop(id)
   }
 
   private schedule(repoId: string): void {
