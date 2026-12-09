@@ -71,6 +71,10 @@ Your open tabs come back, in the same order, when you restart. Each [profile](se
 Caboose watches the repository. Work you do in a terminal or another tool (a commit, a new branch, a checkout)
 shows up when you come back to the window.
 
+Only the tab you're on keeps up as things change. The other tabs catch up when you switch to them, so several big
+repositories open at once don't slow down the one you're looking at. Changes to files git ignores, such as a build's
+output or `node_modules`, aren't read at all.
+
 ## Open in another app
 
 The arrow button in the toolbar opens the repository in your **terminal**, **editor** or **file manager**. Which
