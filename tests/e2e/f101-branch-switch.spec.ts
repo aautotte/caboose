@@ -58,42 +58,31 @@ async function ranSince(t: number): Promise<Entry[]> {
   }
 }
 
-/** Switches by double-clicking the branch; when the dot reached it (by the page's clock), and what ran. */
-async function switchTo(name: string): Promise<{ dotAt: number; ran: Entry[] }> {
+/**
+ * Switches by double-clicking the branch: what ran, and whether the branch was shown as checked out in the same change
+ * that put the graph read again on screen (the dot waited for the whole reload) or before it.
+ */
+async function switchTo(name: string): Promise<{ withGraph: boolean; ran: Entry[] }> {
   await ranSince(Date.now())
-  const dot = h.page.evaluate(
-    (name) =>
-      new Promise<number>((resolve) => {
-        const check = (): void => {
-          const tree = document.querySelector('[role="tree"][aria-label="Local branches"]')
-          const item = [...(tree?.querySelectorAll('[role="treeitem"]') ?? [])].find((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').startsWith(name))
-          if (item?.getAttribute('aria-current') === 'true') {
-            obs.disconnect()
-            resolve(Date.now())
-          }
-        }
-        const obs = new MutationObserver(check)
-        obs.observe(document.body, { subtree: true, attributes: true, childList: true })
-      }),
-    name
+  const head = h.page.evaluate(
+    ([repoId, name]) => (window as unknown as { __gcWhenHead: (r: string, b: string) => Promise<{ withGraph: boolean }> }).__gcWhenHead(repoId, name),
+    [id, name] as const
   )
   const t = Date.now()
   await branch(name).dblclick()
-  const dotAt = await dot
-  return { dotAt, ran: await ranSince(t) }
+  const { withGraph } = await head
+  await expect(branch(name)).toHaveAttribute('aria-current', 'true')
+  return { withGraph, ran: await ranSince(t) }
 }
 
 const isSwitch = (e: Entry): boolean => e.argv.includes('switch')
 // Only a full load lists the worktrees.
 const fullLoads = (ran: Entry[]): number => ran.filter((e) => e.argv.includes('worktree') && e.argv.includes('list')).length
 
-test('F101-H1 the switch writes files with parallel checkout, and the dot moves before the status is read again', async () => {
-  const { dotAt, ran } = await switchTo('far')
-  const sw = ran.find(isSwitch)!
-  expect(sw.argv).toContain('checkout.workers=0')
-  const status = ran.find((e) => e.startedAt >= sw.finishedAt! && e.argv.includes('status'))!
-  expect(status, 'a status read after the switch').toBeTruthy()
-  expect(dotAt).toBeLessThanOrEqual(status.finishedAt!)
+test('F101-H1 the switch writes files with parallel checkout, and the dot moves before the graph is read again', async () => {
+  const { withGraph, ran } = await switchTo('far')
+  expect(ran.find(isSwitch)!.argv).toContain('checkout.workers=0')
+  expect(withGraph, 'the dot waited for the graph to be read again').toBe(false)
 })
 
 test('F101-H2 a switch that rewrites thousands of files reads the repository once', async () => {
