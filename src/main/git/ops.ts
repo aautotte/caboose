@@ -99,6 +99,12 @@ const MAX_DIFF_LINES = 20_000
 const unified = (full: boolean | undefined, context: number | undefined): string[] =>
   full ? ['--unified=1000000'] : context === undefined ? [] : [`--unified=${context}`]
 const MAX_PATCH_BYTES = 50_000_000
+/**
+ * A path as git should take it: as it is. git reads `[`, `*` and `?` in a path as a pattern, so a file named
+ * `app/[id]/page.tsx` also matched `app/i/page.tsx`: its diff showed the other file's changes, and a discard saved
+ * both, so undoing it failed. (Not through GIT_LITERAL_PATHSPECS: hooks would inherit it.)
+ */
+const lit = (path: string): string => `:(literal)${path}`
 /** git's empty tree: what "all changes" are diffed against before the first commit. */
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
@@ -513,7 +519,7 @@ export class RepoOps {
         if (!setUp && existsSync(join(modules, name)) && modeOf(name) === 'follow') r.restored.push(c.path)
       } else if (o.tidy && setUp) {
         // Gone from this commit: git left the folder. Its history stays under .git/modules, so only changes could be lost.
-        const tracked = (await this.git(['ls-files', '-z', '--', c.path])).length > 0
+        const tracked = (await this.git(['ls-files', '-z', '--', lit(c.path)])).length > 0
         if (tracked) continue
         if (await this.dirty(c.path)) r.skipped.push({ path: c.path, why: 'changes' })
         else {
@@ -998,12 +1004,12 @@ export class RepoOps {
   async diff(rawPath: string, rawOld: string | undefined, source: DiffSource, force = false, full = false, ignoreWs = false, context?: number): Promise<FileDiff> {
     const path = this.safePath(rawPath)
     const old = rawOld ? this.safePath(rawOld) : undefined
-    const specs = old && old !== path ? ['--', old, path] : ['--', path]
+    const specs = old && old !== path ? ['--', lit(old), lit(path)] : ['--', lit(path)]
     // --submodule=short whatever diff.submodule says: a submodule's diff is then its two commits, read below.
     const base = ['--no-color', '--no-ext-diff', '--submodule=short', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...unified(full, context), ...(ignoreWs ? ['-w'] : [])]
     let out: string
     if (source.kind === 'worktree') {
-      const tracked = (await this.git(['ls-files', '-z', '--', path])).length > 0
+      const tracked = (await this.git(['ls-files', '-z', '--', lit(path)])).length > 0
       out = tracked
         ? await this.git(['diff', ...base, ...specs])
         : await this.git(['diff', ...base, '--no-index', '--', '/dev/null', path], { okCodes: [1] })
@@ -1124,11 +1130,11 @@ export class RepoOps {
 
   async stage(paths: string[] | 'all'): Promise<void> {
     if (paths === 'all') await this.mut(['add', '-A'])
-    else await this.mut(['add', '-A', '--', ...this.safePaths(paths)])
+    else await this.mut(['add', '-A', '--', ...this.safePaths(paths).map(lit)])
   }
 
   async unstage(paths: string[] | 'all'): Promise<void> {
-    const spec = paths === 'all' ? ['.'] : this.safePaths(paths)
+    const spec = paths === 'all' ? ['.'] : this.safePaths(paths).map(lit)
     if (await this.headSha()) await this.mut(['restore', '--staged', '--', ...spec])
     else await this.mut(['rm', '--cached', '-r', '-q', '--', ...spec]) // no commits yet: nothing to restore from
   }
@@ -1154,7 +1160,7 @@ export class RepoOps {
     const before = await this.tryGit(['rev-parse', '-q', '--verify', 'refs/stash'])
     // Paths go on stdin: a long list would overflow the command line.
     const spec = paths === 'all' ? [] : ['--pathspec-from-file=-', '--pathspec-file-nul']
-    const stdin = paths === 'all' ? undefined : this.safePaths(paths).join('\0')
+    const stdin = paths === 'all' ? undefined : this.safePaths(paths).map(lit).join('\0')
     await this.mut(['stash', 'push', ignored ? '--all' : '--include-untracked', '-q', '-m', 'Caboose: discarded changes', ...spec], { stdin })
     const after = await this.tryGit(['rev-parse', '-q', '--verify', 'refs/stash'])
     if (!after || after === before) return null
@@ -1523,7 +1529,7 @@ export class RepoOps {
   async resolve(rawPath: string, content: string): Promise<void> {
     const path = this.safePath(rawPath)
     writeFileSync(join(this.repo.path, path), content)
-    await this.mut(['add', '--', path])
+    await this.mut(['add', '--', lit(path)])
   }
 
   async take(rawPath: string, side: 'ours' | 'theirs'): Promise<void> {
@@ -1531,11 +1537,11 @@ export class RepoOps {
     // In a delete / modify conflict the deleting side has no version: taking it means deleting the file.
     const has = await this.tryGit(['cat-file', '-e', `:${side === 'ours' ? 2 : 3}:${path}`])
     if (has === null) {
-      await this.mut(['rm', '-q', '--', path])
+      await this.mut(['rm', '-q', '--', lit(path)])
       return
     }
-    await this.mut(['checkout', side === 'ours' ? '--ours' : '--theirs', '--', path])
-    await this.mut(['add', '--', path])
+    await this.mut(['checkout', side === 'ours' ? '--ours' : '--theirs', '--', lit(path)])
+    await this.mut(['add', '--', lit(path)])
   }
 
   /**
@@ -1650,14 +1656,14 @@ export class RepoOps {
   async applyPartial(input: { path: string; source: 'worktree' | 'index'; hunk: number; header: string; lines: number[] | null; action: 'stage' | 'unstage' | 'discard'; full: boolean; context?: number }): Promise<string> {
     const path = this.safePath(input.path)
     if ((input.action === 'unstage') !== (input.source === 'index')) throw invalid('Stage and discard work on unstaged changes; unstage works on staged ones.')
-    const untracked = input.source === 'worktree' && (await this.git(['ls-files', '-z', '--', path])).length === 0
+    const untracked = input.source === 'worktree' && (await this.git(['ls-files', '-z', '--', lit(path)])).length === 0
     if (untracked && input.action === 'discard') throw invalid('This file is new, so there’s no earlier version to go back to. Discard the whole file instead.')
     // A new file needs an (empty) index entry before part of it can be staged.
-    if (untracked) await this.mut(['add', '-N', '--', path])
+    if (untracked) await this.mut(['add', '-N', '--', lit(path)])
     const base = ['--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ...unified(input.full, input.context)]
-    const raw = await this.git(input.source === 'index' ? ['diff', '--cached', ...base, '--', path] : ['diff', ...base, '--', path])
+    const raw = await this.git(input.source === 'index' ? ['diff', '--cached', ...base, '--', lit(path)] : ['diff', ...base, '--', lit(path)])
     const undoIntent = async (): Promise<void> => {
-      if (untracked) await this.mut(['rm', '--cached', '-q', '--', path])
+      if (untracked) await this.mut(['rm', '--cached', '-q', '--', lit(path)])
     }
     if (/^(rename from|Binary files|GIT binary patch)/m.test(raw)) {
       await undoIntent()
@@ -1951,12 +1957,12 @@ export class RepoOps {
     const path = this.safePath(input.path)
     const head = (await this.headSha()) ?? null
     if (!head) throw invalid('There’s no commit yet to stash against. Make the first commit, then stash.')
-    if ((await this.git(['ls-files', '-z', '--', path])).length === 0) throw invalid('This file is new, so only all of it can be stashed. Stash the whole file from its menu.')
-    if ((await this.tryGit(['diff', '--cached', '--quiet', '--no-ext-diff', 'HEAD', '--', path])) === null)
+    if ((await this.git(['ls-files', '-z', '--', lit(path)])).length === 0) throw invalid('This file is new, so only all of it can be stashed. Stash the whole file from its menu.')
+    if ((await this.tryGit(['diff', '--cached', '--quiet', '--no-ext-diff', 'HEAD', '--', lit(path)])) === null)
       throw invalid('Part of this file is staged, so only all of it can be stashed. Unstage it first, or stash the whole file from its menu.')
     // The same diff the window shows, so the hunk and its lines are the ones picked.
     const base = ['--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ...unified(input.full, input.context)]
-    const raw = await this.git(['diff', ...base, '--', path])
+    const raw = await this.git(['diff', ...base, '--', lit(path)])
     if (/^(new file mode|rename from|Binary files|GIT binary patch)/m.test(raw)) throw invalid('New, renamed and binary files can only be stashed as a whole.')
     const forward = buildPartialPatch(raw, input.hunk, input.lines, false)
     const reverse = buildPartialPatch(raw, input.hunk, input.lines, true)
@@ -2404,7 +2410,7 @@ export class RepoOps {
     if (input.action === 'split' && !message) throw invalid('Add a summary for the new commit.')
     const path = this.safePath(input.path)
     const old = input.oldPath ? this.safePath(input.oldPath) : undefined
-    const specs = old && old !== path ? ['--', old, path] : ['--', path]
+    const specs = old && old !== path ? ['--', lit(old), lit(path)] : ['--', lit(path)]
     const base = ['--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-M']
     let patch: string
     if (!input.part) {
@@ -2446,11 +2452,11 @@ export class RepoOps {
       const applied =
         (await this.tryGit(['apply', '--cached', '--whitespace=nowarn', patchFile])) !== null || (await this.tryGit(['apply', '--cached', '--3way', '--whitespace=nowarn', patchFile])) !== null
       if (!applied) {
-        await this.tryGit(['reset', '-q', '--', ...paths])
+        await this.tryGit(['reset', '-q', '--', ...paths.map(lit)])
         return { ...result, staged: false }
       }
       for (const p of paths) {
-        if ((await this.git(['ls-files', '-z', '--', p])).length) await this.mut(['checkout', '-q', '--', p])
+        if ((await this.git(['ls-files', '-z', '--', lit(p)])).length) await this.mut(['checkout', '-q', '--', lit(p)])
         else rmSync(join(this.repo.path, p), { force: true })
       }
       return { ...result, staged: true }
@@ -2938,7 +2944,7 @@ export class RepoOps {
     const path = this.safePath(rawPath)
     const tool = (await this.tryGit(['config', '--get', kind === 'diff' ? 'diff.tool' : 'merge.tool']))?.trim() || (await this.tryGit(['config', '--get', 'merge.tool']))?.trim()
     if (!tool) throw invalid(`No external ${kind} tool is set. Choose one in Settings, under External tools.`)
-    const args = kind === 'diff' ? ['difftool', '--no-prompt', ...(staged ? ['--cached'] : []), '--', path] : ['mergetool', '--no-prompt', '--', path]
+    const args = kind === 'diff' ? ['difftool', '--no-prompt', ...(staged ? ['--cached'] : []), '--', lit(path)] : ['mergetool', '--no-prompt', '--', lit(path)]
     // Not queued as a repo change: the tool can stay open for hours while the user keeps working.
     await this.git(args, { timeoutMs: 8 * 3600_000 })
   }
@@ -2947,7 +2953,7 @@ export class RepoOps {
 
   async fileHistory(rawPath: string, limit: number): Promise<FileHistoryEntry[]> {
     const path = this.safePath(rawPath)
-    const out = await this.git(['log', '--follow', '-M', `--format=${HISTORY_FORMAT}`, '--name-status', '-z', `-n${limit}`, 'HEAD', '--', path])
+    const out = await this.git(['log', '--follow', '-M', `--format=${HISTORY_FORMAT}`, '--name-status', '-z', `-n${limit}`, 'HEAD', '--', lit(path)])
     const rows = parseFileHistory(out)
     // Merge commits list no files; they keep the name from the commit after them.
     let last = path
