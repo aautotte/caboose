@@ -35,7 +35,9 @@ test('F64-H1: Compare with main, from a branch’s menu: the files that differ a
   await local('feature').click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'Compare with main' }).click()
   await expect(view()).toHaveAccessibleName('Compare main with feature')
-  await expect(view().getByRole('status', { name: 'Comparison summary' })).toHaveText('feature has 2 commits main doesn’t; main has 1 commit feature doesn’t.')
+  await expect(view().getByRole('status', { name: 'Comparison summary' })).toHaveText(
+    'feature has 2 commits main doesn’t; main has 1 commit feature doesn’t.'
+  )
   for (const f of ['a.txt', 'b.txt', 'f.txt']) await expect(files('Different').getByText(f, { exact: true })).toBeVisible()
   await files('Different').getByText('a.txt', { exact: true }).click()
   const diff = view().getByRole('region', { name: 'Changes in a.txt' })
@@ -51,7 +53,9 @@ test('F64-H2: since they split, only what feature changed is left', async () => 
 })
 
 test('F64-H3: the commits only one side has; one opens in the details panel', async () => {
-  await view().getByRole('radio', { name: /^Commits/ }).click()
+  await view()
+    .getByRole('radio', { name: /^Commits/ })
+    .click()
   const onFeature = view().getByRole('list', { name: 'Only on feature' })
   await expect(onFeature.getByRole('button')).toHaveCount(2)
   await expect(onFeature.getByRole('button').first()).toContainText('Change a')
@@ -63,7 +67,9 @@ test('F64-H3: the commits only one side has; one opens in the details panel', as
 test('F64-H4: swap puts the other side first', async () => {
   await view().getByRole('button', { name: 'Swap the two sides' }).click()
   await expect(view()).toHaveAccessibleName('Compare feature with main')
-  await expect(view().getByRole('status', { name: 'Comparison summary' })).toHaveText('main has 1 commit feature doesn’t; feature has 2 commits main doesn’t.')
+  await expect(view().getByRole('status', { name: 'Comparison summary' })).toHaveText(
+    'main has 1 commit feature doesn’t; feature has 2 commits main doesn’t.'
+  )
   await view().getByRole('button', { name: 'Close the comparison' }).click()
 })
 

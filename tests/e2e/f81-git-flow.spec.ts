@@ -29,7 +29,8 @@ const head = (): string => git('rev-parse', '--abbrev-ref', 'HEAD')
 const has = (ref: string): boolean => h.gitOr(repo, 'rev-parse', '-q', '--verify', ref)() !== ''
 const flowBlock = () => h.page.getByRole('navigation', { name: 'Branches and tags' }).getByRole('region', { name: 'Git Flow' })
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
-const local = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const local = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 /** A commit on the checked-out branch, made outside the app. */
 function commit(file: string, content: string, message: string): void {
   writeFileSync(join(repo, file), content)
@@ -37,9 +38,13 @@ function commit(file: string, content: string, message: string): void {
   git('commit', '-q', '-m', message)
 }
 async function start(kind: 'feature' | 'release' | 'hotfix', name: string): Promise<void> {
-  await flowBlock().getByRole('button', { name: `Start a ${kind}` }).click()
+  await flowBlock()
+    .getByRole('button', { name: `Start a ${kind}` })
+    .click()
   await dialog(h.page).getByRole('textbox').fill(name)
-  await dialog(h.page).getByRole('button', { name: `Start ${kind}` }).click()
+  await dialog(h.page)
+    .getByRole('button', { name: `Start ${kind}` })
+    .click()
   await expect(dialog(h.page)).toHaveCount(0)
 }
 
@@ -82,7 +87,9 @@ test('F81-H2: a feature starts from develop and finishes into it with a merge co
   await h.page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
   await flowBlock().getByRole('button', { name: 'Finish feature search' }).click()
-  await expect(dialog(h.page).getByRole('list', { name: 'What it does' })).toContainText('Merge feature/search into develop, with a merge commit.')
+  await expect(dialog(h.page).getByRole('list', { name: 'What it does' })).toContainText(
+    'Merge feature/search into develop, with a merge commit.'
+  )
   await expect(dialog(h.page)).toContainText('Delete feature/search, and check out develop.')
   await dialog(h.page).getByRole('button', { name: 'Finish feature' }).click()
   await expect(toasts()).toContainText('Finished feature/search')

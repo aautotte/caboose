@@ -44,7 +44,12 @@ interface BodyLine {
  * lines would turn "a b" into "b A" instead of "A b".
  * Returns null when nothing would change.
  */
-export function buildPartialPatch(raw: string, index: number, lines: number[] | null, reverse: boolean): { patch: string; header: string } | null {
+export function buildPartialPatch(
+  raw: string,
+  index: number,
+  lines: number[] | null,
+  reverse: boolean
+): { patch: string; header: string } | null {
   const { head, hunks } = splitDiff(raw)
   const h = hunks[index]
   if (!h || !head.length) return null

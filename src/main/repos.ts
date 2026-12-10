@@ -78,7 +78,12 @@ export class Repos {
         .sort((a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0))
         .slice(0, 20),
       favorites: all.filter((r) => r.isFavorite).sort((a, b) => a.name.localeCompare(b.name)),
-      groups: (this.db.prepare('SELECT id, name FROM repo_groups WHERE profile_id = ? ORDER BY sort_order, name').all(profile) as Array<{ id: string; name: string }>).map((g) => ({
+      groups: (
+        this.db.prepare('SELECT id, name FROM repo_groups WHERE profile_id = ? ORDER BY sort_order, name').all(profile) as Array<{
+          id: string
+          name: string
+        }>
+      ).map((g) => ({
         ...g,
         repos: all.filter((r) => r.groupId === g.id).sort((a, b) => a.name.localeCompare(b.name))
       }))
@@ -90,7 +95,9 @@ export class Repos {
   private groupName(name: string, except?: string): string {
     const n = name.trim()
     if (!n || n.length > 80) throw invalid('Give the group a name (up to 80 characters).')
-    const clash = this.db.prepare('SELECT id FROM repo_groups WHERE profile_id = ? AND name = ? AND id != ?').get(activeProfileId(this.db), n, except ?? '')
+    const clash = this.db
+      .prepare('SELECT id FROM repo_groups WHERE profile_id = ? AND name = ? AND id != ?')
+      .get(activeProfileId(this.db), n, except ?? '')
     if (clash) throw invalid(`There’s already a group called “${n}”.`)
     return n
   }
@@ -100,8 +107,12 @@ export class Repos {
     const n = this.groupName(name)
     const id = uuid()
     const t = now()
-    const { m } = this.db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS m FROM repo_groups WHERE profile_id = ?').get(profile) as { m: number }
-    this.db.prepare('INSERT INTO repo_groups (id, profile_id, name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, profile, n, m, t, t)
+    const { m } = this.db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS m FROM repo_groups WHERE profile_id = ?').get(profile) as {
+      m: number
+    }
+    this.db
+      .prepare('INSERT INTO repo_groups (id, profile_id, name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, profile, n, m, t, t)
     return { id }
   }
 
@@ -121,24 +132,37 @@ export class Repos {
     try {
       top = (await this.runner.run({ cwd: abs, args: ['rev-parse', '--show-toplevel'] })).stdout.trim()
     } catch {
-      throw new GcFail('not_repo', `${abs} isn’t a Git repository. Choose a folder that contains a .git folder, or start a new repository there.`)
+      throw new GcFail(
+        'not_repo',
+        `${abs} isn’t a Git repository. Choose a folder that contains a .git folder, or start a new repository there.`
+      )
     }
     const root = resolve(top)
     const profile = activeProfileId(this.db)
     const key = pathKey(root)
-    const existing = this.db.prepare('SELECT * FROM repositories WHERE profile_id = ? AND path_key = ?').get(profile, key) as Row | undefined
+    const existing = this.db.prepare('SELECT * FROM repositories WHERE profile_id = ? AND path_key = ?').get(profile, key) as
+      | Row
+      | undefined
     const t = now()
-    const nextTab = (this.db.prepare('SELECT COALESCE(MAX(tab_order), -1) + 1 AS n FROM repositories WHERE profile_id = ? AND is_open = 1').get(profile) as { n: number }).n
+    const nextTab = (
+      this.db
+        .prepare('SELECT COALESCE(MAX(tab_order), -1) + 1 AS n FROM repositories WHERE profile_id = ? AND is_open = 1')
+        .get(profile) as { n: number }
+    ).n
     let id: string
     if (existing) {
       id = existing.id
       this.db
-        .prepare('UPDATE repositories SET path = ?, is_open = 1, tab_order = COALESCE(CASE WHEN is_open = 1 THEN tab_order END, ?), last_opened_at = ?, updated_at = ? WHERE id = ?')
+        .prepare(
+          'UPDATE repositories SET path = ?, is_open = 1, tab_order = COALESCE(CASE WHEN is_open = 1 THEN tab_order END, ?), last_opened_at = ?, updated_at = ? WHERE id = ?'
+        )
         .run(root, nextTab, t, t, id)
     } else {
       id = uuid()
       this.db
-        .prepare('INSERT INTO repositories (id, profile_id, path, path_key, is_open, tab_order, last_opened_at, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)')
+        .prepare(
+          'INSERT INTO repositories (id, profile_id, path, path_key, is_open, tab_order, last_opened_at, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)'
+        )
         .run(id, profile, root, key, nextTab, t, t, t)
     }
     const summary = toSummary(this.db.prepare('SELECT * FROM repositories WHERE id = ?').get(id) as unknown as Row)
@@ -149,7 +173,9 @@ export class Repos {
 
   /** The open tab showing this folder, if any. */
   openAt(path: string): string | null {
-    const row = this.db.prepare('SELECT id FROM repositories WHERE profile_id = ? AND path_key = ? AND is_open = 1').get(activeProfileId(this.db), pathKey(path)) as { id: string } | undefined
+    const row = this.db
+      .prepare('SELECT id FROM repositories WHERE profile_id = ? AND path_key = ? AND is_open = 1')
+      .get(activeProfileId(this.db), pathKey(path)) as { id: string } | undefined
     return row?.id ?? null
   }
 
@@ -166,7 +192,8 @@ export class Repos {
 
   update(repoId: string, patch: { alias?: string | null; isFavorite?: boolean; groupId?: string | null }): RepoSummary {
     if (patch.groupId !== undefined) {
-      if (patch.groupId && !this.db.prepare('SELECT id FROM repo_groups WHERE id = ?').get(patch.groupId)) throw invalid('That group no longer exists.')
+      if (patch.groupId && !this.db.prepare('SELECT id FROM repo_groups WHERE id = ?').get(patch.groupId))
+        throw invalid('That group no longer exists.')
       this.db.prepare('UPDATE repositories SET group_id = ?, updated_at = ? WHERE id = ?').run(patch.groupId, now(), repoId)
     }
     if (patch.alias !== undefined) {
@@ -202,17 +229,32 @@ export class Repos {
     if (input.branch) args.push('--branch', input.branch)
     // Sparse: only the chosen top-level folders get checked out; file contents download on demand.
     const folders = (input.sparse ?? []).map((f) => f.trim().replace(/^\/+|\/+$/g, '')).filter(Boolean)
-    for (const f of folders) if (f.startsWith('-') || f.split('/').includes('..')) throw invalid(`“${f}” isn’t a folder inside the repository.`)
+    for (const f of folders)
+      if (f.startsWith('-') || f.split('/').includes('..')) throw invalid(`“${f}” isn’t a folder inside the repository.`)
     if (folders.length) args.push('--filter=blob:none', '--sparse')
     args.push('--', url, dest)
     await this.runner.run({ cwd: dirname(dest), args, opId: input.opId, onProgress, timeoutMs: 30 * 60_000 })
-    if (folders.length) await this.runner.run({ cwd: dest, args: ['sparse-checkout', 'set', '--cone', '--', ...folders], opId: input.opId, onProgress, timeoutMs: 30 * 60_000 })
+    if (folders.length)
+      await this.runner.run({
+        cwd: dest,
+        args: ['sparse-checkout', 'set', '--cone', '--', ...folders],
+        opId: input.opId,
+        onProgress,
+        timeoutMs: 30 * 60_000
+      })
     return this.open(dest)
   }
 
-  async init(input: { parentDir: string; name: string; defaultBranch: string; gitignore: string | null; license: string | null }): Promise<RepoSummary> {
+  async init(input: {
+    parentDir: string
+    name: string
+    defaultBranch: string
+    gitignore: string | null
+    license: string | null
+  }): Promise<RepoSummary> {
     const name = input.name.trim()
-    if (!name || /[<>:"|?*\\/]/.test(name) || name.startsWith('.')) throw invalid('Use a folder name without slashes or special characters.')
+    if (!name || /[<>:"|?*\\/]/.test(name) || name.startsWith('.'))
+      throw invalid('Use a folder name without slashes or special characters.')
     const dest = join(resolve(input.parentDir), name)
     if (existsSync(join(dest, '.git'))) throw invalid(`${dest} is already a Git repository. Open it instead.`)
     if (existsSync(dest) && readdirSync(dest).length > 0) throw invalid(`${dest} already has files in it. Pick an empty or new folder.`)

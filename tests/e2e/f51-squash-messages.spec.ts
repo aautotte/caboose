@@ -31,7 +31,10 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const row = (summary: string) => grid(h.page).getByRole('row', { name: new RegExp(`^${summary},`) }).first()
+const row = (summary: string) =>
+  grid(h.page)
+    .getByRole('row', { name: new RegExp(`^${summary},`) })
+    .first()
 
 test('F51-H1: squashing three commits starts with all their summaries and descriptions, oldest first', async () => {
   await row('Handle empty files').click()
@@ -42,8 +45,10 @@ test('F51-H1: squashing three commits starts with all their summaries and descri
     'Reads the config file.\nKeeps comments.\n\nFix a typo\n\nHandle empty files\n\nAn empty file used to crash the parser.'
   )
   await dialog(h.page).getByRole('button', { name: 'Squash', exact: true }).click()
-  await expect.poll(h.gitOr(repo, 'log', '-1', '--format=%B')).toBe(
-    'Add the parser\n\nReads the config file.\nKeeps comments.\n\nFix a typo\n\nHandle empty files\n\nAn empty file used to crash the parser.'
-  )
+  await expect
+    .poll(h.gitOr(repo, 'log', '-1', '--format=%B'))
+    .toBe(
+      'Add the parser\n\nReads the config file.\nKeeps comments.\n\nFix a typo\n\nHandle empty files\n\nAn empty file used to crash the parser.'
+    )
   expect(h.git(repo, 'rev-list', '--count', 'HEAD')).toBe('2')
 })

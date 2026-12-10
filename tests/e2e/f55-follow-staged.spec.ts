@@ -7,7 +7,8 @@ import { launch, makeRepo, openWip, seed, type Harness } from './harness'
 
 let h: Harness
 const repo = join(seed, 'follow')
-const lines = (n: number, change: (i: number) => string | null): string => Array.from({ length: n }, (_, i) => change(i) ?? `line ${i}`).join('\n') + '\n'
+const lines = (n: number, change: (i: number) => string | null): string =>
+  Array.from({ length: n }, (_, i) => change(i) ?? `line ${i}`).join('\n') + '\n'
 
 test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
@@ -16,7 +17,10 @@ test.beforeAll(async () => {
     setup: (env) => {
       makeRepo(env, 'follow', [['Start', { 'a.txt': lines(40, () => null), 'b.txt': 'b\n', 'c.txt': 'c\n' }]])
       // Two changes far apart in a.txt: two blocks, staged one at a time.
-      writeFileSync(join(repo, 'a.txt'), lines(40, (i) => (i === 2 ? 'TWO' : i === 35 ? 'THIRTY-FIVE' : null)))
+      writeFileSync(
+        join(repo, 'a.txt'),
+        lines(40, (i) => (i === 2 ? 'TWO' : i === 35 ? 'THIRTY-FIVE' : null))
+      )
       writeFileSync(join(repo, 'b.txt'), 'b changed\n')
       writeFileSync(join(repo, 'c.txt'), 'c changed\n')
     }
@@ -30,7 +34,8 @@ test.afterAll(async () => {
 test.afterEach(() => h.expectClean())
 
 const list = (name: 'Not staged' | 'Staged') => h.page.getByRole('listbox', { name: new RegExp(`^${name}`) })
-const row = (side: 'Not staged' | 'Staged', path: string) => list(side).getByRole('option', { name: new RegExp(`${path.replace('.', '\\.')}$`) })
+const row = (side: 'Not staged' | 'Staged', path: string) =>
+  list(side).getByRole('option', { name: new RegExp(`${path.replace('.', '\\.')}$`) })
 const view = (path: string) => h.page.getByRole('region', { name: `Changes in ${path}` })
 
 test('F55-H1: staging the open file keeps showing it, from the staged side; unstaging brings it back', async () => {

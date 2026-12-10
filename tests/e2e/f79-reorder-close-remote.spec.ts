@@ -38,7 +38,13 @@ test.beforeAll(async () => {
       gitIn(env, seed, 'clone', '-q', origin, tr)
       // feat has a commit of its own that origin/feat doesn't, so it can't just move forward.
       gitIn(env, tr, 'branch', '-q', '--track', 'feat', 'origin/feat')
-      gitIn(env, tr, 'update-ref', 'refs/heads/feat', gitIn(env, tr, 'commit-tree', '-p', 'origin/feat~1', '-m', 'Mine on feat', 'origin/feat~1^{tree}'))
+      gitIn(
+        env,
+        tr,
+        'update-ref',
+        'refs/heads/feat',
+        gitIn(env, tr, 'commit-tree', '-p', 'origin/feat~1', '-m', 'Mine on feat', 'origin/feat~1^{tree}')
+      )
     }
   })
 })
@@ -55,12 +61,15 @@ const tabNames = async (): Promise<string[]> => (await tablist().getByRole('tab'
 async function settledBox(l: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
   let last = ''
   await expect
-    .poll(async () => {
-      const now = JSON.stringify(await l.boundingBox())
-      const same = now === last
-      last = now
-      return same
-    }, { intervals: [150] })
+    .poll(
+      async () => {
+        const now = JSON.stringify(await l.boundingBox())
+        const same = now === last
+        last = now
+        return same
+      },
+      { intervals: [150] }
+    )
     .toBe(true)
   return JSON.parse(last)
 }
@@ -82,7 +91,10 @@ test('F79-H1: dragging a tab past the middle of another moves it there; a short 
   // A press that moves a couple of pixels is a click: it opens the tab and moves nothing.
   const b = await settledBox(tab('tc'))
   await h.page.evaluate(() => {
-    window.addEventListener('pointerdown', (e) => ((window as unknown as { pressId: number }).pressId = e.pointerId), { capture: true, once: true })
+    window.addEventListener('pointerdown', (e) => ((window as unknown as { pressId: number }).pressId = e.pointerId), {
+      capture: true,
+      once: true
+    })
   })
   await h.page.mouse.move(b.x + 20, b.y + b.height / 2)
   await h.page.mouse.down()
@@ -145,7 +157,10 @@ test('F79-H3: closing a tab goes back to the repository used before it, not its 
 })
 
 const list = () => h.page.getByRole('list', { name: 'Commits, newest first' })
-const rowsText = async (): Promise<string[]> => (await list().getByRole('listitem').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.split(',')[0])))
+const rowsText = async (): Promise<string[]> =>
+  await list()
+    .getByRole('listitem')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.split(',')[0]))
 
 test('F79-H4: the rebase list runs newest first, like the graph; dragging a row moves it, Esc puts it back', async () => {
   await tab('ta').click()

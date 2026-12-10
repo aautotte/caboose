@@ -37,7 +37,11 @@ test.afterAll(async () => {
 test.afterEach(() => h.expectClean())
 
 const shown = async (): Promise<string[]> =>
-  (await grid(h.page).getByRole('row').evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label') ?? '')))
+  (
+    await grid(h.page)
+      .getByRole('row')
+      .evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label') ?? ''))
+  )
     .filter((l) => !l.startsWith('Columns'))
     .map((l) => l.split(', by ')[0])
 

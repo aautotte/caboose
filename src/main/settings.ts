@@ -17,9 +17,14 @@ export class Prefs {
     const profile = activeProfileId(this.db)
     const json = JSON.stringify(value ?? null)
     const t = now()
-    const hit = this.db.prepare('SELECT id FROM preferences WHERE profile_id = ? AND repo_id IS NULL AND key = ?').get(profile, key) as { id: string } | undefined
+    const hit = this.db.prepare('SELECT id FROM preferences WHERE profile_id = ? AND repo_id IS NULL AND key = ?').get(profile, key) as
+      | { id: string }
+      | undefined
     if (hit) this.db.prepare('UPDATE preferences SET value = ?, updated_at = ? WHERE id = ?').run(json, t, hit.id)
-    else this.db.prepare('INSERT INTO preferences (id, profile_id, repo_id, key, value, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, ?)').run(uuid(), profile, key, json, t, t)
+    else
+      this.db
+        .prepare('INSERT INTO preferences (id, profile_id, repo_id, key, value, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, ?)')
+        .run(uuid(), profile, key, json, t, t)
   }
 }
 
@@ -28,7 +33,10 @@ export class RepoPrefs {
   constructor(private db: Db) {}
 
   getAll(repoId: string): Record<string, unknown> {
-    const rows = this.db.prepare('SELECT key, value FROM preferences WHERE repo_id = ?').all(repoId) as Array<{ key: string; value: string }>
+    const rows = this.db.prepare('SELECT key, value FROM preferences WHERE repo_id = ?').all(repoId) as Array<{
+      key: string
+      value: string
+    }>
     return Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value)]))
   }
 
@@ -69,7 +77,9 @@ export class RefView {
   constructor(private db: Db) {}
 
   get(repoId: string): RefViewState {
-    const rows = this.db.prepare('SELECT ref_name, hidden, soloed, pinned_left FROM ref_view_state WHERE repo_id = ?').all(repoId) as Array<{
+    const rows = this.db
+      .prepare('SELECT ref_name, hidden, soloed, pinned_left FROM ref_view_state WHERE repo_id = ?')
+      .all(repoId) as Array<{
       ref_name: string
       hidden: number
       soloed: number
@@ -84,7 +94,9 @@ export class RefView {
 
   private upsert(repoId: string, ref: string, cols: { hidden?: number; soloed?: number; pinned_left?: number }): void {
     const t = now()
-    this.db.prepare('INSERT OR IGNORE INTO ref_view_state (id, repo_id, ref_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)').run(uuid(), repoId, ref, t, t)
+    this.db
+      .prepare('INSERT OR IGNORE INTO ref_view_state (id, repo_id, ref_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+      .run(uuid(), repoId, ref, t, t)
     for (const [k, v] of Object.entries(cols)) {
       this.db.prepare(`UPDATE ref_view_state SET ${k} = ?, updated_at = ? WHERE repo_id = ? AND ref_name = ?`).run(v, t, repoId, ref)
     }
@@ -121,7 +133,8 @@ export class RefView {
   /** Drops entries for refs that no longer exist, so a deleted branch can't stay soloed forever. */
   prune(repoId: string, existing: Set<string>): void {
     for (const r of this.db.prepare('SELECT ref_name FROM ref_view_state WHERE repo_id = ?').all(repoId) as Array<{ ref_name: string }>) {
-      if (!existing.has(r.ref_name)) this.db.prepare('DELETE FROM ref_view_state WHERE repo_id = ? AND ref_name = ?').run(repoId, r.ref_name)
+      if (!existing.has(r.ref_name))
+        this.db.prepare('DELETE FROM ref_view_state WHERE repo_id = ? AND ref_name = ?').run(repoId, r.ref_name)
     }
   }
 }

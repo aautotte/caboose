@@ -43,7 +43,13 @@ test.beforeAll(async () => {
   })
   // Never github.com itself.
   expect(h.git(repo, 'ls-remote', '--get-url', 'origin')).toBe(origin.replace(/\\/g, '/'))
-  gh.pulls.push({ number: 12, title: 'Add login', author: 'alice', head: 'feature/login', headSha: h.git(origin, 'rev-parse', 'feature/login') })
+  gh.pulls.push({
+    number: 12,
+    title: 'Add login',
+    author: 'alice',
+    head: 'feature/login',
+    headSha: h.git(origin, 'rev-parse', 'feature/login')
+  })
   gh.shaOf = (b) => h.git(origin, 'rev-parse', `refs/heads/${b}`)
   await h.page.getByRole('tab', { name: 'cprrepo', exact: true }).click()
   // Signed in with the device flow, approved at once.
@@ -62,9 +68,15 @@ test.afterEach(() => h.expectClean())
 const panel = () => h.page.getByRole('navigation', { name: 'Branches and tags' })
 const pulls = () => panel().getByRole('tree', { name: 'Pull requests' })
 const pull = (n: number) => pulls().getByRole('treeitem', { name: new RegExp(`^#${n} `) })
-const local = (name: string) => panel().getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}\\b`) })
+const local = (name: string) =>
+  panel()
+    .getByRole('tree', { name: 'Local branches' })
+    .getByRole('treeitem', { name: new RegExp(`^${name}\\b`) })
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
-const created = () => gh.requests.filter((r) => r.method === 'POST' && r.path === '/repos/acme/widgets/pulls').map((r) => JSON.parse(r.body) as Record<string, unknown>)
+const created = () =>
+  gh.requests
+    .filter((r) => r.method === 'POST' && r.path === '/repos/acme/widgets/pulls')
+    .map((r) => JSON.parse(r.body) as Record<string, unknown>)
 
 test('F85-H1: from a branch’s menu, one not pushed yet: titled from its name, its commits listed; pushed, tracked, then created', async () => {
   await local('feature/search-box').click({ button: 'right' })
@@ -82,7 +94,13 @@ test('F85-H1: from a branch’s menu, one not pushed yet: titled from its name, 
   await expect(toasts()).toContainText('Created pull request #13')
   expect(h.git(origin, 'rev-parse', 'feature/search-box')).toBe(h.git(repo, 'rev-parse', 'feature/search-box'))
   expect(h.git(repo, 'rev-parse', '--abbrev-ref', 'feature/search-box@{upstream}')).toBe('origin/feature/search-box')
-  expect(created().at(-1)).toEqual({ head: 'feature/search-box', base: 'main', title: 'A search box', body: '- Add a search box\n- Search by author', draft: false })
+  expect(created().at(-1)).toEqual({
+    head: 'feature/search-box',
+    base: 'main',
+    title: 'A search box',
+    body: '- Add a search box\n- Search by author',
+    draft: false
+  })
   await expect(pull(13)).toHaveAccessibleName('#13 A search box, by octo')
   // It has one now: the menu doesn't offer another.
   await local('feature/search-box').click({ button: 'right' })
@@ -144,7 +162,9 @@ test('F85-H4: the list is read again as Caboose comes back to the front, once it
   const id = (await appState<{ active: string }>(h.page)).active
   // The read after the last one was created has finished.
   await expect(pull(15)).toBeVisible()
-  await expect.poll(async () => (await appState<{ repos: Record<string, { pullsLoading: boolean }> }>(h.page)).repos[id].pullsLoading).toBe(false)
+  await expect
+    .poll(async () => (await appState<{ repos: Record<string, { pullsLoading: boolean }> }>(h.page)).repos[id].pullsLoading)
+    .toBe(false)
   const before = reads()
   // Fresh: coming back doesn't read it again.
   await h.page.evaluate(() => window.dispatchEvent(new Event('focus')))

@@ -12,7 +12,9 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
   h = await launch('commit', {
     setup: (env) => {
-      crlf = makeRepo(env, 'crlf-repo', [['windows file', { 'win.txt': 'one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\nseven\r\neight\r\n' }]])
+      crlf = makeRepo(env, 'crlf-repo', [
+        ['windows file', { 'win.txt': 'one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\nseven\r\neight\r\n' }]
+      ])
     },
     open: [demo, join(demo, '..', 'crlf-repo')]
   })
@@ -24,7 +26,8 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const commitButton = () => h.page.getByRole('form', { name: 'Commit' }).getByRole('button', { name: /^(Commit|Stage files|Add a summary|Resolve)/ })
+const commitButton = () =>
+  h.page.getByRole('form', { name: 'Commit' }).getByRole('button', { name: /^(Commit|Stage files|Add a summary|Resolve)/ })
 const head = (): string => h.git(demo, 'rev-parse', 'HEAD')
 
 test('F04-E2 an empty summary can’t be committed', async () => {
@@ -60,13 +63,17 @@ test('F04-E11 a hook that explains itself over several lines: Show details shows
     await h.page.getByLabel('Commit summary').fill('Blocked with a long story')
     await commitButton().click()
     // The toast says which check failed, in one line…
-    const toast = h.page.getByRole('region', { name: /Notifications/ }).getByRole('listitem').filter({ hasText: 'Cz check commit message: Failed' })
+    const toast = h.page
+      .getByRole('region', { name: /Notifications/ })
+      .getByRole('listitem')
+      .filter({ hasText: 'Cz check commit message: Failed' })
     await expect(toast).toBeVisible()
     // …and Show details has the rest.
     await toast.getByRole('button', { name: 'Show details' }).click()
     const dialog = h.page.getByRole('dialog', { name: 'Commit failed' })
     const text = await dialog.getByLabel('Error details').innerText()
-    for (const line of ['- hook id: cz-check', '- exit code: 14', 'commit validation: failed!', 'type-empty: type may not be empty']) expect(text).toContain(line)
+    for (const line of ['- hook id: cz-check', '- exit code: 14', 'commit validation: failed!', 'type-empty: type may not be empty'])
+      expect(text).toContain(line)
     expect(text).not.toContain('\u001b')
     await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
     await expect(dialog).toBeHidden()
@@ -216,7 +223,10 @@ test('F04-E8 commit and push on a branch with no upstream asks to publish it', a
   await expect(h.page.getByRole('dialog', { name: 'Publish feature/unpublished' })).toBeVisible()
   await h.page.getByRole('dialog').getByRole('button', { name: 'Publish branch' }).click()
   await expect.poll(h.gitOr(demo, 'rev-parse', 'origin/feature/unpublished')).toBe(head())
-  await h.page.getByRole('checkbox', { name: 'Push after committing' }).click().catch(() => {})
+  await h.page
+    .getByRole('checkbox', { name: 'Push after committing' })
+    .click()
+    .catch(() => {})
 })
 
 test('F04-N1 git doesn’t know who you are: the error says how to fix it', async () => {
@@ -243,10 +253,21 @@ test('F05-E1 staging one line of a CRLF file keeps its line endings', async () =
   await h.page.getByRole('tab', { name: 'crlf-repo' }).click()
   writeFileSync(join(crlf, 'win.txt'), 'one\r\nTWO\r\nthree\r\nfour\r\nfive\r\nsix\r\nSEVEN\r\neight\r\n')
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /win\.txt/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /win\.txt/ })
+    .click()
   const region = h.page.getByRole('region', { name: 'Changes in win.txt' })
-  await region.getByRole('row').filter({ hasText: /TWO/ }).getByTitle(/Pick this line/).click()
-  await region.getByRole('row').filter({ hasText: /two/ }).getByTitle(/Pick this line/).click()
+  await region
+    .getByRole('row')
+    .filter({ hasText: /TWO/ })
+    .getByTitle(/Pick this line/)
+    .click()
+  await region
+    .getByRole('row')
+    .filter({ hasText: /two/ })
+    .getByTitle(/Pick this line/)
+    .click()
   await h.page.getByRole('button', { name: 'Stage 2 lines' }).click()
   await expect.poll(() => h.gitOr(crlf, 'show', ':win.txt')()).toContain('TWO')
   const staged = h.git(crlf, 'show', ':win.txt')
@@ -274,9 +295,16 @@ test('F05-E2 staging lines of a file that changed on disk since it was shown is 
 test('F05-E3 part of a brand-new file can be staged', async () => {
   writeFileSync(join(crlf, 'new.txt'), 'keep me\ndrop me\n')
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /new\.txt/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /new\.txt/ })
+    .click()
   const region = h.page.getByRole('region', { name: 'Changes in new.txt' })
-  await region.getByRole('row').filter({ hasText: 'keep me' }).getByTitle(/Pick this line/).click()
+  await region
+    .getByRole('row')
+    .filter({ hasText: 'keep me' })
+    .getByTitle(/Pick this line/)
+    .click()
   await h.page.getByRole('button', { name: 'Stage 1 line' }).click()
   await expect.poll(h.gitOr(crlf, 'show', ':new.txt')).toBe('keep me')
 })
@@ -284,7 +312,10 @@ test('F05-E3 part of a brand-new file can be staged', async () => {
 test('F05-E4 keyboard only: arrows to a line, Space to pick, Enter to stage', async () => {
   writeFileSync(join(crlf, 'kb.txt'), 'alpha\nbeta\n')
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /kb\.txt/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /kb\.txt/ })
+    .click()
   const block = h.page.getByRole('region', { name: 'Changes in kb.txt' }).getByRole('table').first()
   await block.focus()
   await h.page.keyboard.press('ArrowDown')

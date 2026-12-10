@@ -19,10 +19,16 @@ export async function flowConfig(o: RepoOps): Promise<FlowConfig | null> {
   const develop = values.get('gitflow.branch.develop')
   if (!production || !develop) return null
   const prefix = (k: FlowKind): string => values.get(`gitflow.prefix.${k}`) ?? DEFAULT_PREFIX[k]
-  return { production, develop, prefix: { feature: prefix('feature'), release: prefix('release'), hotfix: prefix('hotfix') }, tagPrefix: values.get('gitflow.prefix.versiontag') ?? '' }
+  return {
+    production,
+    develop,
+    prefix: { feature: prefix('feature'), release: prefix('release'), hotfix: prefix('hotfix') },
+    tagPrefix: values.get('gitflow.prefix.versiontag') ?? ''
+  }
 }
 
-const hasBranch = async (o: RepoOps, name: string): Promise<boolean> => (await o.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${name}`])) !== null
+const hasBranch = async (o: RepoOps, name: string): Promise<boolean> =>
+  (await o.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${name}`])) !== null
 
 /** Sets Git Flow up: writes its settings, and makes the develop branch from the production one if there isn't one. */
 export async function flowInit(o: RepoOps, c: FlowConfig): Promise<void> {
@@ -32,10 +38,12 @@ export async function flowInit(o: RepoOps, c: FlowConfig): Promise<void> {
   for (const k of ['feature', 'release', 'hotfix'] as const) {
     const p = c.prefix[k]
     if (!p) throw invalid(`Give ${k} branches a prefix, like ${DEFAULT_PREFIX[k]}.`)
-    if ((await o.tryGit(['check-ref-format', '--branch', `${p}x`])) === null || p.startsWith('-')) throw invalid(`“${p}” can’t start a branch name.`)
+    if ((await o.tryGit(['check-ref-format', '--branch', `${p}x`])) === null || p.startsWith('-'))
+      throw invalid(`“${p}” can’t start a branch name.`)
   }
   if (new Set(Object.values(c.prefix)).size < 3) throw invalid('Features, releases and hotfixes need different prefixes.')
-  if (c.tagPrefix && ((await o.tryGit(['check-ref-format', `refs/tags/${c.tagPrefix}1.0`])) === null || c.tagPrefix.startsWith('-'))) throw invalid(`“${c.tagPrefix}” can’t start a tag name.`)
+  if (c.tagPrefix && ((await o.tryGit(['check-ref-format', `refs/tags/${c.tagPrefix}1.0`])) === null || c.tagPrefix.startsWith('-')))
+    throw invalid(`“${c.tagPrefix}” can’t start a tag name.`)
   if (!(await hasBranch(o, c.production))) throw invalid(`There’s no local branch ${c.production}.`)
   if (!(await hasBranch(o, c.develop))) await o.mut(['branch', c.develop, c.production])
   const set = (key: string, value: string): Promise<string> => o.mut(['config', '--local', key, value])
@@ -72,13 +80,19 @@ export async function flowStart(o: RepoOps, kind: FlowKind, name: string): Promi
  * into develop. Then deletes it unless `keep`, and leaves develop checked out. Each step is skipped when it's
  * already done, so after a merge that stopped on conflicts (resolved and committed), finishing again carries on.
  */
-export async function flowFinish(o: RepoOps, kind: FlowKind, name: string, opts: { keep: boolean; tagMessage: string }): Promise<FlowFinished> {
+export async function flowFinish(
+  o: RepoOps,
+  kind: FlowKind,
+  name: string,
+  opts: { keep: boolean; tagMessage: string }
+): Promise<FlowFinished> {
   const c = await needConfig(o)
   const branch = await o.safeBranchName(c.prefix[kind] + name)
   if (!(await hasBranch(o, branch))) throw invalid(`There’s no branch ${branch}.`)
   if ((await o.opState()).kind !== 'none') throw invalid('Finish or abort the operation in progress first.')
   if (await o.hasTrackedChanges()) throw invalid('Commit or stash your changes first: finishing switches branches.')
-  for (const b of kind === 'feature' ? [c.develop] : [c.production, c.develop]) if (!(await hasBranch(o, b))) throw invalid(`There’s no local branch ${b} to finish into.`)
+  for (const b of kind === 'feature' ? [c.develop] : [c.production, c.develop])
+    if (!(await hasBranch(o, b))) throw invalid(`There’s no local branch ${b} to finish into.`)
 
   const done: FlowFinished = { merged: [], tag: null, deleted: false }
   const mergeInto = async (target: string): Promise<void> => {
@@ -88,7 +102,11 @@ export async function flowFinish(o: RepoOps, kind: FlowKind, name: string, opts:
       await o.mut(['merge', '--no-ff', '--no-edit', '-m', `Merge branch '${branch}' into ${target}`, branch])
     } catch (e) {
       if ((await o.opState()).kind === 'merge') {
-        throw new GcFail('git', `Merging ${branch} into ${target} stopped on conflicts. Resolve them and commit the merge, then finish the ${kind} again: it carries on from there.`, e instanceof GcFail ? e.detail : undefined)
+        throw new GcFail(
+          'git',
+          `Merging ${branch} into ${target} stopped on conflicts. Resolve them and commit the merge, then finish the ${kind} again: it carries on from there.`,
+          e instanceof GcFail ? e.detail : undefined
+        )
       }
       throw e
     }
@@ -100,7 +118,9 @@ export async function flowFinish(o: RepoOps, kind: FlowKind, name: string, opts:
     await mergeInto(c.production)
     const tag = await o.safeTagName(c.tagPrefix + name)
     if ((await o.tryGit(['rev-parse', '-q', '--verify', `refs/tags/${tag}`])) === null) {
-      await o.mut(['tag', '-a', '-F', '-', tag, c.production], { stdin: (opts.tagMessage.trim() || `${kind === 'release' ? 'Release' : 'Hotfix'} ${name}`) + '\n' })
+      await o.mut(['tag', '-a', '-F', '-', tag, c.production], {
+        stdin: (opts.tagMessage.trim() || `${kind === 'release' ? 'Release' : 'Hotfix'} ${name}`) + '\n'
+      })
       done.tag = tag
     }
     await mergeInto(c.develop)

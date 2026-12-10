@@ -35,7 +35,10 @@ export function Badge({ tone = 'neutral', children, label }: { tone?: Tone; chil
   return (
     <span
       aria-label={label}
-      className={cn('inline-flex h-4 shrink-0 items-center gap-0.5 rounded-pill border px-1.5 text-xs whitespace-nowrap tabular-nums', tones[tone])}
+      className={cn(
+        'inline-flex h-4 shrink-0 items-center gap-0.5 rounded-pill border px-1.5 text-xs whitespace-nowrap tabular-nums',
+        tones[tone]
+      )}
     >
       {children}
     </span>
@@ -102,7 +105,10 @@ export function Avatar({
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : name}
       aria-hidden={decorative || undefined}
-      className={cn('inline-grid shrink-0 place-items-center rounded-pill font-semibold text-on-lane', size === 18 ? 'text-2xs' : 'text-xs')}
+      className={cn(
+        'inline-grid shrink-0 place-items-center rounded-pill font-semibold text-on-lane',
+        size === 18 ? 'text-2xs' : 'text-xs'
+      )}
       style={{ width: size, height: size, background: `var(--gc-color-lane-${lane})` }}
     >
       {initials(name)}

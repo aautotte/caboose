@@ -228,7 +228,9 @@ test('F48-H8: one branch on origin: the checkbox says undo only brings back the 
   await branch('solo').click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'Delete…' }).click()
   await expect(dialog(h.page)).toContainText('Delete solo?')
-  await expect(dialog(h.page)).toContainText('Undo only brings back the local branch. Deleting on origin can’t be undone, and affects everyone who uses it.')
+  await expect(dialog(h.page)).toContainText(
+    'Undo only brings back the local branch. Deleting on origin can’t be undone, and affects everyone who uses it.'
+  )
   await dialog(h.page).getByRole('checkbox', { name: 'Also delete it on origin' }).click()
   await dialog(h.page).getByRole('button', { name: 'Delete branch' }).click()
   await expect(toasts().getByText('Deleted solo from origin')).toBeVisible()

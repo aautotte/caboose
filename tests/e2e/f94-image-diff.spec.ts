@@ -33,7 +33,12 @@ function png(w: number, h: number, rgb: [number, number, number]): Buffer {
   ihdr[9] = 2 // truecolour
   const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: w }, () => rgb).flat())])
   const pixels = deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))])
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', pixels),
+    chunk('IEND', Buffer.alloc(0))
+  ])
 }
 
 let h: Harness
@@ -64,7 +69,10 @@ test.afterAll(() => h.close())
 test.afterEach(() => h.expectClean())
 
 const view = (name: string) => h.page.getByRole('region', { name: `Changes in ${name}` })
-const figure = (name: string, label: 'Before' | 'After') => view(name).getByRole('figure').filter({ has: h.page.getByText(label, { exact: true }) })
+const figure = (name: string, label: 'Before' | 'After') =>
+  view(name)
+    .getByRole('figure')
+    .filter({ has: h.page.getByText(label, { exact: true }) })
 
 test('F94-H1: a changed image shows before and after, side by side, with their sizes', async () => {
   await openDiffNow(h.page, id, 'logo.png', { kind: 'worktree' })
@@ -91,7 +99,10 @@ test('F94-H2: Swipe and Onion skin put the new version over the old, as far as t
 test('F94-H3: in a commit, the image as its parent had it and as the commit left it', async () => {
   await toGraph(h.page)
   await commitRow(h.page, 'A new logo').click()
-  await h.page.getByRole('listbox', { name: 'Changed files' }).getByRole('option', { name: /logo\.png/ }).click()
+  await h.page
+    .getByRole('listbox', { name: 'Changed files' })
+    .getByRole('option', { name: /logo\.png/ })
+    .click()
   await expect(figure('logo.png', 'Before')).toContainText('4 × 2')
   await expect(figure('logo.png', 'After')).toContainText('6 × 3')
 })

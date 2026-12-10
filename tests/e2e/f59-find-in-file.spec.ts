@@ -7,7 +7,8 @@ import { gitIn, grid, launch, makeRepo, openWip, seed, type Harness } from './ha
 
 let h: Harness
 const repo = join(seed, 'findfile')
-const lines = (n: number, change: (i: number) => string | null): string => Array.from({ length: n }, (_, i) => change(i) ?? `const line${i} = ${i}`).join('\n') + '\n'
+const lines = (n: number, change: (i: number) => string | null): string =>
+  Array.from({ length: n }, (_, i) => change(i) ?? `const line${i} = ${i}`).join('\n') + '\n'
 
 test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
@@ -16,7 +17,10 @@ test.beforeAll(async () => {
     setup: (env) => {
       makeRepo(env, 'findfile', [['Start', { 'a.ts': lines(300, () => null), 'b.ts': 'export const b = 1\n' }]])
       // Three needles, the last one far down; the first one changed so it's in a block.
-      writeFileSync(join(repo, 'a.ts'), lines(300, (i) => (i === 3 ? 'const needle = "Needle"' : i === 280 ? 'call(NEEDLE)' : null)))
+      writeFileSync(
+        join(repo, 'a.ts'),
+        lines(300, (i) => (i === 3 ? 'const needle = "Needle"' : i === 280 ? 'call(NEEDLE)' : null))
+      )
       writeFileSync(join(repo, 'b.ts'), 'export const b = "needle"\n')
       gitIn(env, repo, 'add', 'b.ts')
     }
@@ -97,5 +101,7 @@ test('F59-H3: with no file open, Ctrl+F still searches the commits', async () =>
   await expect(grid(h.page)).toBeVisible()
   await grid(h.page).click()
   await h.page.keyboard.press('Control+f')
-  await expect(h.page.getByRole('searchbox', { name: 'Search commits' }).or(h.page.getByRole('textbox', { name: 'Search commits' }))).toBeFocused()
+  await expect(
+    h.page.getByRole('searchbox', { name: 'Search commits' }).or(h.page.getByRole('textbox', { name: 'Search commits' }))
+  ).toBeFocused()
 })

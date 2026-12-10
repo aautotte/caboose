@@ -41,7 +41,15 @@ export function ActivityLog({ repoId }: { repoId: string }): React.JSX.Element {
     <section aria-label="Git activity" className="flex min-h-0 flex-1 flex-col bg-bg">
       <header className="flex h-10 shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
         <h2 className="flex-1 text-md text-text">Git activity</h2>
-        <SegmentedControl label="Show" value={filter} onValueChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'error', label: 'Failed only' }]} />
+        <SegmentedControl
+          label="Show"
+          value={filter}
+          onValueChange={setFilter}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'error', label: 'Failed only' }
+          ]}
+        />
         <Tooltip content="Close" shortcut="Esc">
           <IconButton label="Close" onClick={() => act.setCenter(repoId, { kind: 'graph' })}>
             <X size={16} />
@@ -49,7 +57,11 @@ export function ActivityLog({ repoId }: { repoId: string }): React.JSX.Element {
         </Tooltip>
       </header>
       {rows && shown.length === 0 ? (
-        <EmptyState icon={ScrollText} title={filter === 'error' ? 'No failed commands' : 'No Git commands yet'} body="Every git command Caboose runs here lands in this list. Nothing happens behind your back." />
+        <EmptyState
+          icon={ScrollText}
+          title={filter === 'error' ? 'No failed commands' : 'No Git commands yet'}
+          body="Every git command Caboose runs here lands in this list. Nothing happens behind your back."
+        />
       ) : (
         <div className="flex min-h-0 flex-1 divide-x divide-border">
           <div role="listbox" aria-label="Commands" className="min-h-0 w-1/2 overflow-y-auto">
@@ -61,11 +73,16 @@ export function ActivityLog({ repoId }: { repoId: string }): React.JSX.Element {
                 tabIndex={0}
                 onClick={() => setSel(r.id)}
                 onKeyDown={(e) => e.key === 'Enter' && setSel(r.id)}
-                className={cn('flex h-7 cursor-default items-center gap-3 px-3 text-sm outline-none hover:bg-row-hover focus-visible:bg-row-hover', r.id === sel && 'bg-row-selected')}
+                className={cn(
+                  'flex h-7 cursor-default items-center gap-3 px-3 text-sm outline-none hover:bg-row-hover focus-visible:bg-row-hover',
+                  r.id === sel && 'bg-row-selected'
+                )}
               >
                 <span className="w-16 shrink-0 text-muted tabular-nums">{new Date(r.startedAt).toLocaleTimeString()}</span>
                 <span className="min-w-0 flex-1 truncate font-mono text-xs text-text">{r.argv.join(' ')}</span>
-                <span className="w-14 shrink-0 text-right text-muted tabular-nums">{r.finishedAt ? `${r.finishedAt - r.startedAt} ms` : ''}</span>
+                <span className="w-14 shrink-0 text-right text-muted tabular-nums">
+                  {r.finishedAt ? `${r.finishedAt - r.startedAt} ms` : ''}
+                </span>
                 <Badge tone={tone[r.status]}>{label[r.status]}</Badge>
               </div>
             ))}
@@ -78,14 +95,22 @@ export function ActivityLog({ repoId }: { repoId: string }): React.JSX.Element {
                   {current.exitCode !== null ? <span className="text-sm text-muted">exit code {current.exitCode}</span> : null}
                   <span className="flex-1" />
                   <Tooltip content="Copy command and output">
-                    <IconButton label="Copy command and output" size="sm" onClick={() => void navigator.clipboard.writeText(`${current.argv.join(' ')}\n\n${current.stderrTail ?? ''}`)}>
+                    <IconButton
+                      label="Copy command and output"
+                      size="sm"
+                      onClick={() => void navigator.clipboard.writeText(`${current.argv.join(' ')}\n\n${current.stderrTail ?? ''}`)}
+                    >
                       <Copy size={14} />
                     </IconButton>
                   </Tooltip>
                 </div>
-                <pre className="rounded-md bg-surface-sunken p-2 font-mono text-xs break-all whitespace-pre-wrap text-text">{current.argv.join(' ')}</pre>
+                <pre className="rounded-md bg-surface-sunken p-2 font-mono text-xs break-all whitespace-pre-wrap text-text">
+                  {current.argv.join(' ')}
+                </pre>
                 <h3 className="text-sm text-muted">Output</h3>
-                <pre className="rounded-md bg-surface-sunken p-2 font-mono text-xs break-all whitespace-pre-wrap text-text">{current.stderrTail || '(no messages)'}</pre>
+                <pre className="rounded-md bg-surface-sunken p-2 font-mono text-xs break-all whitespace-pre-wrap text-text">
+                  {current.stderrTail || '(no messages)'}
+                </pre>
               </div>
             ) : null}
           </div>

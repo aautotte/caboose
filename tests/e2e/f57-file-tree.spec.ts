@@ -63,6 +63,9 @@ test('F57-H3: a folder’s Stage and Unstage act on every file under it', async 
 
 test('F57-H4: the switch is remembered and goes back to a flat list', async () => {
   await expect(h.page.getByRole('region', { name: /^Staged/ }).getByRole('button', { name: 'Show as a flat list' })).toBeVisible()
-  await h.page.getByRole('region', { name: /^Not staged/ }).getByRole('button', { name: 'Show as a flat list' }).click()
+  await h.page
+    .getByRole('region', { name: /^Not staged/ })
+    .getByRole('button', { name: 'Show as a flat list' })
+    .click()
   await expect(h.page.getByRole('listbox', { name: /^Not staged/ }).getByRole('option', { name: /a\.ts/ })).toBeVisible()
 })

@@ -39,7 +39,9 @@ const onBranch = (): string => h.git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
 // Switched, and on screen (the next step reads the app's own idea of where it is).
 async function switched(to: string): Promise<void> {
   await expect.poll(onBranch).toBe(/^[0-9a-f]{40}$/.test(to) ? 'HEAD' : to)
-  await expect(branchMenu()).toHaveAccessibleName(/^[0-9a-f]{40}$/.test(to) ? `Switch branch: Detached at ${to.slice(0, 7)}` : `Switch branch: ${to}`)
+  await expect(branchMenu()).toHaveAccessibleName(
+    /^[0-9a-f]{40}$/.test(to) ? `Switch branch: Detached at ${to.slice(0, 7)}` : `Switch branch: ${to}`
+  )
 }
 // Esc closes the newest toast first when it came after the menu or palette opened (Radix puts it on top).
 async function dismiss(what: Locator): Promise<void> {
@@ -166,7 +168,11 @@ test('F75-H6: more lines around changes joins two nearby changes into one block,
   await expect(blocks()).toHaveCount(1)
   expect((await appState<{ prefs: { diffContext: number } }>(h.page)).prefs.diffContext).toBe(5)
   // One line of the joined block.
-  await view().getByRole('row').filter({ hasText: /LINE 14/ }).getByTitle(/Pick this line/).click()
+  await view()
+    .getByRole('row')
+    .filter({ hasText: /LINE 14/ })
+    .getByTitle(/Pick this line/)
+    .click()
   await view().getByRole('button', { name: 'Stage 1 line' }).click()
   await expect.poll(() => h.git(repo, 'diff', '--cached', '--numstat')).toBe('1\t0\tctx.txt')
   expect(h.git(repo, 'show', ':ctx.txt')).toContain('LINE 14')

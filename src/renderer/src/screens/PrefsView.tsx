@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Copy, KeyRound, MoreHorizontal, X } from 'lucide-react'
-import type { AgentState, GitConfigKey, GitIdentity, GpuState, PullMode, SshHost, SshKey, SshTest, SubmoduleMode, SubmoduleSettings } from '../../../shared/types'
+import type {
+  AgentState,
+  GitConfigKey,
+  GitIdentity,
+  GpuState,
+  PullMode,
+  SshHost,
+  SshKey,
+  SshTest,
+  SubmoduleMode,
+  SubmoduleSettings
+} from '../../../shared/types'
 import { Badge, Button, DropdownMenu, Field, IconButton, Select, Switch, TextInput } from '@/ui'
 import { cn } from '@/ui/cn'
 import { call } from '@/lib/api'
@@ -56,7 +67,11 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       // Not while a menu is open, or while a shortcut is being recorded: there, Esc is for them.
-      if (e.key === 'Escape' && !document.querySelector('[role=dialog],[role=menu],[data-radix-popper-content-wrapper],#prefs-shortcuts [aria-pressed=true]')) act.setCenter(repoId, { kind: 'graph' })
+      if (
+        e.key === 'Escape' &&
+        !document.querySelector('[role=dialog],[role=menu],[data-radix-popper-content-wrapper],#prefs-shortcuts [aria-pressed=true]')
+      )
+        act.setCenter(repoId, { kind: 'graph' })
     }
     // Ahead of the menus (capture): by the time Esc reaches the window, a menu it closed is already gone.
     window.addEventListener('keydown', onKey, true)
@@ -79,7 +94,10 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
               key={s.id}
               aria-current={active === s.id ? 'true' : undefined}
               onClick={() => document.getElementById(`prefs-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className={cn('flex h-8 w-full items-center rounded-md px-2 text-left text-base', active === s.id ? 'bg-row-selected text-text' : 'text-muted hover:bg-row-hover hover:text-text')}
+              className={cn(
+                'flex h-8 w-full items-center rounded-md px-2 text-left text-base',
+                active === s.id ? 'bg-row-selected text-text' : 'text-muted hover:bg-row-hover hover:text-text'
+              )}
             >
               {s.label}
             </button>
@@ -112,7 +130,10 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
                   ]}
                 />
               </Row>
-              <Row label="Fetch in the background" help="Keeps remote branches and the ahead / behind counts current. It never asks for a password; after a sign-in failure it waits for you to fetch by hand.">
+              <Row
+                label="Fetch in the background"
+                help="Keeps remote branches and the ahead / behind counts current. It never asks for a password; after a sign-in failure it waits for you to fetch by hand."
+              >
                 <Select
                   label="Fetch in the background"
                   value={String(prefs.autoFetchMinutes)}
@@ -133,16 +154,42 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
 
             <Group id="commits" title="Commits and stashes">
               <Row label="Push after committing" help="Ticks the box under the commit message by default.">
-                <Switch hideLabel label="Push after committing" checked={prefs.pushAfterCommit} onCheckedChange={(v) => setPrefs({ pushAfterCommit: v })} />
+                <Switch
+                  hideLabel
+                  label="Push after committing"
+                  checked={prefs.pushAfterCommit}
+                  onCheckedChange={(v) => setPrefs({ pushAfterCommit: v })}
+                />
               </Row>
-              <Row label="Wrap the description when committing" help="At 72 characters, as git log shows best. Code, quotes, tables and lines like Co-authored-by stay as typed. Wrap, under the message, does it on the spot.">
-                <Switch hideLabel label="Wrap the description when committing" checked={prefs.wrapOnCommit} onCheckedChange={(v) => setPrefs({ wrapOnCommit: v })} />
+              <Row
+                label="Wrap the description when committing"
+                help="At 72 characters, as git log shows best. Code, quotes, tables and lines like Co-authored-by stay as typed. Wrap, under the message, does it on the spot."
+              >
+                <Switch
+                  hideLabel
+                  label="Wrap the description when committing"
+                  checked={prefs.wrapOnCommit}
+                  onCheckedChange={(v) => setPrefs({ wrapOnCommit: v })}
+                />
               </Row>
               <Row label="Stash new files" help="Include files Git isn’t tracking yet when you stash.">
-                <Switch hideLabel label="Stash new files" checked={prefs.stashUntracked} onCheckedChange={(v) => setPrefs({ stashUntracked: v })} />
+                <Switch
+                  hideLabel
+                  label="Stash new files"
+                  checked={prefs.stashUntracked}
+                  onCheckedChange={(v) => setPrefs({ stashUntracked: v })}
+                />
               </Row>
-              <Row label="Show untracked files" help="Lists files Git isn’t tracking yet among your changes. The eye on the list switches it too.">
-                <Switch hideLabel label="Show untracked files" checked={prefs.showUntracked} onCheckedChange={(v) => setPrefs({ showUntracked: v })} />
+              <Row
+                label="Show untracked files"
+                help="Lists files Git isn’t tracking yet among your changes. The eye on the list switches it too."
+              >
+                <Switch
+                  hideLabel
+                  label="Show untracked files"
+                  checked={prefs.showUntracked}
+                  onCheckedChange={(v) => setPrefs({ showUntracked: v })}
+                />
               </Row>
             </Group>
 
@@ -159,7 +206,10 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
                   ]}
                 />
               </Row>
-              <Row label="Lines around changes" help="Unchanged lines shown above and below each change. With more, changes close together join into one block. Diff options, on a diff, changes it too.">
+              <Row
+                label="Lines around changes"
+                help="Unchanged lines shown above and below each change. With more, changes close together join into one block. Diff options, on a diff, changes it too."
+              >
                 <Select
                   label="Lines around changes"
                   value={String(prefs.diffContext)}
@@ -167,8 +217,16 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
                   options={DIFF_CONTEXT_STEPS.map((n) => ({ value: String(n), label: `${n}${n === 3 ? ' (default)' : ''}` }))}
                 />
               </Row>
-              <Row label="Hide whitespace changes" help="Leaves out lines where only spaces, tabs or line endings changed. Lines can’t be staged from the diff while it’s on.">
-                <Switch hideLabel label="Hide whitespace changes" checked={prefs.diffIgnoreWs} onCheckedChange={(v) => setPrefs({ diffIgnoreWs: v })} />
+              <Row
+                label="Hide whitespace changes"
+                help="Leaves out lines where only spaces, tabs or line endings changed. Lines can’t be staged from the diff while it’s on."
+              >
+                <Switch
+                  hideLabel
+                  label="Hide whitespace changes"
+                  checked={prefs.diffIgnoreWs}
+                  onCheckedChange={(v) => setPrefs({ diffIgnoreWs: v })}
+                />
               </Row>
               <Row label="Wrap long lines" help="Otherwise long lines scroll sideways.">
                 <Switch hideLabel label="Wrap long lines" checked={prefs.diffWrap} onCheckedChange={(v) => setPrefs({ diffWrap: v })} />
@@ -182,22 +240,43 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
                 />
               </Row>
               <Row label="Tab width" help="How many spaces a tab character takes up.">
-                <Select label="Tab width" value={String(prefs.tabSize)} onValueChange={(v) => setPrefs({ tabSize: Number(v) })} options={[2, 4, 8].map((n) => ({ value: String(n), label: String(n) }))} />
+                <Select
+                  label="Tab width"
+                  value={String(prefs.tabSize)}
+                  onValueChange={(v) => setPrefs({ tabSize: Number(v) })}
+                  options={[2, 4, 8].map((n) => ({ value: String(n), label: String(n) }))}
+                />
               </Row>
             </Group>
 
-            <Group id="identity" title="Your name and email" note="Saved in Git’s global config (the same one the git command uses), and written into every commit you make. A profile can use another name and email without changing this.">
+            <Group
+              id="identity"
+              title="Your name and email"
+              note="Saved in Git’s global config (the same one the git command uses), and written into every commit you make. A profile can use another name and email without changing this."
+            >
               <IdentityForm repoId={undefined} />
             </Group>
 
-            <Group id="signing" title="Commit signing" note="Signs your commits with a GPG key so others can check they came from you. Git does the signing with the gpg on your computer.">
+            <Group
+              id="signing"
+              title="Commit signing"
+              note="Signs your commits with a GPG key so others can check they came from you. Git does the signing with the gpg on your computer."
+            >
               <SigningForm repoId={undefined} />
             </Group>
 
-            <Group id="tools" title="External tools" note="Commands run without a shell. {path} is the repository folder, {file} the file you picked (or the folder).">
+            <Group
+              id="tools"
+              title="External tools"
+              note="Commands run without a shell. {path} is the repository folder, {file} the file you picked (or the folder)."
+            >
               <CommandRow label="Terminal" prefKey="terminalCommand" repoId={repoId} target="terminal" />
               <CommandRow label="Editor" prefKey="editorCommand" repoId={repoId} target="editor" />
-              <ConfigRow label="Diff tool" configKey="diff.tool" help="The name Git uses, like meld, kdiff3, bc or winmerge (git difftool --tool-help lists them)." />
+              <ConfigRow
+                label="Diff tool"
+                configKey="diff.tool"
+                help="The name Git uses, like meld, kdiff3, bc or winmerge (git difftool --tool-help lists them)."
+              />
               <ConfigRow label="Merge tool" configKey="merge.tool" help="Used by “Open in merge tool” on a conflicted file." />
             </Group>
 
@@ -209,16 +288,28 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
               <SshKeys />
             </Group>
 
-            <Group id="github" title="GitHub" note="Signed in, Caboose lists each repository’s pull requests with their checks and reviews. The sign-in is this profile’s, kept encrypted on this computer. Pushing and fetching still use your git sign-in.">
+            <Group
+              id="github"
+              title="GitHub"
+              note="Signed in, Caboose lists each repository’s pull requests with their checks and reviews. The sign-in is this profile’s, kept encrypted on this computer. Pushing and fetching still use your git sign-in."
+            >
               <GitHubAccount />
             </Group>
 
-            <Group id="repo" title={`This repository: ${tab?.alias ?? tab?.name ?? ''}`} note="Overrides your global name and email for commits in this repository only, for example a work address. Leave both empty to use the global ones.">
+            <Group
+              id="repo"
+              title={`This repository: ${tab?.alias ?? tab?.name ?? ''}`}
+              note="Overrides your global name and email for commits in this repository only, for example a work address. Leave both empty to use the global ones."
+            >
               <IdentityForm repoId={repoId} />
               <SigningForm repoId={repoId} />
             </Group>
 
-            <Group id="commit-rules" title="Commit rules" note="For this repository, on this computer. The commit box checks your message as you type. Merge, revert and fixup! messages aren’t checked.">
+            <Group
+              id="commit-rules"
+              title="Commit rules"
+              note="For this repository, on this computer. The commit box checks your message as you type. Merge, revert and fixup! messages aren’t checked."
+            >
               <CommitRulesForm repoId={repoId} />
             </Group>
 
@@ -243,7 +334,10 @@ function SubmoduleGroup({ repoId }: { repoId: string }): React.JSX.Element | nul
       </Row>
       {st.on ? (
         <>
-          <Row label="Default mode" help="For each submodule you set up, unless you pick another mode for it. Follow keeps it at the commit the branch expects; Manual only moves it when you ask; Working in it never moves it while it has changes or commits that aren’t pushed.">
+          <Row
+            label="Default mode"
+            help="For each submodule you set up, unless you pick another mode for it. Follow keeps it at the commit the branch expects; Manual only moves it when you ask; Working in it never moves it while it has changes or commits that aren’t pushed."
+          >
             <Select
               label="Default mode"
               value={st.mode}
@@ -255,19 +349,31 @@ function SubmoduleGroup({ repoId }: { repoId: string }): React.JSX.Element | nul
               ]}
             />
           </Row>
-          <Row label="Set up as shallow copies" help="Downloads only the commit each submodule needs (git’s --depth 1): much smaller for big submodules, but without their history.">
+          <Row
+            label="Set up as shallow copies"
+            help="Downloads only the commit each submodule needs (git’s --depth 1): much smaller for big submodules, but without their history."
+          >
             <Switch hideLabel label="Set up as shallow copies" checked={st.shallow} onCheckedChange={(v) => set({ shallow: v })} />
           </Row>
           <Row label="Include nested submodules" help="Setting up or updating a submodule does the same for the submodules inside it.">
             <Switch hideLabel label="Include nested submodules" checked={st.nested} onCheckedChange={(v) => set({ nested: v })} />
           </Row>
-          <Row label="Tidy up on checkout" help="When the branch you switch to doesn’t have a submodule, removes the folder Git leaves behind, if nothing in it is uncommitted. Git keeps the submodule’s history, so switching back sets it up again quickly.">
+          <Row
+            label="Tidy up on checkout"
+            help="When the branch you switch to doesn’t have a submodule, removes the folder Git leaves behind, if nothing in it is uncommitted. Git keeps the submodule’s history, so switching back sets it up again quickly."
+          >
             <Switch hideLabel label="Tidy up on checkout" checked={st.tidy} onCheckedChange={(v) => set({ tidy: v })} />
           </Row>
-          <Row label="Warn about pointers moving back" help="Asks before a commit that moves a submodule to an older commit, which usually undoes someone’s update after a pull.">
+          <Row
+            label="Warn about pointers moving back"
+            help="Asks before a commit that moves a submodule to an older commit, which usually undoes someone’s update after a pull."
+          >
             <Switch hideLabel label="Warn about pointers moving back" checked={st.warnBack} onCheckedChange={(v) => set({ warnBack: v })} />
           </Row>
-          <Row label="Before pushing" help="Checks that the submodule commits a push points at are on their remotes, so others can set them up. Push first pushes those submodules before the repository, when each is on a branch that tracks a remote.">
+          <Row
+            label="Before pushing"
+            help="Checks that the submodule commits a push points at are on their remotes, so others can set them up. Push first pushes those submodules before the repository, when each is on a branch that tracks a remote."
+          >
             <Select
               label="Before pushing"
               value={st.pushCheck}
@@ -280,7 +386,12 @@ function SubmoduleGroup({ repoId }: { repoId: string }): React.JSX.Element | nul
             />
           </Row>
           <Row label="At once" help="How many submodules are set up or updated at the same time (git’s submodule.fetchJobs).">
-            <Select label="At once" value={String(st.jobs)} onValueChange={(v) => set({ jobs: Number(v) })} options={[1, 2, 4, 8, 16].map((n) => ({ value: String(n), label: String(n) }))} />
+            <Select
+              label="At once"
+              value={String(st.jobs)}
+              onValueChange={(v) => set({ jobs: Number(v) })}
+              options={[1, 2, 4, 8, 16].map((n) => ({ value: String(n), label: String(n) }))}
+            />
           </Row>
         </>
       ) : null}
@@ -291,7 +402,13 @@ function SubmoduleGroup({ repoId }: { repoId: string }): React.JSX.Element | nul
 /** Graphics acceleration: decided when the app starts, so a change asks for a restart. */
 function GraphicsRow(): React.JSX.Element {
   const [gpu, setGpu] = useState<GpuState | null>(null)
-  const load = useCallback(() => void call('gpu.get', {}).then(setGpu).catch(() => setGpu(null)), [])
+  const load = useCallback(
+    () =>
+      void call('gpu.get', {})
+        .then(setGpu)
+        .catch(() => setGpu(null)),
+    []
+  )
   useEffect(load, [load])
   if (!gpu) return <></>
   const pending = gpu.nextStart !== gpu.enabled
@@ -331,17 +448,42 @@ function GraphicsRow(): React.JSX.Element {
 function ProfileGroup(): React.JSX.Element {
   const profiles = useApp((s) => s.profiles)
   const current = profiles.find((p) => p.isActive)
-  const who = current?.authorEmail ? `${current.authorName ?? 'Git’s name'} <${current.authorEmail}>` : current?.authorName ? current.authorName : null
+  const who = current?.authorEmail
+    ? `${current.authorName ?? 'Git’s name'} <${current.authorEmail}>`
+    : current?.authorName
+      ? current.authorName
+      : null
   return (
-    <Group id="profile" title={`Profile: ${current?.name ?? ''}`} note="A profile has its own tabs, recent list and settings, and can commit under its own name and email, or push with its own SSH key.">
-      <Row label={who ? `Commits as ${who}` : 'Commits as set in Git'} help={profiles.length > 1 ? `${profiles.length} profiles. Switch from the profile button at the top right.` : 'Add a second profile to keep work and personal projects apart.'}>
+    <Group
+      id="profile"
+      title={`Profile: ${current?.name ?? ''}`}
+      note="A profile has its own tabs, recent list and settings, and can commit under its own name and email, or push with its own SSH key."
+    >
+      <Row
+        label={who ? `Commits as ${who}` : 'Commits as set in Git'}
+        help={
+          profiles.length > 1
+            ? `${profiles.length} profiles. Switch from the profile button at the top right.`
+            : 'Add a second profile to keep work and personal projects apart.'
+        }
+      >
         <Button onClick={() => act.openDialog({ kind: 'profiles', edit: current?.id })}>Manage profiles…</Button>
       </Row>
     </Group>
   )
 }
 
-export function Group({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }): React.JSX.Element {
+export function Group({
+  id,
+  title,
+  note,
+  children
+}: {
+  id: string
+  title: string
+  note?: string
+  children: React.ReactNode
+}): React.JSX.Element {
   return (
     <section id={`prefs-${id}`} aria-labelledby={`prefs-${id}-h`} className="scroll-mt-4">
       <h3 id={`prefs-${id}-h`} className="text-lg text-text">
@@ -417,11 +559,30 @@ function IdentityForm({ repoId }: { repoId: string | undefined }): React.JSX.Ele
     >
       <div className="grid grid-cols-2 gap-3">
         <Field label="Name" help={repoId && fallback?.name ? `Empty uses ${fallback.name}` : undefined}>
-          {(p) => <TextInput {...p} value={name} onChange={(e) => setName(e.target.value)} disabled={!loaded} placeholder={repoId ? (fallback?.name ?? '') : 'Ada Lovelace'} />}
-        </Field>
-        <Field label="Email" error={badEmail ? 'That doesn’t look like an email address.' : undefined} help={repoId && fallback?.email ? `Empty uses ${fallback.email}` : undefined}>
           {(p) => (
-            <TextInput {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={!loaded} placeholder={repoId ? (fallback?.email ?? '') : 'ada@example.com'} />
+            <TextInput
+              {...p}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={!loaded}
+              placeholder={repoId ? (fallback?.name ?? '') : 'Ada Lovelace'}
+            />
+          )}
+        </Field>
+        <Field
+          label="Email"
+          error={badEmail ? 'That doesn’t look like an email address.' : undefined}
+          help={repoId && fallback?.email ? `Empty uses ${fallback.email}` : undefined}
+        >
+          {(p) => (
+            <TextInput
+              {...p}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={!loaded}
+              placeholder={repoId ? (fallback?.email ?? '') : 'ada@example.com'}
+            />
           )}
         </Field>
       </div>
@@ -456,7 +617,10 @@ function useGitConfig(repoId: string | undefined): {
   global: Partial<Record<GitConfigKey, string>>
   save: (key: GitConfigKey, value: string | null) => Promise<boolean>
 } {
-  const [data, setData] = useState<{ global: Partial<Record<GitConfigKey, string>>; repo: Partial<Record<GitConfigKey, string>> | null } | null>(null)
+  const [data, setData] = useState<{
+    global: Partial<Record<GitConfigKey, string>>
+    repo: Partial<Record<GitConfigKey, string>> | null
+  } | null>(null)
   const load = useCallback(() => {
     call('gitConfig.get', { repoId })
       .then(setData)
@@ -477,7 +641,19 @@ function useGitConfig(repoId: string | undefined): {
 }
 
 /** A text setting with its own Save, for values that shouldn't change on every keystroke. */
-function TextSetting({ label, value, placeholder, onSave, mono }: { label: string; value: string; placeholder?: string; onSave: (v: string) => Promise<unknown> | void; mono?: boolean }): React.JSX.Element {
+function TextSetting({
+  label,
+  value,
+  placeholder,
+  onSave,
+  mono
+}: {
+  label: string
+  value: string
+  placeholder?: string
+  onSave: (v: string) => Promise<unknown> | void
+  mono?: boolean
+}): React.JSX.Element {
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
   return (
@@ -488,7 +664,13 @@ function TextSetting({ label, value, placeholder, onSave, mono }: { label: strin
         void onSave(draft.trim())
       }}
     >
-      <TextInput aria-label={label} value={draft} placeholder={placeholder} onChange={(e) => setDraft(e.target.value)} className={mono ? 'font-mono text-sm' : undefined} />
+      <TextInput
+        aria-label={label}
+        value={draft}
+        placeholder={placeholder}
+        onChange={(e) => setDraft(e.target.value)}
+        className={mono ? 'font-mono text-sm' : undefined}
+      />
       <Button type="submit" disabled={draft.trim() === value}>
         Save
       </Button>
@@ -504,7 +686,11 @@ function SigningForm({ repoId }: { repoId: string | undefined }): React.JSX.Elem
     <>
       <Row
         label={repoId ? 'Sign commits here' : 'Sign every commit'}
-        help={repoId ? `Default: ${global['commit.gpgsign'] === 'true' ? 'on' : 'off'} (your global setting).` : 'Adds a signature to each commit you make (commit.gpgsign).'}
+        help={
+          repoId
+            ? `Default: ${global['commit.gpgsign'] === 'true' ? 'on' : 'off'} (your global setting).`
+            : 'Adds a signature to each commit you make (commit.gpgsign).'
+        }
       >
         {repoId ? (
           <Select
@@ -518,15 +704,39 @@ function SigningForm({ repoId }: { repoId: string | undefined }): React.JSX.Elem
             ]}
           />
         ) : (
-          <Switch hideLabel label="Sign every commit" checked={sign === 'true'} onCheckedChange={(v) => void save('commit.gpgsign', v ? 'true' : null)} />
+          <Switch
+            hideLabel
+            label="Sign every commit"
+            checked={sign === 'true'}
+            onCheckedChange={(v) => void save('commit.gpgsign', v ? 'true' : null)}
+          />
         )}
       </Row>
-      <Row label="Signing key" help={repoId ? 'Leave empty to use your global key.' : 'The key ID or fingerprint (gpg --list-secret-keys shows it). Empty uses the key that matches your email.'}>
-        <TextSetting label="Signing key" mono value={values['user.signingkey'] ?? ''} placeholder={repoId ? (global['user.signingkey'] ?? '') : 'e.g. 3AA5C34371567BD2'} onSave={(v) => save('user.signingkey', v || null)} />
+      <Row
+        label="Signing key"
+        help={
+          repoId
+            ? 'Leave empty to use your global key.'
+            : 'The key ID or fingerprint (gpg --list-secret-keys shows it). Empty uses the key that matches your email.'
+        }
+      >
+        <TextSetting
+          label="Signing key"
+          mono
+          value={values['user.signingkey'] ?? ''}
+          placeholder={repoId ? (global['user.signingkey'] ?? '') : 'e.g. 3AA5C34371567BD2'}
+          onSave={(v) => save('user.signingkey', v || null)}
+        />
       </Row>
       {!repoId ? (
         <Row label="Commit message template" help="A file whose text pre-fills the commit message (commit.template).">
-          <TextSetting label="Commit message template" mono value={values['commit.template'] ?? ''} placeholder="~/.gitmessage" onSave={(v) => save('commit.template', v || null)} />
+          <TextSetting
+            label="Commit message template"
+            mono
+            value={values['commit.template'] ?? ''}
+            placeholder="~/.gitmessage"
+            onSave={(v) => save('commit.template', v || null)}
+          />
         </Row>
       ) : null}
     </>
@@ -548,7 +758,10 @@ function CommitRulesForm({ repoId }: { repoId: string }): React.JSX.Element {
           options={[0, 50, 72, 100].map((n) => ({ value: String(n), label: n ? `${n} characters` : 'No limit' }))}
         />
       </Row>
-      <Row label="Conventional Commits" help="The summary starts with a type, then a colon: “feat: add search”, “fix(api): time out after 5 s”, “feat!: …” for a breaking change.">
+      <Row
+        label="Conventional Commits"
+        help="The summary starts with a type, then a colon: “feat: add search”, “fix(api): time out after 5 s”, “feat!: …” for a breaking change."
+      >
         <Switch hideLabel label="Conventional Commits" checked={rules.conventional} onCheckedChange={(v) => change({ conventional: v })} />
       </Row>
       {rules.conventional ? (
@@ -559,7 +772,8 @@ function CommitRulesForm({ repoId }: { repoId: string }): React.JSX.Element {
             value={rules.types.join(', ')}
             onSave={(v) => {
               const types = v.split(/[\s,]+/).filter(Boolean)
-              if (!types.length || types.some((t) => !/^[a-z][a-z0-9-]*$/.test(t))) return toast({ tone: 'error', title: 'Types are lowercase words', body: 'Like feat, fix, docs, separated by commas.' })
+              if (!types.length || types.some((t) => !/^[a-z][a-z0-9-]*$/.test(t)))
+                return toast({ tone: 'error', title: 'Types are lowercase words', body: 'Like feat, fix, docs, separated by commas.' })
               change({ types: [...new Set(types)] })
             }}
           />
@@ -569,7 +783,9 @@ function CommitRulesForm({ repoId }: { repoId: string }): React.JSX.Element {
         <Select
           label="Mention an issue"
           value={rules.issue?.where ?? 'off'}
-          onValueChange={(v) => change({ issue: v === 'off' ? null : { pattern: rules.issue?.pattern ?? ISSUE_KEY, where: v as 'summary' | 'anywhere' } })}
+          onValueChange={(v) =>
+            change({ issue: v === 'off' ? null : { pattern: rules.issue?.pattern ?? ISSUE_KEY, where: v as 'summary' | 'anywhere' } })
+          }
           options={[
             { value: 'off', label: 'Not needed' },
             { value: 'summary', label: 'In the summary' },
@@ -592,7 +808,10 @@ function CommitRulesForm({ repoId }: { repoId: string }): React.JSX.Element {
         </Row>
       ) : null}
       {hasRules(saved) ? (
-        <Row label="When a message doesn’t fit" help="Warn says what’s wrong under the message. Hold back the commit also keeps the Commit button off until it fits.">
+        <Row
+          label="When a message doesn’t fit"
+          help="Warn says what’s wrong under the message. Hold back the commit also keeps the Commit button off until it fits."
+        >
           <Select
             label="When a message doesn’t fit"
             value={rules.enforce}
@@ -608,7 +827,17 @@ function CommitRulesForm({ repoId }: { repoId: string }): React.JSX.Element {
   )
 }
 
-function CommandRow({ label, prefKey, repoId, target }: { label: string; prefKey: 'terminalCommand' | 'editorCommand'; repoId: string; target: 'terminal' | 'editor' }): React.JSX.Element {
+function CommandRow({
+  label,
+  prefKey,
+  repoId,
+  target
+}: {
+  label: string
+  prefKey: 'terminalCommand' | 'editorCommand'
+  repoId: string
+  target: 'terminal' | 'editor'
+}): React.JSX.Element {
   const value = useApp((s) => s.prefs[prefKey])
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border-b border-border py-3">
@@ -619,7 +848,13 @@ function CommandRow({ label, prefKey, repoId, target }: { label: string; prefKey
           Try it on this repository
         </Button>
       </div>
-      <TextSetting label={`${label} command`} mono value={value} placeholder={target === 'terminal' ? 'wt.exe -d {path}' : 'code {file}'} onSave={(v) => setPrefs({ [prefKey]: v })} />
+      <TextSetting
+        label={`${label} command`}
+        mono
+        value={value}
+        placeholder={target === 'terminal' ? 'wt.exe -d {path}' : 'code {file}'}
+        onSave={(v) => setPrefs({ [prefKey]: v })}
+      />
     </div>
   )
 }
@@ -664,7 +899,9 @@ function GitHubAccount(): React.JSX.Element {
           </div>
         </>
       )}
-      {!gh.canKeep ? <p className="text-sm text-warning">This computer can’t encrypt the sign-in, so it lasts until Caboose quits.</p> : null}
+      {!gh.canKeep ? (
+        <p className="text-sm text-warning">This computer can’t encrypt the sign-in, so it lasts until Caboose quits.</p>
+      ) : null}
     </div>
   )
 }
@@ -678,8 +915,12 @@ function SshKeys(): React.JSX.Element {
   const [agent, setAgent] = useState<AgentState | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
   const load = useCallback(() => {
-    void call('ssh.keys', {}).then(setKeys).catch((e) => act.fail(e, 'Couldn’t read your SSH keys'))
-    void call('ssh.agent', {}).then(setAgent).catch(() => setAgent({ running: false, keys: [] }))
+    void call('ssh.keys', {})
+      .then(setKeys)
+      .catch((e) => act.fail(e, 'Couldn’t read your SSH keys'))
+    void call('ssh.agent', {})
+      .then(setAgent)
+      .catch(() => setAgent({ running: false, keys: [] }))
   }, [])
   useEffect(load, [load])
   const create = async (): Promise<void> => {
@@ -687,7 +928,11 @@ function SshKeys(): React.JSX.Element {
     try {
       const k = await call('ssh.generate', { name, comment: label, passphrase: pass })
       await navigator.clipboard.writeText(k.publicKey).catch(() => {})
-      toast({ tone: 'success', title: `Created ~/.ssh/${k.name}`, body: 'The public key is on your clipboard, ready to add to your Git host.' })
+      toast({
+        tone: 'success',
+        title: `Created ~/.ssh/${k.name}`,
+        body: 'The public key is on your clipboard, ready to add to your Git host.'
+      })
       setPass('')
       load()
     } catch (err) {
@@ -700,7 +945,11 @@ function SshKeys(): React.JSX.Element {
     setAdding(name)
     try {
       await call('ssh.addToAgent', { name })
-      toast({ tone: 'success', title: `Added ${name} to ssh-agent`, body: 'Git can use it without asking for its passphrase until you sign out.' })
+      toast({
+        tone: 'success',
+        title: `Added ${name} to ssh-agent`,
+        body: 'Git can use it without asking for its passphrase until you sign out.'
+      })
       load()
     } catch (err) {
       act.fail(err, `Couldn’t add ${name} to ssh-agent`)
@@ -711,7 +960,11 @@ function SshKeys(): React.JSX.Element {
   const toHost = async (name: string, host: SshHost): Promise<void> => {
     try {
       await call('ssh.addToHost', { name, host })
-      toast({ tone: 'success', title: `Opened ${HOSTS[host].label}’s page for a new SSH key`, body: 'The public key is on your clipboard: paste it there and save.' })
+      toast({
+        tone: 'success',
+        title: `Opened ${HOSTS[host].label}’s page for a new SSH key`,
+        body: 'The public key is on your clipboard: paste it there and save.'
+      })
     } catch (err) {
       act.fail(err, 'Couldn’t open the page')
     }
@@ -744,7 +997,9 @@ function SshKeys(): React.JSX.Element {
               {inAgent(k) ? <Badge tone="success">In ssh-agent</Badge> : null}
               <Button
                 size="sm"
-                onClick={() => void navigator.clipboard.writeText(k.publicKey).then(() => toast({ tone: 'success', title: 'Public key copied' }))}
+                onClick={() =>
+                  void navigator.clipboard.writeText(k.publicKey).then(() => toast({ tone: 'success', title: 'Public key copied' }))
+                }
               >
                 <Copy size={14} aria-hidden /> Copy public key
               </Button>
@@ -762,7 +1017,11 @@ function SshKeys(): React.JSX.Element {
                     onSelect: () => void addToAgent(k.name)
                   },
                   { type: 'separator' },
-                  ...(Object.keys(HOSTS) as SshHost[]).map((h) => ({ type: 'item' as const, label: `Add to ${HOSTS[h].label}…`, onSelect: () => void toHost(k.name, h) }))
+                  ...(Object.keys(HOSTS) as SshHost[]).map((h) => ({
+                    type: 'item' as const,
+                    label: `Add to ${HOSTS[h].label}…`,
+                    onSelect: () => void toHost(k.name, h)
+                  }))
                 ]}
               />
             </li>
@@ -777,8 +1036,12 @@ function SshKeys(): React.JSX.Element {
         }}
       >
         <Field label="File name">{(p) => <TextInput {...p} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-        <Field label="Label">{(p) => <TextInput {...p} value={label} placeholder="laptop" onChange={(e) => setLabel(e.target.value)} />}</Field>
-        <Field label="Passphrase (optional)">{(p) => <TextInput {...p} type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />}</Field>
+        <Field label="Label">
+          {(p) => <TextInput {...p} value={label} placeholder="laptop" onChange={(e) => setLabel(e.target.value)} />}
+        </Field>
+        <Field label="Passphrase (optional)">
+          {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />}
+        </Field>
         <div className="flex justify-end @xl:col-span-3">
           <Button type="submit" variant="primary" loading={busy} disabled={!name.trim()}>
             Create an SSH key
@@ -827,27 +1090,46 @@ function SshTestForm({ keys }: { keys: SshKey[] }): React.JSX.Element {
       }}
     >
       <p className="text-base font-medium text-text">Test a connection</p>
-      <p className="text-sm text-muted">Signs in to a Git host over SSH, the way a fetch does, and says whose key it is. It never asks for anything: add a key with a passphrase to ssh-agent first.</p>
+      <p className="text-sm text-muted">
+        Signs in to a Git host over SSH, the way a fetch does, and says whose key it is. It never asks for anything: add a key with a
+        passphrase to ssh-agent first.
+      </p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text">Host</span>
-          <Select label="Host" value={host} onValueChange={setHost} options={[...Object.values(HOSTS).map((h) => ({ value: h.host, label: h.host })), { value: 'other', label: 'Another host…' }]} />
+          <Select
+            label="Host"
+            value={host}
+            onValueChange={setHost}
+            options={[...Object.values(HOSTS).map((h) => ({ value: h.host, label: h.host })), { value: 'other', label: 'Another host…' }]}
+          />
         </div>
         {host === 'other' ? (
           <div className="w-56">
-            <Field label="Other host">{(p) => <TextInput {...p} value={other} placeholder="git@git.example.com:2222" onChange={(e) => setOther(e.target.value)} />}</Field>
+            <Field label="Other host">
+              {(p) => <TextInput {...p} value={other} placeholder="git@git.example.com:2222" onChange={(e) => setOther(e.target.value)} />}
+            </Field>
           </div>
         ) : null}
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text">Key</span>
-          <Select label="Key" value={key} onValueChange={setKey} options={[{ value: 'any', label: 'Whichever ssh picks' }, ...keys.map((k) => ({ value: k.name, label: k.name }))]} />
+          <Select
+            label="Key"
+            value={key}
+            onValueChange={setKey}
+            options={[{ value: 'any', label: 'Whichever ssh picks' }, ...keys.map((k) => ({ value: k.name, label: k.name }))]}
+          />
         </div>
         <Button type="submit" loading={busy} disabled={!target}>
           Test the connection
         </Button>
       </div>
       {result ? (
-        <div role="status" aria-label="Connection test" className={cn('flex flex-col gap-1 text-sm', result.ok ? 'text-success' : 'text-danger')}>
+        <div
+          role="status"
+          aria-label="Connection test"
+          className={cn('flex flex-col gap-1 text-sm', result.ok ? 'text-success' : 'text-danger')}
+        >
           <p>{result.message}</p>
           {result.output ? (
             <details className="text-muted">

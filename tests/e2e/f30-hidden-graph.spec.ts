@@ -34,7 +34,9 @@ test.beforeAll(async () => {
     }
   })
   await h.page.getByRole('tab', { name: 'hiding' }).click()
-  await grid(h.page).getByRole('row', { name: /^Only on feat/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Only on feat/ })
+    .waitFor()
 })
 test.afterAll(async () => {
   await h.close()

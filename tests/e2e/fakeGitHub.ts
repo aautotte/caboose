@@ -69,7 +69,13 @@ export async function fakeGitHub(repo: string, pulls: FakePull[]): Promise<FakeG
     const authed = (): boolean => !!auth && f.tokens.has(auth.replace(/^Bearer /, ''))
     if (req.method === 'POST' && path === '/login/device/code') {
       answer = 'pending'
-      return json(200, { device_code: 'device-123', user_code: 'WDJB-MJHT', verification_uri: `${url}/login/device`, expires_in: 900, interval: 1 })
+      return json(200, {
+        device_code: 'device-123',
+        user_code: 'WDJB-MJHT',
+        verification_uri: `${url}/login/device`,
+        expires_in: 900,
+        interval: 1
+      })
     }
     if (req.method === 'POST' && path === '/login/oauth/access_token') {
       if (answer === 'pending') return json(200, { error: 'authorization_pending' })
@@ -83,11 +89,21 @@ export async function fakeGitHub(repo: string, pulls: FakePull[]): Promise<FakeG
     if (req.method === 'POST' && path === `/repos/${f.repo}/pulls`) {
       if (!authed()) return json(401, { message: 'Bad credentials' })
       const p = JSON.parse(body) as { head: string; base: string; title: string; body: string; draft: boolean }
-      const why = f.refuse ?? (f.pulls.some((x) => x.head === p.head && !x.fork) ? `A pull request already exists for ${f.repo.split('/')[0]}:${p.head}.` : null)
+      const why =
+        f.refuse ??
+        (f.pulls.some((x) => x.head === p.head && !x.fork) ? `A pull request already exists for ${f.repo.split('/')[0]}:${p.head}.` : null)
       f.refuse = null
       if (why) return json(422, { message: 'Validation Failed', errors: [{ resource: 'PullRequest', code: 'custom', message: why }] })
       const number = Math.max(0, ...f.pulls.map((x) => x.number)) + 1
-      const made: FakePull = { number, title: p.title, author: 'octo', head: p.head, headSha: f.shaOf(p.head), base: p.base, draft: p.draft }
+      const made: FakePull = {
+        number,
+        title: p.title,
+        author: 'octo',
+        head: p.head,
+        headSha: f.shaOf(p.head),
+        base: p.base,
+        draft: p.draft
+      }
       f.pulls.unshift(made)
       return json(201, {
         number,
@@ -103,7 +119,8 @@ export async function fakeGitHub(repo: string, pulls: FakePull[]): Promise<FakeG
     if (req.method === 'POST' && path === '/graphql') {
       if (!authed()) return json(401, { message: 'Bad credentials' })
       const v = (JSON.parse(body) as { variables: { owner: string; name: string } }).variables
-      if (`${v.owner}/${v.name}` !== f.repo) return json(200, { data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }] })
+      if (`${v.owner}/${v.name}` !== f.repo)
+        return json(200, { data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }] })
       return json(200, {
         data: {
           repository: {

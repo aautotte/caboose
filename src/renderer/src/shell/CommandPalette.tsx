@@ -11,7 +11,9 @@ export function CommandPalette(): React.JSX.Element | null {
   const active = useApp((s) => s.active)
   const refs = useApp((s) => (s.active !== 'home' ? s.repos[s.active]?.refs : undefined))
   const center = useApp((s) => (s.active !== 'home' ? s.repos[s.active]?.center : undefined))
-  const focused = useApp((s) => (s.active !== 'home' ? (s.repos[s.active]?.refView.hidden.length ?? 0) + (s.repos[s.active]?.refView.soloed.length ?? 0) : 0))
+  const focused = useApp((s) =>
+    s.active !== 'home' ? (s.repos[s.active]?.refView.hidden.length ?? 0) + (s.repos[s.active]?.refView.soloed.length ?? 0) : 0
+  )
   const filtered = useApp((s) => (s.active !== 'home' ? !!s.repos[s.active]?.filter : false))
   const selected = useApp((s) => (s.active !== 'home' ? s.repos[s.active]?.selected : null))
   const keymap = useApp((s) => s.prefs.keymap)
@@ -34,7 +36,10 @@ export function CommandPalette(): React.JSX.Element | null {
     <RDialog.Root open onOpenChange={(o) => !o && close()}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-(--gc-z-palette) bg-scrim/45" />
-        <RDialog.Content aria-describedby={undefined} className="fixed top-[15%] left-1/2 z-(--gc-z-palette) w-(--gc-palette-w) max-w-[calc(100vw-(--spacing(8)))] -translate-x-1/2 overflow-hidden rounded-lg bg-surface-raised shadow-modal">
+        <RDialog.Content
+          aria-describedby={undefined}
+          className="fixed top-[15%] left-1/2 z-(--gc-z-palette) w-(--gc-palette-w) max-w-[calc(100vw-(--spacing(8)))] -translate-x-1/2 overflow-hidden rounded-lg bg-surface-raised shadow-modal"
+        >
           <RDialog.Title className="sr-only">Command palette</RDialog.Title>
           <Command label="Command palette" loop>
             <Command.Input
@@ -47,7 +52,11 @@ export function CommandPalette(): React.JSX.Element | null {
             <Command.List className="max-h-(--gc-palette-list-h) overflow-y-auto p-1">
               <Command.Empty className="px-3 py-6 text-center text-base text-muted">No matching commands</Command.Empty>
               {groups.map((g) => (
-                <Command.Group key={g} heading={g} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted">
+                <Command.Group
+                  key={g}
+                  heading={g}
+                  className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted"
+                >
                   {cmds
                     .filter((c) => c.group === g)
                     .map((c) => (

@@ -10,7 +10,9 @@ let h: Harness
 const repo = join(seed, 'suggest')
 const pad = (k: string): string => Array.from({ length: 6 }, (_, i) => `${k} filler ${i}`).join('\n')
 const file = (imports: string, pair: string, value: string, x: string): string =>
-  ['import a', imports, 'import z', pad('one'), pair, pad('two'), value, pad('three'), x, pad('four'), ''].filter((l) => l !== null).join('\n')
+  ['import a', imports, 'import z', pad('one'), pair, pad('two'), value, pad('three'), x, pad('four'), '']
+    .filter((l) => l !== null)
+    .join('\n')
 
 test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
@@ -33,7 +35,10 @@ test.beforeAll(async () => {
   })
   await h.page.getByRole('tab', { name: 'suggest', exact: true }).click()
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /app\.txt/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /app\.txt/ })
+    .click()
   await tool().waitFor()
 })
 test.afterAll(() => h.close())
@@ -95,5 +100,7 @@ test('F88-H3: one suggestion, then the rest; a pick by hand replaces a suggestio
   await boxes.nth(7).click()
   await tool().getByRole('button', { name: 'Save result' }).click()
   await expect(tool()).toHaveCount(0)
-  expect(readFileSync(join(repo, 'app.txt'), 'utf8')).toBe(file('import b\nimport c\nimport m', 'L1 ours\nL2 theirs', '  value = 2', 'x = 2'))
+  expect(readFileSync(join(repo, 'app.txt'), 'utf8')).toBe(
+    file('import b\nimport c\nimport m', 'L1 ours\nL2 theirs', '  value = 2', 'x = 2')
+  )
 })

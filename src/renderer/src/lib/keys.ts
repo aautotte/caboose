@@ -72,7 +72,15 @@ const RESERVED: Record<string, string> = {
 }
 
 const MODIFIERS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'NumLock', 'Dead', 'Unidentified', 'Process'])
-const NAMED: Record<string, string> = { ' ': 'Space', '+': 'Plus', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
+const NAMED: Record<string, string> = {
+  ' ': 'Space',
+  '+': 'Plus',
+  Escape: 'Esc',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→'
+}
 
 /** "Ctrl+Shift+S": Ctrl (Cmd on a Mac), Alt, Shift, then the key. Null for a modifier on its own. */
 export function comboOf(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>): string | null {
@@ -90,7 +98,8 @@ export function comboProblem(combo: string): string | null {
   const parts = combo.split('+')
   const key = parts[parts.length - 1]
   if (/^F([1-9]|1[0-2])$/.test(key)) return null
-  if (!parts.includes('Ctrl') && !parts.includes('Alt')) return 'Use Ctrl or Alt with it (or a key from F1 to F12): keys on their own are for typing and moving through lists.'
+  if (!parts.includes('Ctrl') && !parts.includes('Alt'))
+    return 'Use Ctrl or Alt with it (or a key from F1 to F12): keys on their own are for typing and moving through lists.'
   return null
 }
 

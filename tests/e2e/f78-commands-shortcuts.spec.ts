@@ -217,7 +217,11 @@ test('F78-H7: your command can have a shortcut too; Put every shortcut back undo
   await expect(dialog(h.page).getByRole('heading', { name: 'Short log' })).toBeVisible()
   await h.page.keyboard.press('Escape')
   await h.page.keyboard.press('Control+/')
-  await expect(dialog(h.page).getByRole('region', { name: 'Others you set' }).getByRole('row', { name: /Short log/ })).toContainText('F6')
+  await expect(
+    dialog(h.page)
+      .getByRole('region', { name: 'Others you set' })
+      .getByRole('row', { name: /Short log/ })
+  ).toContainText('F6')
   await dialog(h.page).getByRole('button', { name: 'Change shortcuts…' }).click()
   await expect(shortcuts()).toBeInViewport()
   await shortcuts().getByRole('button', { name: 'Put every shortcut back' }).click()
@@ -250,7 +254,13 @@ test('F78-H8: deleting a command takes its shortcut too, and Put it back returns
 test('F78-E9: sixty long commands are all saved, and still there after a restart', async () => {
   // Each command is one setting entry; at 10,000 characters (about 45 commands, or a few long ones) every edit after
   // that was refused without a word, and lost at the next start.
-  const many = Array.from({ length: 60 }, (_, i) => ({ id: `bulk-${i}`, name: `Bulk ${i}`, command: `log --oneline ${'-n1 '.repeat(900)}`, confirm: false, output: false }))
+  const many = Array.from({ length: 60 }, (_, i) => ({
+    id: `bulk-${i}`,
+    name: `Bulk ${i}`,
+    command: `log --oneline ${'-n1 '.repeat(900)}`,
+    confirm: false,
+    output: false
+  }))
   const r = await invoke(h.page, 'prefs.set', { key: 'customCommands', value: many })
   expect(r.ok).toBe(true)
   h.expectClean()
@@ -258,6 +268,10 @@ test('F78-E9: sixty long commands are all saved, and still there after a restart
   h = await launch('commands', { open: [repo], reseed: false, keepUserData: true })
   await h.page.getByRole('tab', { name: 'commands', exact: true }).click()
   await grid(h.page).waitFor()
-  const kept = await h.page.evaluate(() => (window as unknown as { __gcState: () => { prefs: { customCommands: Array<{ id: string }> } } }).__gcState().prefs.customCommands.length)
+  const kept = await h.page.evaluate(
+    () =>
+      (window as unknown as { __gcState: () => { prefs: { customCommands: Array<{ id: string }> } } }).__gcState().prefs.customCommands
+        .length
+  )
   expect(kept).toBe(60)
 })

@@ -23,9 +23,18 @@ export function readRules(v: unknown): CommitRules | null {
   if (!v || typeof v !== 'object') return null
   const o = v as Partial<CommitRules>
   const max = typeof o.summaryMax === 'number' && o.summaryMax > 0 ? Math.floor(o.summaryMax) : null
-  const issue = o.issue && typeof o.issue.pattern === 'string' && o.issue.pattern && !patternProblem(o.issue.pattern) ? { pattern: o.issue.pattern, where: o.issue.where === 'summary' ? ('summary' as const) : ('anywhere' as const) } : null
+  const issue =
+    o.issue && typeof o.issue.pattern === 'string' && o.issue.pattern && !patternProblem(o.issue.pattern)
+      ? { pattern: o.issue.pattern, where: o.issue.where === 'summary' ? ('summary' as const) : ('anywhere' as const) }
+      : null
   const types = Array.isArray(o.types) ? o.types.filter((t): t is string => typeof t === 'string' && /^[a-z][a-z0-9-]*$/.test(t)) : []
-  const rules: CommitRules = { summaryMax: max, issue, conventional: o.conventional === true, types: types.length ? types : CONVENTIONAL_TYPES, enforce: o.enforce === 'block' ? 'block' : 'warn' }
+  const rules: CommitRules = {
+    summaryMax: max,
+    issue,
+    conventional: o.conventional === true,
+    types: types.length ? types : CONVENTIONAL_TYPES,
+    enforce: o.enforce === 'block' ? 'block' : 'warn'
+  }
   return hasRules(rules) ? rules : null
 }
 
@@ -58,11 +67,13 @@ export function checkMessage(rules: CommitRules | null, summary: string, body: s
     if (!m) out.push(`Start the summary with a type, like “feat: …” or “fix(api): …” (Conventional Commits).`)
     else if (!rules.types.includes(m[1])) out.push(`“${m[1]}” isn’t one of this repository’s types: ${rules.types.join(', ')}.`)
   }
-  if (rules.summaryMax !== null && s.length > rules.summaryMax) out.push(`The summary is ${s.length} characters: keep it to ${rules.summaryMax}.`)
+  if (rules.summaryMax !== null && s.length > rules.summaryMax)
+    out.push(`The summary is ${s.length} characters: keep it to ${rules.summaryMax}.`)
   if (rules.issue) {
     const re = new RegExp(rules.issue.pattern)
     const text = rules.issue.where === 'summary' ? s : `${s}\n${body}`
-    if (!re.test(text)) out.push(`Mention an issue ${issueExample(rules.issue.pattern)}${rules.issue.where === 'summary' ? ' in the summary' : ''}.`)
+    if (!re.test(text))
+      out.push(`Mention an issue ${issueExample(rules.issue.pattern)}${rules.issue.where === 'summary' ? ' in the summary' : ''}.`)
   }
   return out
 }

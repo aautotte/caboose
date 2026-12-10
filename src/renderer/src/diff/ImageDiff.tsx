@@ -8,7 +8,19 @@ import { fileSize } from '@/lib/format'
 type Layout = 'side' | 'swipe' | 'onion'
 
 /** An image's two versions, for a binary diff: side by side, or one over the other with a slider (swipe, or fade). */
-export function ImageDiff({ repoId, path, oldPath, source, reload }: { repoId: string; path: string; oldPath?: string; source: DiffSource; reload: unknown }): React.JSX.Element {
+export function ImageDiff({
+  repoId,
+  path,
+  oldPath,
+  source,
+  reload
+}: {
+  repoId: string
+  path: string
+  oldPath?: string
+  source: DiffSource
+  reload: unknown
+}): React.JSX.Element {
   const [images, setImages] = useState<Images | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [layout, setLayout] = useState<Layout>('side')
@@ -54,7 +66,12 @@ export function ImageDiff({ repoId, path, oldPath, source, reload }: { repoId: s
         {!s ? (
           <p className="text-sm text-muted">Not in this version.</p>
         ) : s.data ? (
-          <img src={url(s)} alt={`${name}, ${label.toLowerCase()}`} onLoad={measured(which)} className="max-w-full border border-border bg-surface-sunken object-contain" />
+          <img
+            src={url(s)}
+            alt={`${name}, ${label.toLowerCase()}`}
+            onLoad={measured(which)}
+            className="max-w-full border border-border bg-surface-sunken object-contain"
+          />
         ) : (
           <p className="text-sm text-muted">Too large to show here ({fileSize(s.size)}).</p>
         )}

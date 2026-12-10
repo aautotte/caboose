@@ -109,7 +109,9 @@ test('F40-E3: with no older folder, it starts fresh and writes no log', async ()
   try {
     const repos = await invoke<RepoList>(g.page, 'repo.list', {})
     expect(repos.ok && repos.value.recent).toEqual([])
-    expect(await invoke<Record<string, unknown>>(g.page, 'prefs.getAll', {})).not.toMatchObject({ value: { 'e2e.marker': expect.anything() } })
+    expect(await invoke<Record<string, unknown>>(g.page, 'prefs.getAll', {})).not.toMatchObject({
+      value: { 'e2e.marker': expect.anything() }
+    })
     expect(existsSync(log)).toBe(false)
     g.expectClean()
   } finally {

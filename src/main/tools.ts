@@ -7,7 +7,8 @@ import { invalid } from './errors'
 export type ToolKind = 'terminal' | 'editor'
 
 export function defaultCommand(kind: ToolKind): string {
-  if (process.platform === 'win32') return kind === 'terminal' ? 'wt.exe -d {path}' : '"%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe" {file}'
+  if (process.platform === 'win32')
+    return kind === 'terminal' ? 'wt.exe -d {path}' : '"%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe" {file}'
   if (process.platform === 'darwin') return kind === 'terminal' ? 'open -a Terminal {path}' : 'open -a "Visual Studio Code" {file}'
   return kind === 'terminal' ? 'x-terminal-emulator --working-directory={path}' : 'code {file}'
 }

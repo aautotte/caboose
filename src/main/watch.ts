@@ -52,7 +52,14 @@ function classify(file: string): What | null {
     const rest = f.slice(5)
     if (rest.startsWith('objects') || rest.startsWith('logs') || rest.endsWith('.lock') || rest.startsWith('caboose')) return null
     if (rest === 'index') return 'index'
-    if (rest === 'HEAD' || rest.startsWith('refs') || rest === 'packed-refs' || /^(MERGE|CHERRY_PICK|REVERT|ORIG)_HEAD$/.test(rest) || rest.startsWith('rebase-')) return 'refs'
+    if (
+      rest === 'HEAD' ||
+      rest.startsWith('refs') ||
+      rest === 'packed-refs' ||
+      /^(MERGE|CHERRY_PICK|REVERT|ORIG)_HEAD$/.test(rest) ||
+      rest.startsWith('rebase-')
+    )
+      return 'refs'
     if (rest === 'FETCH_HEAD') return 'refs'
     // A bisect started, marked or ended (in a terminal too).
     if (rest.startsWith('BISECT_')) return 'refs'
@@ -167,7 +174,11 @@ export class Watcher {
       return
     }
     try {
-      const w = watch(path, { recursive: true }, (_event, file) => file && note(notRead(classify(String(file)), join(path, String(file))), join(path, String(file)), String(file)))
+      const w = watch(
+        path,
+        { recursive: true },
+        (_event, file) => file && note(notRead(classify(String(file)), join(path, String(file))), join(path, String(file)), String(file))
+      )
       // A watch can fail (on Windows, a folder it covers gets deleted by a checkout, say): watching stopped for good
       // then, and nothing done outside the app showed. Start again, and refresh everything once.
       w.on('error', () => this.restart(repoId, path))
@@ -176,7 +187,12 @@ export class Watcher {
       // rebase state live there, and refs in the folder it shares with the main worktree.
       const dirs = linkedGitDirs(path)
       if (dirs) {
-        const own = watch(dirs.gitDir, { recursive: true }, (_event, file) => file && note(notRead(classify(`.git/${String(file)}`), join(dirs.gitDir, String(file))), join(dirs.gitDir, String(file))))
+        const own = watch(
+          dirs.gitDir,
+          { recursive: true },
+          (_event, file) =>
+            file && note(notRead(classify(`.git/${String(file)}`), join(dirs.gitDir, String(file))), join(dirs.gitDir, String(file)))
+        )
         own.on('error', () => {})
         list.push(own)
         if (dirs.commonDir) {
@@ -184,7 +200,8 @@ export class Watcher {
             const f = file ? String(file).split('\\').join('/') : ''
             // What every worktree shares, and the other worktrees' HEADs (which branch is checked out where); their
             // index and files are their own business.
-            if (f.startsWith('refs') || f === 'packed-refs' || f === 'HEAD' || /^worktrees\/[^/]+\/HEAD$/.test(f)) note(notRead('refs', join(dirs.commonDir!, f)), join(dirs.commonDir!, f))
+            if (f.startsWith('refs') || f === 'packed-refs' || f === 'HEAD' || /^worktrees\/[^/]+\/HEAD$/.test(f))
+              note(notRead('refs', join(dirs.commonDir!, f)), join(dirs.commonDir!, f))
           })
           shared.on('error', () => {})
           list.push(shared)
@@ -285,7 +302,13 @@ export class Watcher {
     if (!cwd || files.size === 0) return false
     try {
       // Tracked files are never "ignored" here (check-ignore asks the index), so a change to one is always shown.
-      const r = await this.runner.run({ cwd, repoId, args: ['check-ignore', '-z', '--stdin'], stdin: [...files].join('\0') + '\0', okCodes: [0, 1] })
+      const r = await this.runner.run({
+        cwd,
+        repoId,
+        args: ['check-ignore', '-z', '--stdin'],
+        stdin: [...files].join('\0') + '\0',
+        okCodes: [0, 1]
+      })
       const ignored = new Set(r.stdout.split('\0').filter(Boolean))
       return [...files].every((f) => ignored.has(f))
     } catch {

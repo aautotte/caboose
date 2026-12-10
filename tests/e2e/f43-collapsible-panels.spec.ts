@@ -28,7 +28,9 @@ test('F43-H1: collapse the branches panel to a rail; a section icon expands it a
   // The rail shows each section with its count.
   await expect(leftRail().getByRole('button', { name: /^Local branches \(\d+\)$/ })).toBeVisible()
   await expect(leftRail().getByRole('button', { name: /^Stashes \(\d+\)$/ })).toBeVisible()
-  await leftRail().getByRole('button', { name: /^Stashes/ }).click()
+  await leftRail()
+    .getByRole('button', { name: /^Stashes/ })
+    .click()
   await expect(left()).toBeVisible()
   await expect(left().getByRole('button', { name: /^Stashes/ })).toBeInViewport()
 })

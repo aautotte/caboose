@@ -21,7 +21,9 @@ test.beforeAll(async () => {
     }
   })
   await h.page.getByRole('tab', { name: 'wide-graph' }).click()
-  await grid(h.page).getByRole('row', { name: /^Topic 30/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Topic 30/ })
+    .waitFor()
 })
 test.afterAll(async () => {
   await h.close()
@@ -36,7 +38,12 @@ test('F42-E1: with a wide graph, Author, Date and SHA are all there, and the his
   await g.evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
   await expect(header(/SHA$/)).toBeInViewport()
   // The header scrolled with the rows: the SHA cells line up under it.
-  await expect(g.getByRole('row', { name: /^Topic 30/ }).getByRole('gridcell').last()).toBeInViewport()
+  await expect(
+    g
+      .getByRole('row', { name: /^Topic 30/ })
+      .getByRole('gridcell')
+      .last()
+  ).toBeInViewport()
   h.expectClean()
 })
 

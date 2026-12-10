@@ -90,7 +90,11 @@ export function FileHistoryView({ repoId, path }: { repoId: string; path: string
           actions={<Button onClick={() => act.setCenter(repoId, { kind: 'graph' })}>Back to the graph</Button>}
         />
       ) : rows && rows.length === 0 ? (
-        <EmptyState icon={History} title="No commits yet" body="This file hasn’t been committed. Its history starts with its first commit." />
+        <EmptyState
+          icon={History}
+          title="No commits yet"
+          body="This file hasn’t been committed. Its history starts with its first commit."
+        />
       ) : (
         <div className="flex min-h-0 flex-1">
           <div
@@ -145,13 +149,24 @@ export function FileHistoryView({ repoId, path }: { repoId: string; path: string
               </div>
             )}
           </div>
-          <Splitter label="Resize the commit list" value={listW} min={220} max={560} defaultValue={320} onChange={(w) => setPrefs({ historyListWidth: w })} />
+          <Splitter
+            label="Resize the commit list"
+            value={listW}
+            min={220}
+            max={560}
+            defaultValue={320}
+            onChange={(w) => setPrefs({ historyListWidth: w })}
+          />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {cur ? (
               <>
                 <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface-sunken px-3 text-sm text-muted">
                   <span className="min-w-0 flex-1 truncate">
-                    {cur.parents.length > 1 ? 'Merge commit, compared with its first parent' : cur.parents.length === 0 ? 'First commit' : 'Change in this commit'}
+                    {cur.parents.length > 1
+                      ? 'Merge commit, compared with its first parent'
+                      : cur.parents.length === 0
+                        ? 'First commit'
+                        : 'Change in this commit'}
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => act.select(repoId, cur.sha)}>
                     Commit details

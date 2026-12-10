@@ -13,7 +13,11 @@ document.head.append(style)
  * Finds `query` (any case) in the code lines under `root` and paints the hits with the CSS highlight API, so the
  * syntax highlighting's markup stays as it is. `redo` changes when the lines on screen do (a reload, another layout).
  */
-export function useFindInView(root: RefObject<HTMLElement | null>, query: string, redo: unknown): { count: number; current: number; go: (dirn: 1 | -1) => void } {
+export function useFindInView(
+  root: RefObject<HTMLElement | null>,
+  query: string,
+  redo: unknown
+): { count: number; current: number; go: (dirn: 1 | -1) => void } {
   const ranges = useRef<Range[]>([])
   const [count, setCount] = useState(0)
   const [current, setCurrent] = useState(0)
@@ -28,7 +32,10 @@ export function useFindInView(root: RefObject<HTMLElement | null>, query: string
         const nodes: Text[] = []
         const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
         for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text)
-        const text = nodes.map((n) => n.data).join('').toLowerCase()
+        const text = nodes
+          .map((n) => n.data)
+          .join('')
+          .toLowerCase()
         const at = (pos: number): [Text, number] => {
           for (const n of nodes) {
             if (pos <= n.data.length) return [n, pos]

@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Copy, FilePlus2, GitCommitHorizontal, History, ListPlus, Pencil, X, ShieldAlert, ShieldCheck, ShieldQuestion, UserSearch } from 'lucide-react'
+import {
+  AlertTriangle,
+  Copy,
+  FilePlus2,
+  GitCommitHorizontal,
+  History,
+  ListPlus,
+  Pencil,
+  X,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  UserSearch
+} from 'lucide-react'
 import type { CommitDetails, CommitSignature } from '../../../shared/types'
 import { Avatar, Badge, Button, Checkbox, EmptyState, IconButton, TextArea, TextInput, Tooltip } from '@/ui'
 import { call } from '@/lib/api'
@@ -91,7 +104,12 @@ export function CommitPanel({ repoId, sha }: { repoId: string; sha: string }): R
   // Planning a rebase or a copy: the commits are only looked at here, not rewritten under the plan.
   const planning = center.kind === 'rebase' || center.kind === 'cherry'
   const isHead = d.sha === headSha
-  const openPath = center.kind === 'diff' ? center.path : planning && rebaseFile?.source.kind === 'commit' && rebaseFile.source.sha === d.sha ? rebaseFile.path : null
+  const openPath =
+    center.kind === 'diff'
+      ? center.path
+      : planning && rebaseFile?.source.kind === 'commit' && rebaseFile.source.sha === d.sha
+        ? rebaseFile.path
+        : null
   // Any commit on the checked-out branch's line can get a new message: the newest by amending, older ones by a reword.
   void commitCount
   void status
@@ -112,7 +130,13 @@ export function CommitPanel({ repoId, sha }: { repoId: string; sha: string }): R
       return
     }
     // Busy shows while it runs; cancelling the "already pushed" question leaves the editor as it was.
-    act.reword(repoId, d.sha, body.trim() ? `${summary.trim()}\n\n${body.trim()}` : summary.trim(), (ok) => ok && setEditing(false), skipHooks)
+    act.reword(
+      repoId,
+      d.sha,
+      body.trim() ? `${summary.trim()}\n\n${body.trim()}` : summary.trim(),
+      (ok) => ok && setEditing(false),
+      skipHooks
+    )
   }
 
   return (
@@ -139,9 +163,7 @@ export function CommitPanel({ repoId, sha }: { repoId: string; sha: string }): R
           </div>
         </div>
         {d.signature ? <SignatureLine sig={d.signature} /> : null}
-        {d.coAuthors.length ? (
-          <p className="text-sm text-muted">With {d.coAuthors.map((c) => c.name).join(', ')}</p>
-        ) : null}
+        {d.coAuthors.length ? <p className="text-sm text-muted">With {d.coAuthors.map((c) => c.name).join(', ')}</p> : null}
         {editing ? (
           <div className="flex flex-col gap-2">
             <TextInput aria-label="Commit summary" value={summary} onChange={(e) => setSummary(e.target.value)} autoFocus />
@@ -194,7 +216,11 @@ export function CommitPanel({ repoId, sha }: { repoId: string; sha: string }): R
               ) : null}
             </div>
             {d.body ? <p className="text-base break-words whitespace-pre-wrap text-muted">{d.body}</p> : null}
-            {behindMerge ? <p className="text-sm text-muted">Its message can’t be changed here: there’s a merge commit after it on this branch, and rewriting would flatten that merge.</p> : null}
+            {behindMerge ? (
+              <p className="text-sm text-muted">
+                Its message can’t be changed here: there’s a merge commit after it on this branch, and rewriting would flatten that merge.
+              </p>
+            ) : null}
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -214,7 +240,12 @@ export function CommitPanel({ repoId, sha }: { repoId: string; sha: string }): R
           selected={openPath}
           onOpen={(f) => act.openDiff(repoId, f.path, { kind: 'commit', sha: d.sha, parent: d.parents[0] }, f.origPath)}
           menu={(f) => [
-            { type: 'item', label: 'File history', icon: <History size={14} />, onSelect: () => act.setCenter(repoId, { kind: 'history', path: f.path }) },
+            {
+              type: 'item',
+              label: 'File history',
+              icon: <History size={14} />,
+              onSelect: () => act.setCenter(repoId, { kind: 'history', path: f.path })
+            },
             filterPathEntry(repoId, f.path),
             {
               type: 'item',
@@ -226,9 +257,24 @@ export function CommitPanel({ repoId, sha }: { repoId: string; sha: string }): R
             ...(canPatch
               ? ([
                   { type: 'separator' },
-                  { type: 'item', label: 'Remove from this commit', icon: <X size={14} />, onSelect: () => act.patchOut(repoId, { sha: d.sha, path: f.path, oldPath: f.origPath, part: null }, 'remove') },
-                  { type: 'item', label: 'Move to a new commit…', icon: <FilePlus2 size={14} />, onSelect: () => act.patchOut(repoId, { sha: d.sha, path: f.path, oldPath: f.origPath, part: null }, 'split') },
-                  { type: 'item', label: 'Move to staged changes', icon: <ListPlus size={14} />, onSelect: () => act.patchOut(repoId, { sha: d.sha, path: f.path, oldPath: f.origPath, part: null }, 'stage') }
+                  {
+                    type: 'item',
+                    label: 'Remove from this commit',
+                    icon: <X size={14} />,
+                    onSelect: () => act.patchOut(repoId, { sha: d.sha, path: f.path, oldPath: f.origPath, part: null }, 'remove')
+                  },
+                  {
+                    type: 'item',
+                    label: 'Move to a new commit…',
+                    icon: <FilePlus2 size={14} />,
+                    onSelect: () => act.patchOut(repoId, { sha: d.sha, path: f.path, oldPath: f.origPath, part: null }, 'split')
+                  },
+                  {
+                    type: 'item',
+                    label: 'Move to staged changes',
+                    icon: <ListPlus size={14} />,
+                    onSelect: () => act.patchOut(repoId, { sha: d.sha, path: f.path, oldPath: f.origPath, part: null }, 'stage')
+                  }
                 ] as const)
               : []),
             { type: 'separator' },

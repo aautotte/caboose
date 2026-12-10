@@ -54,10 +54,18 @@ export function MessageTools({ repoId }: { repoId: string }): React.JSX.Element 
     }
   }
   const recentItems: MenuEntry[] = recent?.length
-    ? recent.map((m) => ({ type: 'item', label: m.summary.length > 60 ? `${m.summary.slice(0, 59)}…` : m.summary, onSelect: () => useMessage(m) }))
+    ? recent.map((m) => ({
+        type: 'item',
+        label: m.summary.length > 60 ? `${m.summary.slice(0, 59)}…` : m.summary,
+        onSelect: () => useMessage(m)
+      }))
     : [{ type: 'item', label: recent ? 'No messages on this branch yet' : 'Loading…', disabled: true }]
   const peopleItems: MenuEntry[] = [
-    ...shown.map((p) => ({ type: 'item' as const, label: p, onSelect: () => act.setDraft(repoId, { body: addCoAuthor(useApp.getState().repos[repoId]?.draft.body ?? '', p) }) })),
+    ...shown.map((p) => ({
+      type: 'item' as const,
+      label: p,
+      onSelect: () => act.setDraft(repoId, { body: addCoAuthor(useApp.getState().repos[repoId]?.draft.body ?? '', p) })
+    })),
     ...(shown.length ? [{ type: 'separator' as const }] : []),
     { type: 'item', label: 'Someone else…', onSelect: () => act.openDialog({ kind: 'author', repoId, shas: [], mode: 'draft' }) }
   ]
@@ -84,7 +92,13 @@ export function MessageTools({ repoId }: { repoId: string }): React.JSX.Element 
         items={peopleItems}
       />
       <Tooltip content="Wrap the description at 72 characters, as git log shows best">
-        <Button size="sm" variant="ghost" aria-label="Wrap the description at 72 characters" disabled={!draft.body.trim() || wrapped === draft.body} onClick={() => act.setDraft(repoId, { body: wrapped })}>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label="Wrap the description at 72 characters"
+          disabled={!draft.body.trim() || wrapped === draft.body}
+          onClick={() => act.setDraft(repoId, { body: wrapped })}
+        >
           <WrapText size={14} aria-hidden />
           Wrap
         </Button>

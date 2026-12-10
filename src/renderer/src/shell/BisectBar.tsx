@@ -38,7 +38,11 @@ export function BisectBar({ repoId }: { repoId: string }): React.JSX.Element | n
   if (run) {
     const last = run.lines[run.lines.length - 1]
     return (
-      <div role="region" aria-label="Bisect" className="flex shrink-0 flex-col border-b border-l-(length:--gc-stripe-w) border-border border-l-accent bg-surface-raised text-sm">
+      <div
+        role="region"
+        aria-label="Bisect"
+        className="flex shrink-0 flex-col border-b border-l-(length:--gc-stripe-w) border-border border-l-accent bg-surface-raised text-sm"
+      >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
           <Spinner size={14} />
           <span role="status" className="min-w-0 flex-1 truncate">
@@ -53,7 +57,10 @@ export function BisectBar({ repoId }: { repoId: string }): React.JSX.Element | n
           </Button>
         </div>
         {showOutput ? (
-          <pre aria-label="Bisect output" className="max-h-48 overflow-auto border-t border-border px-3 py-2 font-mono text-xs whitespace-pre-wrap text-muted">
+          <pre
+            aria-label="Bisect output"
+            className="max-h-48 overflow-auto border-t border-border px-3 py-2 font-mono text-xs whitespace-pre-wrap text-muted"
+          >
             {run.lines.join('\n')}
           </pre>
         ) : null}
@@ -64,7 +71,11 @@ export function BisectBar({ repoId }: { repoId: string }): React.JSX.Element | n
   const { terms } = bisect
   const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1)
   return (
-    <div role="region" aria-label="Bisect" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-l-(length:--gc-stripe-w) border-border border-l-accent bg-surface-raised px-3 py-1.5 text-sm">
+    <div
+      role="region"
+      aria-label="Bisect"
+      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-l-(length:--gc-stripe-w) border-border border-l-accent bg-surface-raised px-3 py-1.5 text-sm"
+    >
       <Search size={14} aria-hidden className="shrink-0 text-accent-text" />
       {bisect.firstBad ? (
         <>
@@ -87,22 +98,40 @@ export function BisectBar({ repoId }: { repoId: string }): React.JSX.Element | n
             {ready ? (
               <>
                 Bisecting: testing <span className="font-mono">{headSha?.slice(0, 7)}</span> “{summaryOf(headSha)}”
-                {bisect.steps !== null && bisect.left !== null ? ` · about ${bisect.steps === 1 ? '1 step' : `${bisect.steps} steps`} left (${bisect.left} commits)` : ''}. Try it, then say how it was.
+                {bisect.steps !== null && bisect.left !== null
+                  ? ` · about ${bisect.steps === 1 ? '1 step' : `${bisect.steps} steps`} left (${bisect.left} commits)`
+                  : ''}
+                . Try it, then say how it was.
               </>
             ) : (
               `Bisecting: mark a ${terms.bad} commit and a ${terms.good} one to begin.`
             )}
           </span>
-          <Button size="sm" disabled={!!busy} title={ready ? `${cap(terms.good)} (G)` : undefined} onClick={() => void act.bisectMark(repoId, 'good')}>
+          <Button
+            size="sm"
+            disabled={!!busy}
+            title={ready ? `${cap(terms.good)} (G)` : undefined}
+            onClick={() => void act.bisectMark(repoId, 'good')}
+          >
             {cap(terms.good)}
           </Button>
-          <Button size="sm" disabled={!!busy} title={ready ? `${cap(terms.bad)} (B)` : undefined} onClick={() => void act.bisectMark(repoId, 'bad')}>
+          <Button
+            size="sm"
+            disabled={!!busy}
+            title={ready ? `${cap(terms.bad)} (B)` : undefined}
+            onClick={() => void act.bisectMark(repoId, 'bad')}
+          >
             {cap(terms.bad)}
           </Button>
           <Button size="sm" disabled={!!busy || !ready} title="Can’t test this one (S)" onClick={() => void act.bisectMark(repoId, 'skip')}>
             Skip
           </Button>
-          <Button size="sm" disabled={!!busy || !ready} title="git bisect run: a command tests each step" onClick={() => act.openDialog({ kind: 'bisectRun', repoId })}>
+          <Button
+            size="sm"
+            disabled={!!busy || !ready}
+            title="git bisect run: a command tests each step"
+            onClick={() => act.openDialog({ kind: 'bisectRun', repoId })}
+          >
             Run a command…
           </Button>
           <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act.bisectStop(repoId)}>

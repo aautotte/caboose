@@ -110,21 +110,33 @@ test.describe('profiles and diff controls: edges', () => {
     h.git(repo, 'config', 'protocol.ext.allow', 'always')
     h.git(repo, 'remote', 'add', 'slow', 'ext::sh -c sleep% 6')
     const fetching = invoke(h.page, 'remote.fetch', { repoId: id, opId: crypto.randomUUID() })
-    await expect.poll(async () => (await invoke<Array<{ status: string; argv: string[] }>>(h.page, 'activity.list', { repoId: id, limit: 5 })).ok).toBe(true)
+    await expect
+      .poll(async () => (await invoke<Array<{ status: string; argv: string[] }>>(h.page, 'activity.list', { repoId: id, limit: 5 })).ok)
+      .toBe(true)
     await h.page.waitForTimeout(800)
     const refused = await invoke(h.page, 'profile.switch', { id: other.ok ? (other.value as { id: string }).id : '' })
     expect(refused).toMatchObject({ ok: false, error: { message: 'Wait for the running Git command to finish, then switch.' } })
     expect((await profiles()).find((p) => p.isActive)?.name).toBe('Default')
     await fetching
     h.git(repo, 'remote', 'remove', 'slow')
-    await h.page.getByRole('region', { name: /Notifications/ }).getByRole('button', { name: 'Dismiss' }).first().click().catch(() => {})
+    await h.page
+      .getByRole('region', { name: /Notifications/ })
+      .getByRole('button', { name: 'Dismiss' })
+      .first()
+      .click()
+      .catch(() => {})
   })
 
   test('F35-E2: hiding whitespace works on staged changes and on commits too', async () => {
     writeFileSync(join(repo, 'a.txt'), 'one\n    two\nthree staged\n')
     h.git(repo, 'add', 'a.txt')
     const changed = async (source: unknown): Promise<number> => {
-      const r = await invoke<{ hunks: Array<{ lines: Array<{ type: string }> }> }>(h.page, 'diff.get', { repoId: id, path: 'a.txt', source, ignoreWs: true })
+      const r = await invoke<{ hunks: Array<{ lines: Array<{ type: string }> }> }>(h.page, 'diff.get', {
+        repoId: id,
+        path: 'a.txt',
+        source,
+        ignoreWs: true
+      })
       return r.ok ? r.value.hunks.flatMap((x) => x.lines).filter((l) => l.type !== 'ctx').length : -1
     }
     expect(await changed({ kind: 'index' })).toBe(2)

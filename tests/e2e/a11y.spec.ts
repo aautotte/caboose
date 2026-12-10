@@ -31,7 +31,10 @@ test('S01 home', async () => {
   await scan('S01')
 })
 test('S02 clone dialog', async () => {
-  await h.page.getByRole('button', { name: /^Clone/ }).first().click()
+  await h.page
+    .getByRole('button', { name: /^Clone/ })
+    .first()
+    .click()
   await dialog(h.page).waitFor()
   await scan('S02')
   await h.page.keyboard.press('Escape')
@@ -50,7 +53,11 @@ test('S04 repository view', async () => {
 test('S04 repository view, graph filtered', async () => {
   await h.page.getByRole('button', { name: 'Filter the graph' }).click()
   await h.page.getByRole('search', { name: 'Filter the graph' }).getByRole('textbox', { name: 'Path' }).fill('src/')
-  await h.page.getByRole('search', { name: 'Filter the graph' }).getByRole('status').filter({ hasText: /commit/ }).waitFor()
+  await h.page
+    .getByRole('search', { name: 'Filter the graph' })
+    .getByRole('status')
+    .filter({ hasText: /commit/ })
+    .waitFor()
   await scan('S04-filter')
   await h.page.getByRole('button', { name: 'Clear the filter' }).click()
 })
@@ -65,7 +72,10 @@ test('S06 commit details (merge)', async () => {
 })
 test('S07 diff', async () => {
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /README\.md/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /README\.md/ })
+    .click()
   await h.page.getByRole('region', { name: 'Changes in README.md' }).waitFor()
   await scan('S07')
 })
@@ -115,20 +125,28 @@ test('S17 apply a patch dialog, with a patch checked', async () => {
   await h.page.keyboard.press('Control+p')
   await h.page.keyboard.type('Apply a patch')
   await h.page.keyboard.press('Enter')
-  await dialog(h.page).getByRole('textbox', { name: 'Patch' }).fill('diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-nothing like this\n+x\n')
+  await dialog(h.page)
+    .getByRole('textbox', { name: 'Patch' })
+    .fill('diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-nothing like this\n+x\n')
   await dialog(h.page).getByRole('alert').waitFor()
   await scan('S17')
   await h.page.keyboard.press('Escape')
 })
 test('S16 activity log', async () => {
   await h.page.getByRole('button', { name: 'Git log' }).click()
-  await h.page.getByRole('region', { name: /activity|log/i }).first().waitFor()
+  await h.page
+    .getByRole('region', { name: /activity|log/i })
+    .first()
+    .waitFor()
   await scan('S16')
 })
 test('S10 merge tool', async () => {
   await h.page.getByRole('tab', { name: 'conflict' }).click()
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /notes\.md/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /notes\.md/ })
+    .click()
   await h.page.getByRole('region', { name: /Resolve conflicts in notes\.md/ }).waitFor()
   await scan('S10')
 })

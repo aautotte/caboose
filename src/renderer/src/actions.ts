@@ -1,5 +1,31 @@
 // Every user action that touches git goes through here: call main, toast on failure, refresh what changed.
-import type { AuthorChange, CommitRow, DiffSource, FlowConfig, FlowFinished, FlowKind, GitHubUser, GraphColumn, GraphFilter, PullDraft, PullRequest, OpResult, PatchSource, PatchTarget, PullMode, RebaseStep, Ref, Refs, Remote, ResetMode, Status, SubmoduleMode, SubmoduleSettings, SubmoduleSyncResult, Worktree } from '../../shared/types'
+import type {
+  AuthorChange,
+  CommitRow,
+  DiffSource,
+  FlowConfig,
+  FlowFinished,
+  FlowKind,
+  GitHubUser,
+  GraphColumn,
+  GraphFilter,
+  PullDraft,
+  PullRequest,
+  OpResult,
+  PatchSource,
+  PatchTarget,
+  PullMode,
+  RebaseStep,
+  Ref,
+  Refs,
+  Remote,
+  ResetMode,
+  Status,
+  SubmoduleMode,
+  SubmoduleSettings,
+  SubmoduleSyncResult,
+  Worktree
+} from '../../shared/types'
 import { ApiError, call, newOpId, on } from './lib/api'
 import type { WebTarget } from '../../shared/api'
 import { plural, refLabel } from './lib/format'
@@ -8,7 +34,18 @@ import { hasRules, readRules, type CommitRules } from './lib/commitRules'
 import { layoutInWorker } from './graph/layoutClient'
 import type { Layout } from './graph/lanes'
 import { toast } from './ui/toastBus'
-import { DEFAULT_COLUMNS, emptyRepo, loadSavedPrefs, patchRepo, setPrefs, useApp, type Center, type Dialog, type RepoState, type StashPart } from './store'
+import {
+  DEFAULT_COLUMNS,
+  emptyRepo,
+  loadSavedPrefs,
+  patchRepo,
+  setPrefs,
+  useApp,
+  type Center,
+  type Dialog,
+  type RepoState,
+  type StashPart
+} from './store'
 import { fillCommand, parseCommand, type CommandContext, type CustomCommand } from './lib/custom'
 import { customKeyId } from './lib/keys'
 
@@ -20,7 +57,9 @@ export function fail(err: unknown, title?: string): void {
     tone: 'error',
     title: title ?? e?.message ?? 'Something went wrong',
     body: title ? e?.message : undefined,
-    action: e?.detail ? { label: 'Show details', onClick: () => openDialog({ kind: 'errorDetail', title: title ?? 'What git said', detail: e.detail! }) } : undefined
+    action: e?.detail
+      ? { label: 'Show details', onClick: () => openDialog({ kind: 'errorDetail', title: title ?? 'What git said', detail: e.detail! }) }
+      : undefined
   })
 }
 
@@ -47,7 +86,11 @@ export async function boot(): Promise<void> {
   void call('gpu.get', {})
     .then((g) => {
       if (g.fellBack)
-        toast({ tone: 'info', title: 'Started without graphics acceleration', body: 'It crashed last time, so Caboose is drawing in software. You can turn it back on in Settings.' })
+        toast({
+          tone: 'info',
+          title: 'Started without graphics acceleration',
+          body: 'It crashed last time, so Caboose is drawing in software. You can turn it back on in Settings.'
+        })
     })
     .catch(() => {})
   const list = await attempt(() => call('repo.list', {}))
@@ -340,38 +383,63 @@ async function followSubmodules(repoId: string, from: string, to: string): Promi
   const subs = useApp.getState().repos[repoId]?.submodules
   if (!subs?.present || !subs.settings.on) return
   let res: SubmoduleSyncResult | undefined
-  await subOp(repoId, 'Updating submodules', async (opId) => (res = await call('submodule.sync', { repoId, from, to, opId })), 'Couldn’t update the submodules')
+  await subOp(
+    repoId,
+    'Updating submodules',
+    async (opId) => (res = await call('submodule.sync', { repoId, from, to, opId })),
+    'Couldn’t update the submodules'
+  )
   if (!res) return
   const moved = [...res.updated, ...res.restored]
   if (moved.length || res.removed.length) {
     toast({
       tone: 'success',
       title: moved.length ? `Updated ${subName(moved)}` : `Tidied ${subName(res.removed)}`,
-      body: [moved.length ? `To the commits this branch expects: ${moved.join(', ')}.` : '', res.removed.length ? `Removed the folders of ${res.removed.join(', ')}, which aren’t on this branch.` : ''].filter(Boolean).join(' ')
+      body: [
+        moved.length ? `To the commits this branch expects: ${moved.join(', ')}.` : '',
+        res.removed.length ? `Removed the folders of ${res.removed.join(', ')}, which aren’t on this branch.` : ''
+      ]
+        .filter(Boolean)
+        .join(' ')
     })
   }
   for (const s of res.skipped) {
     toast({
       tone: 'info',
       title: `Left ${s.path} as it was`,
-      body: s.why === 'changes' ? 'It has changes inside, so it wasn’t moved. Commit or discard them in the submodule, then update it from the Submodules list.' : 'It’s on a branch you’re working in, so it wasn’t moved.'
+      body:
+        s.why === 'changes'
+          ? 'It has changes inside, so it wasn’t moved. Commit or discard them in the submodule, then update it from the Submodules list.'
+          : 'It’s on a branch you’re working in, so it wasn’t moved.'
     })
   }
 }
 
-const subName = (paths: string[] | 'all'): string => (paths === 'all' ? 'all submodules' : paths.length === 1 ? paths[0] : plural(paths.length, 'submodule'))
+const subName = (paths: string[] | 'all'): string =>
+  paths === 'all' ? 'all submodules' : paths.length === 1 ? paths[0] : plural(paths.length, 'submodule')
 
 export async function setUpSubmodules(repoId: string, paths: string[] | 'all', shallow?: boolean): Promise<void> {
-  const ok = await subOp(repoId, `Setting up ${subName(paths)}`, (opId) => call('submodule.setup', { repoId, paths, shallow, opId }), 'Couldn’t set up every submodule')
+  const ok = await subOp(
+    repoId,
+    `Setting up ${subName(paths)}`,
+    (opId) => call('submodule.setup', { repoId, paths, shallow, opId }),
+    'Couldn’t set up every submodule'
+  )
   // Asked again rather than read from the store: a refresh started meanwhile may not have landed yet.
   const list = (await call('submodule.list', { repoId }).catch(() => null))?.list ?? useApp.getState().repos[repoId]?.submodules?.list ?? []
   const missing = list.filter((m) => !m.setUp && (paths === 'all' || paths.includes(m.path)))
   if (ok && !missing.length) toast({ tone: 'success', title: paths === 'all' ? 'Submodules set up' : `Set up ${subName(paths)}` })
-  else if (missing.length) toast({ tone: 'error', title: `${plural(missing.length, 'submodule')} not set up`, body: missing.map((m) => m.path).join(', ') })
+  else if (missing.length)
+    toast({ tone: 'error', title: `${plural(missing.length, 'submodule')} not set up`, body: missing.map((m) => m.path).join(', ') })
 }
 
 export async function updateSubmodules(repoId: string, paths: string[] | 'all'): Promise<void> {
-  const ok = await subOp(repoId, `Updating ${subName(paths)}`, (opId) => call('submodule.update', { repoId, paths, opId }), 'Couldn’t update the submodules')
+  const ok = await subOp(
+    repoId,
+    `Updating ${subName(paths)}`,
+    (opId) => call('submodule.update', { repoId, paths, opId }),
+    'Couldn’t update the submodules'
+  )
   if (ok) toast({ tone: 'success', title: paths === 'all' ? 'Submodules are at the expected commits' : `Updated ${subName(paths)}` })
 }
 
@@ -395,15 +463,30 @@ export function removeSubmodules(repoId: string, paths: string[]): void {
 /** git submodule add: clones it into the folder and stages it, ready to commit. */
 export async function addSubmodule(repoId: string, input: { url: string; path: string; branch?: string }): Promise<boolean> {
   let path = input.path
-  const ok = await subOp(repoId, `Adding ${input.path}`, async (opId) => (path = (await call('submodule.add', { repoId, ...input, opId })).path), 'Couldn’t add the submodule')
-  if (ok) toast({ tone: 'success', title: `Added the submodule ${path}`, body: 'It’s staged, with .gitmodules. Commit to add it to the repository.' })
+  const ok = await subOp(
+    repoId,
+    `Adding ${input.path}`,
+    async (opId) => (path = (await call('submodule.add', { repoId, ...input, opId })).path),
+    'Couldn’t add the submodule'
+  )
+  if (ok)
+    toast({
+      tone: 'success',
+      title: `Added the submodule ${path}`,
+      body: 'It’s staged, with .gitmodules. Commit to add it to the repository.'
+    })
   return ok
 }
 
 /** Changes the URL in .gitmodules (staged) and, where it's set up, the submodule's own remote. */
 export async function setSubmoduleUrl(repoId: string, path: string, url: string): Promise<boolean> {
   const ok = await attempt(() => call('submodule.setUrl', { repoId, path, url }), 'Couldn’t change the URL')
-  if (ok !== undefined) toast({ tone: 'success', title: `Changed the URL of ${path}`, body: 'The change to .gitmodules is staged. Commit it so others get the new URL.' })
+  if (ok !== undefined)
+    toast({
+      tone: 'success',
+      title: `Changed the URL of ${path}`,
+      body: 'The change to .gitmodules is staged. Commit it so others get the new URL.'
+    })
   await loadSubmodules(repoId)
   await loadStatus(repoId)
   return ok !== undefined
@@ -419,7 +502,8 @@ export function deleteSubmodule(repoId: string, path: string): void {
     undoable: false,
     onConfirm: async () => {
       const ok = await attempt(() => call('submodule.delete', { repoId, path }), `Couldn’t remove ${path}`)
-      if (ok !== undefined) toast({ tone: 'success', title: `Removed the submodule ${path}`, body: 'The removal is staged. Commit it to finish.' })
+      if (ok !== undefined)
+        toast({ tone: 'success', title: `Removed the submodule ${path}`, body: 'The removal is staged. Commit it to finish.' })
       await loadSubmodules(repoId)
       await loadStatus(repoId)
     }
@@ -436,7 +520,14 @@ export async function setSubmoduleSettings(repoId: string, patch: Partial<Submod
   if (!settings) return
   // A list loading since before the save would bring the old settings back: drop it, and load again.
   next(subSeq, repoId)
-  patchRepo(repoId, (r) => ({ submodules: { list: r.submodules?.list ?? [], present: r.submodules?.present ?? true, superproject: r.submodules?.superproject ?? null, settings } }))
+  patchRepo(repoId, (r) => ({
+    submodules: {
+      list: r.submodules?.list ?? [],
+      present: r.submodules?.present ?? true,
+      superproject: r.submodules?.superproject ?? null,
+      settings
+    }
+  }))
   await loadSubmodules(repoId)
 }
 
@@ -460,18 +551,30 @@ export async function loadWorktrees(repoId: string): Promise<void> {
   }
 }
 
-const folderName = (path: string): string => path.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? path
+const folderName = (path: string): string =>
+  path
+    .replace(/[\\/]+$/, '')
+    .split(/[\\/]/)
+    .pop() ?? path
 
 /** Each worktree is a repository folder of its own: it opens in a tab (or goes to its tab, if open). */
 export async function openWorktree(path: string): Promise<void> {
   await openRepo(path)
 }
 
-export async function addWorktree(repoId: string, input: { path: string; branch?: string; newBranch?: string; at?: string; track?: boolean }, openAfter: boolean): Promise<boolean> {
+export async function addWorktree(
+  repoId: string,
+  input: { path: string; branch?: string; newBranch?: string; at?: string; track?: boolean },
+  openAfter: boolean
+): Promise<boolean> {
   const res = await attempt(() => call('worktrees.add', { repoId, ...input, opId: newOpId() }), 'Couldn’t create the worktree')
   await loadRepo(repoId, { keepSelection: true })
   if (!res) return false
-  toast({ tone: 'success', title: `Created the worktree ${folderName(res.path)}`, body: input.branch ?? input.newBranch ? `${input.branch ?? input.newBranch} is checked out there.` : 'Its HEAD is detached.' })
+  toast({
+    tone: 'success',
+    title: `Created the worktree ${folderName(res.path)}`,
+    body: (input.branch ?? input.newBranch) ? `${input.branch ?? input.newBranch} is checked out there.` : 'Its HEAD is detached.'
+  })
   if (openAfter) await openWorktree(res.path)
   return true
 }
@@ -493,7 +596,12 @@ export function removeWorktree(repoId: string, path: string, branch: string | nu
       })
       return
     }
-    if (res?.removed) toast({ tone: 'success', title: `Removed the worktree ${name}`, body: branch ? `${branch} is still there, free to check out anywhere.` : undefined })
+    if (res?.removed)
+      toast({
+        tone: 'success',
+        title: `Removed the worktree ${name}`,
+        body: branch ? `${branch} is still there, free to check out anywhere.` : undefined
+      })
     await loadRepo(repoId, { keepSelection: true })
   }
   confirm({
@@ -507,7 +615,10 @@ export function removeWorktree(repoId: string, path: string, branch: string | nu
 }
 
 export async function lockWorktree(repoId: string, path: string, locked: boolean): Promise<void> {
-  await attempt(() => call('worktrees.lock', { repoId, path, locked }), locked ? 'Couldn’t lock the worktree' : 'Couldn’t unlock the worktree')
+  await attempt(
+    () => call('worktrees.lock', { repoId, path, locked }),
+    locked ? 'Couldn’t lock the worktree' : 'Couldn’t unlock the worktree'
+  )
   await loadWorktrees(repoId)
 }
 
@@ -532,7 +643,11 @@ function dropTab(repoId: string): void {
 export async function lfsTrack(repoId: string, pattern: string, exact: boolean, label: string): Promise<void> {
   const ok = await attempt(() => call('lfs.track', { repoId, pattern, exact }), 'Couldn’t track that with Git LFS')
   if (ok !== undefined) {
-    toast({ tone: 'success', title: `Tracking ${label} with Git LFS`, body: 'New and changed ones go to LFS when you stage them. Commit .gitattributes so other clones do the same.' })
+    toast({
+      tone: 'success',
+      title: `Tracking ${label} with Git LFS`,
+      body: 'New and changed ones go to LFS when you stage them. Commit .gitattributes so other clones do the same.'
+    })
   }
   await checkLfs(repoId)
   await loadStatus(repoId)
@@ -541,7 +656,11 @@ export async function lfsTrack(repoId: string, pattern: string, exact: boolean, 
 export async function lfsUntrack(repoId: string, pattern: string): Promise<void> {
   const ok = await attempt(() => call('lfs.untrack', { repoId, pattern }), 'Couldn’t stop tracking that with Git LFS')
   if (ok !== undefined) {
-    toast({ tone: 'success', title: `Stopped tracking ${pattern} with Git LFS`, body: 'From now on they’re committed into git itself; what’s already committed stays in LFS. Commit .gitattributes too.' })
+    toast({
+      tone: 'success',
+      title: `Stopped tracking ${pattern} with Git LFS`,
+      body: 'From now on they’re committed into git itself; what’s already committed stays in LFS. Commit .gitattributes too.'
+    })
   }
   await checkLfs(repoId)
   await loadStatus(repoId)
@@ -598,7 +717,13 @@ async function readRepo(repoId: string, opts: { keepSelection?: boolean }): Prom
   const seq = next(repoSeq, repoId)
   const sseq = next(statusSeq, repoId)
   // Settings the user changes while this load runs (dragging a column, say) are newer than what it reads.
-  const { columns: columnsBefore, focusHead: focusBefore, graphWidth: widthBefore, refsWidth: refsBefore, commitRules: rulesBefore } = useApp.getState().repos[repoId]
+  const {
+    columns: columnsBefore,
+    focusHead: focusBefore,
+    graphWidth: widthBefore,
+    refsWidth: refsBefore,
+    commitRules: rulesBefore
+  } = useApp.getState().repos[repoId]
   try {
     const already = useApp.getState().repos[repoId]?.commits.length ?? 0
     const filter = graphFilter(useApp.getState().repos[repoId])
@@ -626,10 +751,12 @@ async function readRepo(repoId: string, opts: { keepSelection?: boolean }): Prom
       flow,
       ...(freshStatus ? { status, undo } : {}),
       refView,
-      columns: r.columns !== columnsBefore ? r.columns : columns ?? DEFAULT_COLUMNS,
+      columns: r.columns !== columnsBefore ? r.columns : (columns ?? DEFAULT_COLUMNS),
       focusHead: r.focusHead !== focusBefore ? r.focusHead : repoPrefs['graph.focusHead'] === true,
-      graphWidth: r.graphWidth !== widthBefore ? r.graphWidth : typeof repoPrefs['graph.width'] === 'number' ? repoPrefs['graph.width'] : null,
-      refsWidth: r.refsWidth !== refsBefore ? r.refsWidth : typeof repoPrefs['graph.refsWidth'] === 'number' ? repoPrefs['graph.refsWidth'] : null,
+      graphWidth:
+        r.graphWidth !== widthBefore ? r.graphWidth : typeof repoPrefs['graph.width'] === 'number' ? repoPrefs['graph.width'] : null,
+      refsWidth:
+        r.refsWidth !== refsBefore ? r.refsWidth : typeof repoPrefs['graph.refsWidth'] === 'number' ? repoPrefs['graph.refsWidth'] : null,
       commitRules: r.commitRules !== rulesBefore ? r.commitRules : readRules(repoPrefs['commit.rules']),
       commits: page.commits,
       hasMore: page.hasMore,
@@ -637,7 +764,10 @@ async function readRepo(repoId: string, opts: { keepSelection?: boolean }): Prom
       loading: false,
       loadError: null,
       multi: opts.keepSelection && r.multi.every((m) => page.commits.some((c) => c.sha === m)) ? r.multi : [],
-      selected: opts.keepSelection && r.selected && (r.selected === 'wip' || page.commits.some((c) => c.sha === r.selected)) ? r.selected : r.selected ?? (status.changes.length ? 'wip' : null)
+      selected:
+        opts.keepSelection && r.selected && (r.selected === 'wip' || page.commits.some((c) => c.sha === r.selected))
+          ? r.selected
+          : (r.selected ?? (status.changes.length ? 'wip' : null))
     }))
     if (freshStatus) followOpenFile(repoId, status)
     if (headBefore && refs.head.sha && headBefore !== refs.head.sha) void followSubmodules(repoId, headBefore, refs.head.sha)
@@ -665,11 +795,18 @@ function layoutFor(commits: CommitRow[], dirty: boolean, refs: Refs | null, pinn
   const rows = commits.map((c) => ({ sha: c.sha, parents: c.drawn ?? c.parents }))
   // Filtered, HEAD may not be shown: then the uncommitted changes have no line to join.
   const head = refs?.head.sha ?? null
-  return layoutInWorker(withWip(rows, dirty, filtered && !commits.some((c) => c.sha === head) ? null : head), pinnedLine(rows, refs, pinned))
+  return layoutInWorker(
+    withWip(rows, dirty, filtered && !commits.some((c) => c.sha === head) ? null : head),
+    pinnedLine(rows, refs, pinned)
+  )
 }
 
 /** The pinned branch's first-parent line among the loaded rows (what lane 0 shows). */
-function pinnedLine(rows: Array<{ sha: string; parents: string[] }>, refs: { refs: Array<{ name: string; sha: string }> } | null, pinned: string | null): string[] {
+function pinnedLine(
+  rows: Array<{ sha: string; parents: string[] }>,
+  refs: { refs: Array<{ name: string; sha: string }> } | null,
+  pinned: string | null
+): string[] {
   const tip = pinned ? refs?.refs.find((r) => r.name === pinned)?.sha : undefined
   if (!tip) return []
   const bySha = new Map(rows.map((r) => [r.sha, r]))
@@ -679,7 +816,11 @@ function pinnedLine(rows: Array<{ sha: string; parents: string[] }>, refs: { ref
 }
 
 /** The graph rows as drawn: an extra "uncommitted changes" row on top when the tree is dirty. */
-function withWip<T extends { sha: string; parents: string[] }>(rows: T[], dirty: boolean, head: string | null): Array<{ sha: string; parents: string[] }> {
+function withWip<T extends { sha: string; parents: string[] }>(
+  rows: T[],
+  dirty: boolean,
+  head: string | null
+): Array<{ sha: string; parents: string[] }> {
   return dirty ? [{ sha: 'wip', parents: head ? [head] : [] }, ...rows] : rows
 }
 
@@ -715,7 +856,8 @@ export function setFilter(repoId: string, next: { path?: string; author?: string
   filterTimers.set(
     repoId,
     setTimeout(() => {
-      if (JSON.stringify(graphFilter(useApp.getState().repos[repoId]) ?? null) !== (loadedFilter.get(repoId) ?? 'null')) void loadRepo(repoId, { keepSelection: true })
+      if (JSON.stringify(graphFilter(useApp.getState().repos[repoId]) ?? null) !== (loadedFilter.get(repoId) ?? 'null'))
+        void loadRepo(repoId, { keepSelection: true })
     }, wait)
   )
 }
@@ -841,7 +983,13 @@ function settled(repoId: string): Promise<void> {
 }
 
 /** Runs a history rewrite, then selects the commit now at `position` on the branch's line (0 = newest), where the result lands. */
-async function rewriteOp(repoId: string, fn: () => Promise<{ result: string; message?: string }>, failTitle: string, okTitle: string, position: number): Promise<boolean> {
+async function rewriteOp(
+  repoId: string,
+  fn: () => Promise<{ result: string; message?: string }>,
+  failTitle: string,
+  okTitle: string,
+  position: number
+): Promise<boolean> {
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, op: 'Rewriting history' } }))
   const res = await attempt(fn, failTitle)
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, op: undefined } }))
@@ -855,8 +1003,18 @@ async function rewriteOp(repoId: string, fn: () => Promise<{ result: string; mes
 
 /** New message for any commit on the current branch (the newest one is amended, older ones reworded). */
 export function reword(repoId: string, sha: string, message: string, done?: (ok: boolean) => void, noVerify = false): void {
-  guardPushed(repoId, [sha], 'Edit the message', () =>
-    void rewriteOp(repoId, () => call('history.reword', { repoId, sha, message, noVerify }), 'Couldn’t change the message', 'Message changed', headLine(repoId).indexOf(sha)).then((ok) => done?.(ok))
+  guardPushed(
+    repoId,
+    [sha],
+    'Edit the message',
+    () =>
+      void rewriteOp(
+        repoId,
+        () => call('history.reword', { repoId, sha, message, noVerify }),
+        'Couldn’t change the message',
+        'Message changed',
+        headLine(repoId).indexOf(sha)
+      ).then((ok) => done?.(ok))
   )
 }
 
@@ -866,15 +1024,40 @@ export function setAuthorship(repoId: string, shas: string[], change: AuthorChan
   if (!(shas.length === 1 && shas[0] === line[0]) && blocked(repoId, 'Changing the author')) return
   const what = shas.length === 1 ? shas[0].slice(0, 7) : plural(shas.length, 'commit')
   const name = change.kind === 'reset' ? '' : change.author.replace(/\s*<[^>]*>\s*$/, '')
-  const done = change.kind === 'reset' ? `You’re now the author of ${what}` : change.kind === 'set' ? `${name} is now the author of ${what}` : `Added ${name} as a co-author of ${what}`
-  guardPushed(repoId, shas, 'Change the author', () =>
-    void rewriteOp(repoId, () => call('history.authorship', { repoId, shas, change }), 'Couldn’t change the author', done, Math.min(...shas.map((s) => line.indexOf(s))))
+  const done =
+    change.kind === 'reset'
+      ? `You’re now the author of ${what}`
+      : change.kind === 'set'
+        ? `${name} is now the author of ${what}`
+        : `Added ${name} as a co-author of ${what}`
+  guardPushed(
+    repoId,
+    shas,
+    'Change the author',
+    () =>
+      void rewriteOp(
+        repoId,
+        () => call('history.authorship', { repoId, shas, change }),
+        'Couldn’t change the author',
+        done,
+        Math.min(...shas.map((s) => line.indexOf(s)))
+      )
   )
 }
 
 export function squash(repoId: string, shas: string[], message: string, done?: (ok: boolean) => void, noVerify = false): void {
-  guardPushed(repoId, shas, `Squash ${shas.length} commits`, () =>
-    void rewriteOp(repoId, () => call('history.squash', { repoId, shas, message, noVerify }), 'Couldn’t squash', `Squashed ${shas.length} commits into one`, Math.min(...shas.map((s) => headLine(repoId).indexOf(s)))).then((ok) => done?.(ok))
+  guardPushed(
+    repoId,
+    shas,
+    `Squash ${shas.length} commits`,
+    () =>
+      void rewriteOp(
+        repoId,
+        () => call('history.squash', { repoId, shas, message, noVerify }),
+        'Couldn’t squash',
+        `Squashed ${shas.length} commits into one`,
+        Math.min(...shas.map((s) => headLine(repoId).indexOf(s)))
+      ).then((ok) => done?.(ok))
   )
 }
 
@@ -895,7 +1078,10 @@ export function combinedMessage(messages: string[]): string {
 export async function askSquash(repoId: string, shas: string[]): Promise<void> {
   if (blocked(repoId, 'Squashing')) return
   const r = useApp.getState().repos[repoId]
-  const rows = shas.map((s) => r?.commits.find((c) => c.sha === s)).filter((c): c is NonNullable<typeof c> => !!c).reverse()
+  const rows = shas
+    .map((s) => r?.commits.find((c) => c.sha === s))
+    .filter((c): c is NonNullable<typeof c> => !!c)
+    .reverse()
   const oldestFirst = rows.map((c) => c.sha)
   // If the full messages can't be read, the summaries are still better than nothing.
   const full = await call('commit.messages', { repoId, shas: oldestFirst }).catch(() => null)
@@ -908,21 +1094,37 @@ export function moveCommit(repoId: string, sha: string, direction: 'up' | 'down'
   const line = headLine(repoId)
   const i = line.indexOf(sha)
   const other = line[direction === 'up' ? i - 1 : i + 1]
-  guardPushed(repoId, other ? [sha, other] : [sha], `Move the commit ${direction}`, () =>
-    void rewriteOp(repoId, () => call('history.move', { repoId, sha, direction }), 'Couldn’t move the commit', `Moved ${sha.slice(0, 7)} ${direction}`, i + (direction === 'up' ? -1 : 1))
+  guardPushed(
+    repoId,
+    other ? [sha, other] : [sha],
+    `Move the commit ${direction}`,
+    () =>
+      void rewriteOp(
+        repoId,
+        () => call('history.move', { repoId, sha, direction }),
+        'Couldn’t move the commit',
+        `Moved ${sha.slice(0, 7)} ${direction}`,
+        i + (direction === 'up' ? -1 : 1)
+      )
   )
 }
 
 // ---------- custom patches: taking changes out of a commit ----------
 
-export type PatchInput = { sha: string; path: string; oldPath?: string; part: { hunk: number; header: string; lines: number[] | null; full: boolean; context?: number } | null }
+export type PatchInput = {
+  sha: string
+  path: string
+  oldPath?: string
+  part: { hunk: number; header: string; lines: number[] | null; full: boolean; context?: number } | null
+}
 
 /** Why changes can't be taken out of this commit (not on the branch's own line, a merge, the first commit), or null. */
 export function patchProblem(repoId: string, sha: string): string | null {
   const commits = useApp.getState().repos[repoId]?.commits ?? []
   const parents = commits.find((c) => c.sha === sha)?.parents
   if (!headLine(repoId).includes(sha)) return 'Only commits on the checked-out branch’s own line can be changed.'
-  if (!parents || parents.length !== 1) return parents?.length ? 'Merge commits can’t be changed here.' : 'The very first commit can’t be changed here.'
+  if (!parents || parents.length !== 1)
+    return parents?.length ? 'Merge commits can’t be changed here.' : 'The very first commit can’t be changed here.'
   if (mergeAbove(repoId, sha)) return 'There’s a merge commit after this one on the branch, and rewriting would flatten it.'
   return null
 }
@@ -931,7 +1133,13 @@ export function patchProblem(repoId: string, sha: string): string | null {
  * Takes a file, a block or some lines out of a commit: dropped, into a new commit right after it (asks for its
  * message first), or staged on top of the branch. The commits after it are replayed; undo puts it all back.
  */
-export function patchOut(repoId: string, input: PatchInput, action: 'remove' | 'split' | 'stage', message?: string, done?: (ok: boolean) => void): void {
+export function patchOut(
+  repoId: string,
+  input: PatchInput,
+  action: 'remove' | 'split' | 'stage',
+  message?: string,
+  done?: (ok: boolean) => void
+): void {
   if (blocked(repoId, 'Taking changes out of a commit')) return
   const short = input.sha.slice(0, 7)
   if (action === 'split' && message === undefined) {
@@ -939,29 +1147,41 @@ export function patchOut(repoId: string, input: PatchInput, action: 'remove' | '
     openDialog({ kind: 'patchCommit', repoId, input, summary })
     return
   }
-  const titles = { remove: `Removed the changes from ${short}`, split: `Moved the changes to a new commit after ${short}`, stage: `Moved the changes out of ${short}; they’re staged` }
+  const titles = {
+    remove: `Removed the changes from ${short}`,
+    split: `Moved the changes to a new commit after ${short}`,
+    stage: `Moved the changes out of ${short}; they’re staged`
+  }
   let staged: boolean | undefined
-  guardPushed(repoId, [input.sha], 'Change the commit', () =>
-    void rewriteOp(
-      repoId,
-      async () => {
-        const res = await call('history.patchOut', { repoId, ...input, action, message })
-        staged = res.staged
-        return res
-      },
-      `Couldn’t change ${short}`,
-      titles[action],
-      headLine(repoId).indexOf(input.sha)
-    ).then((ok) => {
-      if (ok && staged === false) {
-        toast({ tone: 'info', title: 'Taken out, but not staged', body: `The commits after ${short} changed those lines, so they couldn’t be put back on top. Undo puts them back in the commit.` })
-      }
-      // The diff on screen was of the commit as it was.
-      const c = useApp.getState().repos[repoId]?.center
-      if (ok && c?.kind === 'diff' && c.source.kind === 'commit' && c.source.sha === input.sha) setCenter(repoId, { kind: 'graph' })
-      if (ok && action === 'stage') select(repoId, 'wip')
-      done?.(ok)
-    })
+  guardPushed(
+    repoId,
+    [input.sha],
+    'Change the commit',
+    () =>
+      void rewriteOp(
+        repoId,
+        async () => {
+          const res = await call('history.patchOut', { repoId, ...input, action, message })
+          staged = res.staged
+          return res
+        },
+        `Couldn’t change ${short}`,
+        titles[action],
+        headLine(repoId).indexOf(input.sha)
+      ).then((ok) => {
+        if (ok && staged === false) {
+          toast({
+            tone: 'info',
+            title: 'Taken out, but not staged',
+            body: `The commits after ${short} changed those lines, so they couldn’t be put back on top. Undo puts them back in the commit.`
+          })
+        }
+        // The diff on screen was of the commit as it was.
+        const c = useApp.getState().repos[repoId]?.center
+        if (ok && c?.kind === 'diff' && c.source.kind === 'commit' && c.source.sha === input.sha) setCenter(repoId, { kind: 'graph' })
+        if (ok && action === 'stage') select(repoId, 'wip')
+        done?.(ok)
+      })
   )
 }
 
@@ -983,8 +1203,18 @@ export function amendInto(repoId: string, sha: string): void {
   const why = fixupBlocker(repoId)
   if (why) return void toast({ tone: 'info', title: why })
   const short = sha.slice(0, 7)
-  guardPushed(repoId, [sha], 'Amend the commit', () =>
-    void rewriteOp(repoId, () => call('history.amendInto', { repoId, sha }), `Couldn’t amend ${short}`, `Put the staged changes into ${short}`, headLine(repoId).indexOf(sha))
+  guardPushed(
+    repoId,
+    [sha],
+    'Amend the commit',
+    () =>
+      void rewriteOp(
+        repoId,
+        () => call('history.amendInto', { repoId, sha }),
+        `Couldn’t amend ${short}`,
+        `Put the staged changes into ${short}`,
+        headLine(repoId).indexOf(sha)
+      )
   )
 }
 
@@ -993,7 +1223,12 @@ export async function fixupCommit(repoId: string, sha: string): Promise<void> {
   const why = fixupBlocker(repoId)
   if (why) return void toast({ tone: 'info', title: why })
   const ok = await attempt(() => call('history.fixupCommit', { repoId, sha }), 'Couldn’t make the fixup commit')
-  if (ok !== undefined) toast({ tone: 'success', title: `Made a fixup commit for ${sha.slice(0, 7)}`, body: 'Squash fixup commits, in its menu, puts it into that commit.' })
+  if (ok !== undefined)
+    toast({
+      tone: 'success',
+      title: `Made a fixup commit for ${sha.slice(0, 7)}`,
+      body: 'Squash fixup commits, in its menu, puts it into that commit.'
+    })
   await loadRepo(repoId, { keepSelection: true })
 }
 
@@ -1003,8 +1238,18 @@ export function autosquash(repoId: string): void {
   if (st?.op && st.op.kind !== 'none') return void toast({ tone: 'info', title: 'Finish or abort the operation in progress first.' })
   const commits = useApp.getState().repos[repoId]?.commits ?? []
   const fixups = headLine(repoId).filter((s) => isFixup(commits.find((c) => c.sha === s)?.summary ?? ''))
-  guardPushed(repoId, fixups, 'Squash the fixup commits', () =>
-    void rewriteOp(repoId, () => call('history.autosquash', { repoId }), 'Couldn’t squash the fixup commits', 'Squashed the fixup commits into their commits', 0)
+  guardPushed(
+    repoId,
+    fixups,
+    'Squash the fixup commits',
+    () =>
+      void rewriteOp(
+        repoId,
+        () => call('history.autosquash', { repoId }),
+        'Couldn’t squash the fixup commits',
+        'Squashed the fixup commits into their commits',
+        0
+      )
   )
 }
 
@@ -1023,7 +1268,11 @@ export async function findFixupTarget(repoId: string): Promise<void> {
     return
   }
   if (res.shas.length > 1) {
-    toast({ tone: 'info', title: `Your changes touch lines from ${res.shas.length} commits`, body: `${res.shas.map(label).join(', ')}. Stage the changes for one commit at a time.` })
+    toast({
+      tone: 'info',
+      title: `Your changes touch lines from ${res.shas.length} commits`,
+      body: `${res.shas.map(label).join(', ')}. Stage the changes for one commit at a time.`
+    })
     return
   }
   const [sha] = res.shas
@@ -1032,7 +1281,11 @@ export async function findFixupTarget(repoId: string): Promise<void> {
   toast({
     tone: 'success',
     title: `They belong to ${label(sha)}`,
-    body: onLine ? (res.addOnly ? 'Lines that are only added were left out of the search.' : undefined) : 'It isn’t on the checked-out branch, so it can’t be amended from here.',
+    body: onLine
+      ? res.addOnly
+        ? 'Lines that are only added were left out of the search.'
+        : undefined
+      : 'It isn’t on the checked-out branch, so it can’t be amended from here.',
     action: onLine ? { label: 'Amend it', onClick: () => amendInto(repoId, sha) } : undefined
   })
 }
@@ -1049,7 +1302,11 @@ export function rebaseRange(repoId: string, shas: string[]): void {
   const line = headLine(repoId)
   const idx = shas.map((s) => line.indexOf(s)).filter((i) => i >= 0)
   if (!r || idx.length !== shas.length) {
-    toast({ tone: 'info', title: 'Pick commits on the current branch', body: 'Only commits on the checked-out branch’s own line can be rewritten.' })
+    toast({
+      tone: 'info',
+      title: 'Pick commits on the current branch',
+      body: 'Only commits on the checked-out branch’s own line can be rewritten.'
+    })
     return
   }
   const oldest = line[Math.max(...idx)]
@@ -1113,11 +1370,24 @@ export function discard(repoId: string, paths: string[] | 'all'): void {
 /** Cleans up the working tree (see CleanDialog). */
 export async function clean(repoId: string, what: { tracked: boolean; untracked: boolean; ignored: boolean }): Promise<void> {
   const res = await attempt(() => call('worktree.clean', { repoId, ...what }), 'Couldn’t clean up')
-  if (res) toast({ tone: 'success', title: res.removed ? `Removed ${plural(res.removed, 'item')}` : 'Nothing to remove', body: res.removed ? 'Undo brings it all back.' : undefined })
+  if (res)
+    toast({
+      tone: 'success',
+      title: res.removed ? `Removed ${plural(res.removed, 'item')}` : 'Nothing to remove',
+      body: res.removed ? 'Undo brings it all back.' : undefined
+    })
   await loadRepo(repoId, { keepSelection: true })
 }
 
-type CommitInput = { summary: string; body: string; amend: boolean; noVerify: boolean; push: boolean; messageOnly?: boolean; detachedOk?: boolean }
+type CommitInput = {
+  summary: string
+  body: string
+  amend: boolean
+  noVerify: boolean
+  push: boolean
+  messageOnly?: boolean
+  detachedOk?: boolean
+}
 
 /**
  * Commits, but first asks when a staged submodule pointer would move back: the usual way a teammate's update gets
@@ -1129,7 +1399,14 @@ export async function commit(repoId: string, input: CommitInput): Promise<boolea
   const parent = r?.submodules?.superproject
   const head = r?.refs?.head
   // The store can lag a moment behind (a branch just created): ask git before asking the user.
-  const detached = parent && head?.sha && !head.branch && !input.messageOnly && !input.amend && !input.detachedOk && !(await call('status.get', { repoId }).catch(() => null))?.branch
+  const detached =
+    parent &&
+    head?.sha &&
+    !head.branch &&
+    !input.messageOnly &&
+    !input.amend &&
+    !input.detachedOk &&
+    !(await call('status.get', { repoId }).catch(() => null))?.branch
   if (detached && head?.sha) {
     const name = parent.split(/[\\/]/).filter(Boolean).pop() ?? parent
     confirm({
@@ -1139,7 +1416,10 @@ export async function commit(repoId: string, input: CommitInput): Promise<boolea
       danger: false,
       undoable: true,
       onConfirm: () => void commit(repoId, { ...input, detachedOk: true }),
-      alt: { label: 'Create a branch…', onSelect: () => openDialog({ kind: 'createBranch', repoId, at: head.sha!, atLabel: head.sha!.slice(0, 7) }) }
+      alt: {
+        label: 'Create a branch…',
+        onSelect: () => openDialog({ kind: 'createBranch', repoId, at: head.sha!, atLabel: head.sha!.slice(0, 7) })
+      }
     })
     return false
   }
@@ -1165,7 +1445,14 @@ async function runCommit(repoId: string, input: CommitInput): Promise<boolean> {
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, commit: 'Committing' } }))
   const picked = picks.get(repoId)
   try {
-    await call('commit.create', { repoId, summary: input.summary, body: input.body, amend: input.amend, noVerify: input.noVerify, messageOnly: input.messageOnly })
+    await call('commit.create', {
+      repoId,
+      summary: input.summary,
+      body: input.body,
+      amend: input.amend,
+      noVerify: input.noVerify,
+      messageOnly: input.messageOnly
+    })
     // The message is used up and the changes view is done, unless the user already started the next message
     // while git was committing; then both stay as they are. A view picked while it ran (the changes again, to
     // write the next one) stays open too: closing it lost what was being typed there.
@@ -1208,7 +1495,9 @@ export async function checkout(repoId: string, ref: string): Promise<void> {
   if (r?.refs?.refs.some((x) => x.kind === 'local' && x.short === localName && x.worktree)) {
     // Asked again: the list on screen may be from before that worktree was removed or switched branches.
     const fresh = await call('worktrees.list', { repoId }).catch(() => null)
-    const w = fresh ? fresh.find((x) => x.branch === localName && !x.current) : r.worktrees?.find((x) => x.branch === localName && !x.current)
+    const w = fresh
+      ? fresh.find((x) => x.branch === localName && !x.current)
+      : r.worktrees?.find((x) => x.branch === localName && !x.current)
     if (w) return checkedOutElsewhere(repoId, localName, w)
   }
   const subs = r?.submodules
@@ -1279,9 +1568,16 @@ async function runCheckout(repoId: string, ref: string): Promise<void> {
   } catch (err) {
     done()
     // A worktree made a moment ago (in a terminal, say) that the list here doesn't show yet.
-    const m = err instanceof ApiError ? /'([^']+)' is already (?:used|checked out) by worktree at '([^']+)'/.exec(`${err.message}\n${err.detail ?? ''}`) : null
+    const m =
+      err instanceof ApiError
+        ? /'([^']+)' is already (?:used|checked out) by worktree at '([^']+)'/.exec(`${err.message}\n${err.detail ?? ''}`)
+        : null
     await loadRepo(repoId, { keepSelection: true })
-    if (m) return checkedOutElsewhere(repoId, m[1], { path: m[2], missing: !(await call('worktrees.list', { repoId }).catch(() => [])).some((w) => w.branch === m[1] && !w.missing) })
+    if (m)
+      return checkedOutElsewhere(repoId, m[1], {
+        path: m[2],
+        missing: !(await call('worktrees.list', { repoId }).catch(() => [])).some((w) => w.branch === m[1] && !w.missing)
+      })
     fail(err, `Couldn’t switch to ${refLabel(ref)}`)
   }
 }
@@ -1302,7 +1598,8 @@ export async function renameBranch(repoId: string, name: string, newName: string
   return ok !== undefined
 }
 
-const nameList = (names: string[], max = 8): string => (names.length > max ? `${names.slice(0, max).join(', ')} and ${names.length - max} more` : names.join(', '))
+const nameList = (names: string[], max = 8): string =>
+  names.length > max ? `${names.slice(0, max).join(', ')} and ${names.length - max} more` : names.join(', ')
 
 /** Where each local branch lives on a remote (the branch it tracks), looked up before it's deleted. */
 function remoteBranchesOf(repoId: string, names: string[]): Map<string, { remote: string; name: string }> {
@@ -1332,8 +1629,18 @@ async function deleteOnRemotes(repoId: string, on: { remote: string; name: strin
   const byRemote = new Map<string, string[]>()
   for (const b of on) byRemote.set(b.remote, [...(byRemote.get(b.remote) ?? []), b.name])
   for (const [remote, list] of byRemote) {
-    const ok = await remoteOp(repoId, 'push', 'Deleting branches', (opId) => call('branch.deleteRemoteMany', { repoId, remote, names: list, opId }), `Couldn’t delete ${nameList(list)} from ${remote}`)
-    if (ok !== undefined) toast({ tone: 'success', title: list.length === 1 ? `Deleted ${list[0]} from ${remote}` : `Deleted ${list.length} branches from ${remote}` })
+    const ok = await remoteOp(
+      repoId,
+      'push',
+      'Deleting branches',
+      (opId) => call('branch.deleteRemoteMany', { repoId, remote, names: list, opId }),
+      `Couldn’t delete ${nameList(list)} from ${remote}`
+    )
+    if (ok !== undefined)
+      toast({
+        tone: 'success',
+        title: list.length === 1 ? `Deleted ${list[0]} from ${remote}` : `Deleted ${list.length} branches from ${remote}`
+      })
   }
 }
 
@@ -1387,9 +1694,14 @@ export function deleteBranches(repoId: string, names: string[]): void {
   const run = async (list: string[], force: boolean, alsoRemote: boolean): Promise<void> => {
     const res = await attempt(() => call('branch.deleteMany', { repoId, names: list, force }), 'Couldn’t delete the branches')
     if (res) {
-      if (res.deleted.length) toast({ tone: 'success', title: res.deleted.length === 1 ? `Deleted ${res.deleted[0]}` : `Deleted ${res.deleted.length} branches` })
+      if (res.deleted.length)
+        toast({ tone: 'success', title: res.deleted.length === 1 ? `Deleted ${res.deleted[0]}` : `Deleted ${res.deleted.length} branches` })
       for (const f of res.failed) toast({ tone: 'error', title: `Couldn’t delete ${f.name}`, body: f.message })
-      if (alsoRemote) await deleteOnRemotes(repoId, res.deleted.flatMap((n) => on.get(n) ?? []))
+      if (alsoRemote)
+        await deleteOnRemotes(
+          repoId,
+          res.deleted.flatMap((n) => on.get(n) ?? [])
+        )
     }
     await loadRepo(repoId, { keepSelection: true })
     if (!res?.unmerged.length) return
@@ -1435,15 +1747,31 @@ export async function pushBranches(repoId: string, names: string[]): Promise<voi
       later.push(r.short)
       continue
     }
-    const res = await remoteOp(repoId, 'push', `Pushing ${r.short}`, (opId) => call('remote.push', { repoId, opId, branch: r.short, remote, setUpstream: !r.upstream }), `Couldn’t push ${r.short}`)
+    const res = await remoteOp(
+      repoId,
+      'push',
+      `Pushing ${r.short}`,
+      (opId) => call('remote.push', { repoId, opId, branch: r.short, remote, setUpstream: !r.upstream }),
+      `Couldn’t push ${r.short}`
+    )
     if (res?.result === 'ok') pushed.push(r.short)
     else if (res?.result === 'rejected') rejected.push(r.short)
   }
   // The new upstreams first, so what the toast says is already on screen.
   await loadRepo(repoId, { keepSelection: true })
   if (pushed.length) toast({ tone: 'success', title: pushed.length === 1 ? `Pushed ${pushed[0]}` : `Pushed ${pushed.length} branches` })
-  if (rejected.length) toast({ tone: 'error', title: `${nameList(rejected)} ${rejected.length === 1 ? 'was' : 'were'} rejected`, body: 'The remote has commits you don’t. Pull first, or push each one on its own to force it.' })
-  if (later.length) toast({ tone: 'info', title: `${nameList(later)} not pushed`, body: 'They point at submodule commits that aren’t on their remote yet. Push each one on its own to sort that out first.' })
+  if (rejected.length)
+    toast({
+      tone: 'error',
+      title: `${nameList(rejected)} ${rejected.length === 1 ? 'was' : 'were'} rejected`,
+      body: 'The remote has commits you don’t. Pull first, or push each one on its own to force it.'
+    })
+  if (later.length)
+    toast({
+      tone: 'info',
+      title: `${nameList(later)} not pushed`,
+      body: 'They point at submodule commits that aren’t on their remote yet. Push each one on its own to sort that out first.'
+    })
 }
 
 /** Several tags at once: one question, one undo. The checkbox also deletes them on the remote. */
@@ -1457,12 +1785,19 @@ export function deleteTags(repoId: string, names: string[]): void {
     danger: true,
     undoable: true,
     check: remote
-      ? { label: `Also delete them on ${remote}`, note: `Undo only brings back the local tags. Deleting on ${remote} can’t be undone, and affects everyone who uses it.` }
+      ? {
+          label: `Also delete them on ${remote}`,
+          note: `Undo only brings back the local tags. Deleting on ${remote} can’t be undone, and affects everyone who uses it.`
+        }
       : undefined,
     onConfirm: async (checked) => {
       const res = await attempt(() => call('tag.deleteMany', { repoId, names }), 'Couldn’t delete the tags')
       if (res) {
-        if (res.deleted.length) toast({ tone: 'success', title: res.deleted.length === 1 ? `Deleted tag ${res.deleted[0]}` : `Deleted ${res.deleted.length} tags` })
+        if (res.deleted.length)
+          toast({
+            tone: 'success',
+            title: res.deleted.length === 1 ? `Deleted tag ${res.deleted[0]}` : `Deleted ${res.deleted.length} tags`
+          })
         for (const f of res.failed) toast({ tone: 'error', title: `Couldn’t delete ${f.name}`, body: f.message })
         if (checked && remote && res.deleted.length) await pushTagsTo(repoId, res.deleted, remote, true)
       }
@@ -1473,7 +1808,13 @@ export function deleteTags(repoId: string, names: string[]): void {
 
 async function pushTagsTo(repoId: string, names: string[], remote: string, del: boolean): Promise<boolean> {
   const what = names.length === 1 ? names[0] : `${names.length} tags`
-  const ok = await remoteOp(repoId, 'push', del ? 'Deleting tags' : 'Pushing tags', (opId) => call('tag.pushMany', { repoId, names, remote, opId, del }), del ? `Couldn’t delete ${what} from ${remote}` : `Couldn’t push ${what} to ${remote}`)
+  const ok = await remoteOp(
+    repoId,
+    'push',
+    del ? 'Deleting tags' : 'Pushing tags',
+    (opId) => call('tag.pushMany', { repoId, names, remote, opId, del }),
+    del ? `Couldn’t delete ${what} from ${remote}` : `Couldn’t push ${what} to ${remote}`
+  )
   if (ok !== undefined) toast({ tone: 'success', title: del ? `Deleted ${what} from ${remote}` : `Pushed ${what} to ${remote}` })
   return ok !== undefined
 }
@@ -1489,10 +1830,18 @@ export async function pushTags(repoId: string, names: string[], remote?: string)
 function afterOp(repoId: string, res: { result: string; message?: string } | undefined, okTitle: string): void {
   if (!res) return
   if (res.result === 'conflicts') {
-    toast({ tone: 'info', title: 'Conflicts to sort out', body: 'Both sides changed the same lines. Open each file, pick what to keep, then continue.' })
+    toast({
+      tone: 'info',
+      title: 'Conflicts to sort out',
+      body: 'Both sides changed the same lines. Open each file, pick what to keep, then continue.'
+    })
     select(repoId, 'wip')
   } else if (res.result === 'paused') {
-    toast({ tone: 'info', title: 'Stopped to edit a commit', body: 'Change the files and stage them to add them to it, or make new commits. Then continue.' })
+    toast({
+      tone: 'info',
+      title: 'Stopped to edit a commit',
+      body: 'Change the files and stage them to add them to it, or make new commits. Then continue.'
+    })
     select(repoId, 'wip')
   } else if (res.result === 'nothing') toast({ tone: 'info', title: res.message ?? 'Nothing to do' })
   else if (res.result === 'ok') toast({ tone: 'success', title: okTitle })
@@ -1537,7 +1886,12 @@ async function unlessConflicts(
 export async function mergeInto(repoId: string, source: string, target: string, noFf = false, checked = false): Promise<void> {
   if (!checked) {
     const title = `Merging ${source} into ${target} will conflict`
-    return unlessConflicts(repoId, { kind: 'merge', into: target, from: source }, { title, confirmLabel: 'Merge anyway' }, () => void mergeInto(repoId, source, target, noFf, true))
+    return unlessConflicts(
+      repoId,
+      { kind: 'merge', into: target, from: source },
+      { title, confirmLabel: 'Merge anyway' },
+      () => void mergeInto(repoId, source, target, noFf, true)
+    )
   }
   if (!(await switchFor(repoId, target))) return
   const res = await attempt(() => call('branch.merge', { repoId, source, noFf }), `Couldn’t merge ${source}`)
@@ -1566,7 +1920,12 @@ export async function squashMerge(repoId: string, source: string, target: string
 export async function rebaseOnto(repoId: string, branch: string, onto: string, checked = false): Promise<void> {
   if (!checked) {
     const title = `Rebasing ${branch} onto ${onto} will conflict`
-    return unlessConflicts(repoId, { kind: 'rebase', branch, onto }, { title, confirmLabel: 'Rebase anyway' }, () => void rebaseOnto(repoId, branch, onto, true))
+    return unlessConflicts(
+      repoId,
+      { kind: 'rebase', branch, onto },
+      { title, confirmLabel: 'Rebase anyway' },
+      () => void rebaseOnto(repoId, branch, onto, true)
+    )
   }
   const head = useApp.getState().repos[repoId]?.refs?.head.branch
   if (branch !== head) {
@@ -1589,7 +1948,13 @@ export async function rebaseFrom(repoId: string, from: string, onto: string, upd
 
 // ---------- sync ----------
 
-async function remoteOp<T>(repoId: string, key: 'fetch' | 'pull' | 'push', label: string, fn: (opId: string) => Promise<T>, failTitle: string): Promise<T | undefined> {
+async function remoteOp<T>(
+  repoId: string,
+  key: 'fetch' | 'pull' | 'push',
+  label: string,
+  fn: (opId: string) => Promise<T>,
+  failTitle: string
+): Promise<T | undefined> {
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, [key]: label }, progress: null }))
   try {
     return await fn(newOpId())
@@ -1625,7 +1990,11 @@ export async function pull(repoId: string, mode?: PullMode, autostash = false, c
     return unlessConflicts(
       repoId,
       { kind: 'pull', rebase: m === 'rebase' },
-      { title: `${what} will conflict`, confirmLabel: 'Pull anyway', note: 'This is from the last fetch: the pull gets anything newer first.' },
+      {
+        title: `${what} will conflict`,
+        confirmLabel: 'Pull anyway',
+        note: 'This is from the last fetch: the pull gets anything newer first.'
+      },
       () => void pull(repoId, m, autostash, true)
     )
   }
@@ -1649,7 +2018,8 @@ export async function pull(repoId: string, mode?: PullMode, autostash = false, c
             danger: true,
             undoable: true,
             onConfirm: async () => {
-              if ((await attempt(() => call('worktree.discard', { repoId, paths: 'all' }), 'Couldn’t discard')) !== undefined) await pull(repoId, m, false, true)
+              if ((await attempt(() => call('worktree.discard', { repoId, paths: 'all' }), 'Couldn’t discard')) !== undefined)
+                await pull(repoId, m, false, true)
             }
           })
       }
@@ -1670,7 +2040,13 @@ function fastForwardResult(res: OpResult | undefined): void {
 /** Pulls a branch without switching to it: fetches what it tracks, then fast-forwards it (only a fast-forward). */
 export async function pullBranch(repoId: string, name: string): Promise<void> {
   if (name === useApp.getState().repos[repoId]?.refs?.head.branch) return pull(repoId)
-  const res = await remoteOp(repoId, 'pull', `Pulling ${name}`, (opId) => call('branch.fastForward', { repoId, name, fetch: true, opId }), `Couldn’t pull ${name}`)
+  const res = await remoteOp(
+    repoId,
+    'pull',
+    `Pulling ${name}`,
+    (opId) => call('branch.fastForward', { repoId, name, fetch: true, opId }),
+    `Couldn’t pull ${name}`
+  )
   fastForwardResult(res)
   if (res) patchRepo(repoId, { lastFetch: Date.now(), fetchFailed: false })
   await loadRepo(repoId, { keepSelection: true })
@@ -1689,7 +2065,10 @@ export function localFor(repoId: string, remoteBranch: string): Ref | undefined 
   const refs = useApp.getState().repos[repoId]?.refs?.refs ?? []
   const r = refs.find((x) => x.kind === 'remote' && x.short === remoteBranch)
   const name = r?.remote ? remoteBranch.slice(r.remote.length + 1) : remoteBranch.split('/').slice(1).join('/')
-  return refs.find((x) => x.kind === 'local' && x.upstream === `refs/remotes/${remoteBranch}`) ?? refs.find((x) => x.kind === 'local' && x.short === name)
+  return (
+    refs.find((x) => x.kind === 'local' && x.upstream === `refs/remotes/${remoteBranch}`) ??
+    refs.find((x) => x.kind === 'local' && x.short === name)
+  )
 }
 
 /**
@@ -1699,7 +2078,11 @@ export function localFor(repoId: string, remoteBranch: string): Ref | undefined 
  * `resetFirst` (a click on the remote branch's label): when it can't be fast-forwarded, resetting it to the remote
  * branch is what the question offers first.
  */
-export async function fastForwardTo(repoId: string, remoteBranch: string, opts: { checkout?: boolean; resetFirst?: boolean } = {}): Promise<void> {
+export async function fastForwardTo(
+  repoId: string,
+  remoteBranch: string,
+  opts: { checkout?: boolean; resetFirst?: boolean } = {}
+): Promise<void> {
   const refs = useApp.getState().repos[repoId]?.refs?.refs ?? []
   const r = refs.find((x) => x.kind === 'remote' && x.short === remoteBranch)
   const name = r?.remote ? remoteBranch.slice(r.remote.length + 1) : remoteBranch.split('/').slice(1).join('/')
@@ -1707,9 +2090,14 @@ export async function fastForwardTo(repoId: string, remoteBranch: string, opts: 
   const local = localFor(repoId, remoteBranch)
   // No local branch yet: checking out the remote branch makes one that tracks it.
   if (!local && opts.checkout) return checkout(repoId, remoteBranch)
-  const res = await attempt(() => call('branch.fastForward', { repoId, name: local?.short ?? name, to: remoteBranch, fetch: false, create: !local, opId: newOpId() }), `Couldn’t fast-forward ${local?.short ?? name}`)
+  const res = await attempt(
+    () =>
+      call('branch.fastForward', { repoId, name: local?.short ?? name, to: remoteBranch, fetch: false, create: !local, opId: newOpId() }),
+    `Couldn’t fast-forward ${local?.short ?? name}`
+  )
   // It has commits of its own: offer to check it out as it is, or to reset it to the remote branch.
-  if (opts.checkout && local && !local.worktree && res?.result === 'rejected') return offerReset(repoId, local, remoteBranch, res.ahead, opts.resetFirst)
+  if (opts.checkout && local && !local.worktree && res?.result === 'rejected')
+    return offerReset(repoId, local, remoteBranch, res.ahead, opts.resetFirst)
   // Up to date is the usual case for a double-click: no need to say so before switching.
   if (!(opts.checkout && res?.result === 'nothing')) fastForwardResult(res)
   if (opts.checkout && local && !local.isHead) return checkout(repoId, local.short)
@@ -1723,7 +2111,10 @@ export async function fastForwardTo(repoId: string, remoteBranch: string, opts: 
  */
 function offerReset(repoId: string, local: Ref, remoteBranch: string, ahead?: number, resetFirst = false): void {
   const own = ahead ? plural(ahead, 'commit') : 'commits'
-  const keep = { label: local.isHead ? 'Keep it as it is' : 'Check out as it is', run: () => (local.isHead ? undefined : void checkout(repoId, local.short)) }
+  const keep = {
+    label: local.isHead ? 'Keep it as it is' : 'Check out as it is',
+    run: () => (local.isHead ? undefined : void checkout(repoId, local.short))
+  }
   const toRemote = {
     label: `Reset to ${remoteBranch}`,
     run: async () => {
@@ -1763,7 +2154,13 @@ export async function push(repoId: string, opts: PushOpts = {}, subChecked = fal
       const stuck = missing.filter((m) => !m.canPush)
       const pushSubsFirst = async (): Promise<void> => {
         for (const m of pushable) {
-          const ok = await remoteOp(repoId, 'push', `Pushing ${m.path}`, (opId) => call('submodule.push', { repoId, path: m.path, opId }), `Couldn’t push ${m.path}`)
+          const ok = await remoteOp(
+            repoId,
+            'push',
+            `Pushing ${m.path}`,
+            (opId) => call('submodule.push', { repoId, path: m.path, opId }),
+            `Couldn’t push ${m.path}`
+          )
           if (ok === undefined) return
         }
         await push(repoId, opts, true)
@@ -1774,12 +2171,19 @@ export async function push(repoId: string, opts: PushOpts = {}, subChecked = fal
         title: missing.length === 1 ? `${missing[0].path} isn’t pushed` : `${plural(missing.length, 'submodule')} aren’t pushed`,
         body:
           `This push points at submodule commits that aren’t on their remote yet: ${list}. Anyone who pulls it couldn’t set ${missing.length === 1 ? 'that submodule' : 'those submodules'} up at those commits.` +
-          (stuck.length ? ` ${stuck.map((m) => m.path).join(', ')} ${stuck.length === 1 ? 'isn’t' : 'aren’t'} on a branch that tracks a remote: open ${stuck.length === 1 ? 'it' : 'them'} and push from there.` : ''),
+          (stuck.length
+            ? ` ${stuck.map((m) => m.path).join(', ')} ${stuck.length === 1 ? 'isn’t' : 'aren’t'} on a branch that tracks a remote: open ${stuck.length === 1 ? 'it' : 'them'} and push from there.`
+            : ''),
         confirmLabel: 'Push anyway',
         danger: true,
         undoable: false,
         onConfirm: () => void push(repoId, opts, true),
-        alt: pushable.length ? { label: pushable.length === 1 ? `Push ${pushable[0].path} first` : `Push ${plural(pushable.length, 'submodule')} first`, onSelect: () => void pushSubsFirst() } : undefined
+        alt: pushable.length
+          ? {
+              label: pushable.length === 1 ? `Push ${pushable[0].path} first` : `Push ${plural(pushable.length, 'submodule')} first`,
+              onSelect: () => void pushSubsFirst()
+            }
+          : undefined
       })
       return
     }
@@ -1791,7 +2195,12 @@ export async function push(repoId: string, opts: PushOpts = {}, subChecked = fal
   const res = await remoteOp(repoId, 'push', 'Pushing', (opId) => call('remote.push', { repoId, opId, ...opts }), 'Push failed')
   if (res?.result === 'needsUpstream') openDialog({ kind: 'publish', repoId, branch })
   else if (res?.result === 'stale') {
-    toast({ tone: 'error', title: 'Force push stopped', body: res.message, action: { label: 'Fetch now', onClick: () => void fetchAll(repoId) } })
+    toast({
+      tone: 'error',
+      title: 'Force push stopped',
+      body: res.message,
+      action: { label: 'Fetch now', onClick: () => void fetchAll(repoId) }
+    })
   } else if (res?.result === 'rejected') {
     confirm({
       title: 'Push was rejected',
@@ -1805,7 +2214,8 @@ export async function push(repoId: string, opts: PushOpts = {}, subChecked = fal
     const where = opts.remote ? ` to ${opts.remote}` : ''
     await loadRepo(repoId, { keepSelection: true })
     const github = useApp.getState().repos[repoId]?.pulls
-    const toGitHub = github?.state === 'ok' && (opts.remote ? opts.remote === github.remote : !!upstream?.startsWith(`refs/remotes/${github.remote}/`))
+    const toGitHub =
+      github?.state === 'ok' && (opts.remote ? opts.remote === github.remote : !!upstream?.startsWith(`refs/remotes/${github.remote}/`))
     const offer = toGitHub && canOpenPull(repoId, branch)
     toast({
       tone: 'success',
@@ -1823,7 +2233,8 @@ export async function continueOp(repoId: string): Promise<void> {
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, op: 'Continuing' } }))
   const res = await attempt(() => call('op.continue', { repoId }), 'Couldn’t continue')
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, op: undefined } }))
-  if (res?.result === 'conflicts') toast({ tone: 'info', title: 'More conflicts', body: 'The next commit also conflicts. Resolve these files, then continue again.' })
+  if (res?.result === 'conflicts')
+    toast({ tone: 'info', title: 'More conflicts', body: 'The next commit also conflicts. Resolve these files, then continue again.' })
   else if (res?.result === 'paused') afterOp(repoId, res, '')
   else if (res?.result === 'ok') toast({ tone: 'success', title: 'Finished. Everything’s back in one piece.' })
   setCenter(repoId, { kind: 'graph' })
@@ -1883,11 +2294,24 @@ export function setSearch(repoId: string, q: string): void {
 
 // ---------- line and hunk staging, ignore ----------
 
-const patchTitles = { stage: 'Couldn’t stage those lines', unstage: 'Couldn’t unstage those lines', discard: 'Couldn’t discard those lines' }
+const patchTitles = {
+  stage: 'Couldn’t stage those lines',
+  unstage: 'Couldn’t unstage those lines',
+  discard: 'Couldn’t discard those lines'
+}
 
 export async function applyPatch(
   repoId: string,
-  input: { path: string; source: 'worktree' | 'index'; hunk: number; header: string; lines: number[] | null; action: 'stage' | 'unstage' | 'discard'; full: boolean; context?: number }
+  input: {
+    path: string
+    source: 'worktree' | 'index'
+    hunk: number
+    header: string
+    lines: number[] | null
+    action: 'stage' | 'unstage' | 'discard'
+    full: boolean
+    context?: number
+  }
 ): Promise<boolean> {
   const ok = await attempt(() => call('index.applyPatch', { repoId, ...input }), patchTitles[input.action])
   await loadStatus(repoId)
@@ -1929,7 +2353,11 @@ export async function copyCommitsPatch(repoId: string, shas: string[]): Promise<
 /** Saves these commits' patch to a file, named after the commit as git format-patch would. */
 export async function saveCommitsPatch(repoId: string, shas: string[]): Promise<void> {
   const summary = useApp.getState().repos[repoId]?.commits.find((c) => c.sha === shas[0])?.summary ?? 'commit'
-  const slug = summary.replace(/[^\w.-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 52) || 'commit'
+  const slug =
+    summary
+      .replace(/[^\w.-]+/g, '-')
+      .replace(/^[-.]+|[-.]+$/g, '')
+      .slice(0, 52) || 'commit'
   const name = shas.length === 1 ? `0001-${slug}.patch` : `${shas.length}-commits.patch`
   const path = await attempt(() => call('patch.save', { repoId, shas, name }), 'Couldn’t save the patch')
   if (path) toast({ tone: 'success', title: 'Saved the patch', body: path })
@@ -1948,7 +2376,12 @@ export async function applyPatchSource(repoId: string, source: PatchSource, targ
     toast({
       tone: 'success',
       title: target === 'commits' ? `Applied ${plural(res.commits, 'commit')}` : 'Applied the patch',
-      body: target === 'commits' ? undefined : target === 'index' ? 'The changes are staged.' : 'The changes are in your working files, unstaged.'
+      body:
+        target === 'commits'
+          ? undefined
+          : target === 'index'
+            ? 'The changes are staged.'
+            : 'The changes are in your working files, unstaged.'
     })
   }
   await loadRepo(repoId, { keepSelection: true })
@@ -1961,7 +2394,11 @@ export async function applyPatchSource(repoId: string, source: PatchSource, targ
  * Stashes the changes: all of them, the staged ones, or some files (new files picked go too, whatever the setting).
  * `keepIndex`: the staged changes also stay in the folder.
  */
-export async function stashSave(repoId: string, message: string, opts: { stagedOnly: boolean; paths?: string[]; keepIndex?: boolean }): Promise<boolean> {
+export async function stashSave(
+  repoId: string,
+  message: string,
+  opts: { stagedOnly: boolean; paths?: string[]; keepIndex?: boolean }
+): Promise<boolean> {
   const { stagedOnly, paths, keepIndex } = opts
   const s = useApp.getState()
   const isNew = new Set((s.repos[repoId]?.status?.changes ?? []).filter((c) => c.worktree === '?').map((c) => c.path))
@@ -1980,15 +2417,23 @@ export async function stashSave(repoId: string, message: string, opts: { stagedO
 export async function stashLines(repoId: string, part: StashPart, message: string): Promise<boolean> {
   const { what: _what, ...input } = part
   const res = await attempt(() => call('stash.lines', { repoId, ...input, message }), 'Couldn’t stash those lines')
-  if (res?.result === 'ok') toast({ tone: 'success', title: `Stashed ${part.what} of ${part.path.split('/').pop()}`, body: message || undefined })
+  if (res?.result === 'ok')
+    toast({ tone: 'success', title: `Stashed ${part.what} of ${part.path.split('/').pop()}`, body: message || undefined })
   await loadRepo(repoId, { keepSelection: true })
   return res?.result === 'ok'
 }
 
 export async function stashApply(repoId: string, sha: string, pop: boolean): Promise<void> {
-  const res = await attempt(() => call(pop ? 'stash.pop' : 'stash.apply', { repoId, sha }), pop ? 'Couldn’t pop the stash' : 'Couldn’t apply the stash')
+  const res = await attempt(
+    () => call(pop ? 'stash.pop' : 'stash.apply', { repoId, sha }),
+    pop ? 'Couldn’t pop the stash' : 'Couldn’t apply the stash'
+  )
   if (res?.result === 'conflicts') {
-    toast({ tone: 'info', title: 'The stash conflicts with your files', body: `${res.message ?? ''} Resolve the conflicted files, then stage them.`.trim() })
+    toast({
+      tone: 'info',
+      title: 'The stash conflicts with your files',
+      body: `${res.message ?? ''} Resolve the conflicted files, then stage them.`.trim()
+    })
     select(repoId, 'wip')
   } else if (res?.result === 'ok') toast({ tone: 'success', title: pop ? 'Stash popped' : 'Stash applied' })
   await loadRepo(repoId, { keepSelection: true })
@@ -2101,7 +2546,13 @@ export async function runCustomQuietly(repoId: string, name: string, args: strin
     const r = await call('custom.run', { repoId, args, opId: newOpId() })
     const last = (t: string): string | undefined => t.trim().split('\n').pop() || undefined
     if (r.code === 0) toast({ tone: 'success', title: `${name}: done`, body: last(r.stdout) ?? last(r.stderr) })
-    else toast({ tone: 'error', title: `${name} failed (exit code ${r.code})`, body: last(r.stderr) ?? last(r.stdout), action: { label: 'Show details', onClick: () => openLog() } })
+    else
+      toast({
+        tone: 'error',
+        title: `${name} failed (exit code ${r.code})`,
+        body: last(r.stderr) ?? last(r.stdout),
+        action: { label: 'Show details', onClick: () => openLog() }
+      })
   } catch (err) {
     fail(err, `${name} didn’t run`)
   } finally {
@@ -2131,7 +2582,10 @@ export function deleteCustomCommand(id: string): void {
       onClick: () => {
         const p = useApp.getState().prefs
         const at = Math.min(customCommands.indexOf(cmd), p.customCommands.length)
-        setPrefs({ customCommands: [...p.customCommands.slice(0, at), cmd, ...p.customCommands.slice(at)], ...(shortcut !== undefined ? { keymap: { ...p.keymap, [key]: shortcut } } : {}) })
+        setPrefs({
+          customCommands: [...p.customCommands.slice(0, at), cmd, ...p.customCommands.slice(at)],
+          ...(shortcut !== undefined ? { keymap: { ...p.keymap, [key]: shortcut } } : {})
+        })
       }
     }
   })
@@ -2160,8 +2614,15 @@ async function bisectBegin(repoId: string, bad: string, good: string): Promise<b
         danger: false,
         undoable: null,
         onConfirm: async () => {
-          const ok = await attempt(() => call('stash.save', { repoId, message: 'Before bisect', stagedOnly: false, includeUntracked: false }), 'Couldn’t stash')
-          resolve(ok !== undefined ? await runBisect(repoId, () => call('bisect.start', { repoId, bad, good }), 'Couldn’t start the bisect') : false)
+          const ok = await attempt(
+            () => call('stash.save', { repoId, message: 'Before bisect', stagedOnly: false, includeUntracked: false }),
+            'Couldn’t stash'
+          )
+          resolve(
+            ok !== undefined
+              ? await runBisect(repoId, () => call('bisect.start', { repoId, bad, good }), 'Couldn’t start the bisect')
+              : false
+          )
         }
       })
     )
@@ -2189,7 +2650,8 @@ export function bisectMark(repoId: string, verdict: 'good' | 'bad' | 'skip', sha
 /** Ends the bisect: back to what was checked out when it started. */
 export async function bisectStop(repoId: string): Promise<void> {
   const start = useApp.getState().repos[repoId]?.status?.bisect?.start
-  if (await runBisect(repoId, () => call('bisect.reset', { repoId }), 'Couldn’t stop the bisect')) toast({ tone: 'success', title: start ? `Back to ${start}` : 'Bisect stopped' })
+  if (await runBisect(repoId, () => call('bisect.reset', { repoId }), 'Couldn’t stop the bisect'))
+    toast({ tone: 'success', title: start ? `Back to ${start}` : 'Bisect stopped' })
 }
 
 export function stashDrop(repoId: string, sha: string, label: string): void {
@@ -2245,7 +2707,13 @@ export async function pushTag(repoId: string, name: string, remote?: string): Pr
   if (!targets.length) return void toast({ tone: 'error', title: 'No remote to push to', body: 'Add a remote first.' })
   const done: string[] = []
   for (const r of targets) {
-    const ok = await remoteOp(repoId, 'push', 'Pushing tag', (opId) => call('tag.push', { repoId, name, remote: r, opId }), `Couldn’t push ${name} to ${r}`)
+    const ok = await remoteOp(
+      repoId,
+      'push',
+      'Pushing tag',
+      (opId) => call('tag.push', { repoId, name, remote: r, opId }),
+      `Couldn’t push ${name} to ${r}`
+    )
     if (ok !== undefined) done.push(r)
   }
   if (done.length) toast({ tone: 'success', title: `Pushed tag ${name} to ${done.join(', ')}` })
@@ -2271,8 +2739,15 @@ export function deleteRemoteBranch(repoId: string, remote: string, name: string)
     danger: true,
     undoable: false,
     onConfirm: async () => {
-      const sha = await remoteOp(repoId, 'push', 'Deleting branch', (opId) => call('branch.deleteRemote', { repoId, remote, name, opId }), `Couldn’t delete ${name} from ${remote}`)
-      if (sha !== undefined) toast({ tone: 'success', title: `Deleted ${name} from ${remote}`, body: sha ? `It was at ${sha.slice(0, 7)}.` : undefined })
+      const sha = await remoteOp(
+        repoId,
+        'push',
+        'Deleting branch',
+        (opId) => call('branch.deleteRemote', { repoId, remote, name, opId }),
+        `Couldn’t delete ${name} from ${remote}`
+      )
+      if (sha !== undefined)
+        toast({ tone: 'success', title: `Deleted ${name} from ${remote}`, body: sha ? `It was at ${sha.slice(0, 7)}.` : undefined })
       await loadRepo(repoId, { keepSelection: true })
     }
   })
@@ -2288,7 +2763,13 @@ export function deleteRemoteTag(repoId: string, name: string, which?: string): v
     danger: true,
     undoable: false,
     onConfirm: async () => {
-      const ok = await remoteOp(repoId, 'push', 'Deleting tag', (opId) => call('tag.deleteRemote', { repoId, name, remote, opId }), `Couldn’t delete ${name} from ${remote}`)
+      const ok = await remoteOp(
+        repoId,
+        'push',
+        'Deleting tag',
+        (opId) => call('tag.deleteRemote', { repoId, name, remote, opId }),
+        `Couldn’t delete ${name} from ${remote}`
+      )
       if (ok !== undefined) toast({ tone: 'success', title: `Deleted ${name} from ${remote}` })
     }
   })
@@ -2299,7 +2780,12 @@ export function deleteRemoteTag(repoId: string, name: string, which?: string): v
 /** Resets the checked-out branch. With `branch`, only if that's still the one checked out. */
 export async function reset(repoId: string, target: string, mode: ResetMode, branch?: string): Promise<boolean> {
   const ok = await attempt(() => call('history.reset', { repoId, target, mode, branch }), 'Couldn’t reset')
-  if (ok !== undefined) toast({ tone: 'success', title: `Reset to ${/^[0-9a-f]{40}$/.test(target) ? target.slice(0, 7) : target}`, body: 'Undo puts everything back.' })
+  if (ok !== undefined)
+    toast({
+      tone: 'success',
+      title: `Reset to ${/^[0-9a-f]{40}$/.test(target) ? target.slice(0, 7) : target}`,
+      body: 'Undo puts everything back.'
+    })
   await loadRepo(repoId, { keepSelection: true })
   return ok !== undefined
 }
@@ -2329,7 +2815,13 @@ export async function cherryPick(repoId: string, shas: string[]): Promise<boolea
   return !!res && res.result !== 'conflicts'
 }
 
-export async function rebaseInteractive(repoId: string, onto: string, plan: RebaseStep[], noVerify = false, updateRefs = false): Promise<boolean> {
+export async function rebaseInteractive(
+  repoId: string,
+  onto: string,
+  plan: RebaseStep[],
+  noVerify = false,
+  updateRefs = false
+): Promise<boolean> {
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, op: 'Rebasing' } }))
   const res = await attempt(() => call('rebase.interactive', { repoId, onto, plan, noVerify, updateRefs }), 'Interactive rebase failed')
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, op: undefined } }))
@@ -2343,8 +2835,16 @@ export async function rebaseInteractive(repoId: string, onto: string, plan: Reba
 
 /** Opens the page on the remote's git host (GitHub, GitLab, Bitbucket, Azure DevOps) in the browser. */
 export async function openOnWeb(repoId: string, target: WebTarget): Promise<void> {
-  const page = await attempt(() => call('web.open', { repoId, target }), target.kind === 'pr' ? 'Couldn’t start the pull request' : 'Couldn’t open the page')
-  if (page) toast({ tone: 'success', title: target.kind === 'pr' ? `Opened a new pull request on ${page.site}` : `Opened on ${page.site}`, body: page.url })
+  const page = await attempt(
+    () => call('web.open', { repoId, target }),
+    target.kind === 'pr' ? 'Couldn’t start the pull request' : 'Couldn’t open the page'
+  )
+  if (page)
+    toast({
+      tone: 'success',
+      title: target.kind === 'pr' ? `Opened a new pull request on ${page.site}` : `Opened on ${page.site}`,
+      body: page.url
+    })
 }
 
 export async function copyWebLink(repoId: string, target: WebTarget): Promise<void> {
@@ -2375,7 +2875,13 @@ export async function editRemote(repoId: string, name: string, next: Remote): Pr
 }
 
 export async function fetchRemote(repoId: string, name: string): Promise<void> {
-  const ok = await remoteOp(repoId, 'fetch', `Fetching ${name}`, (opId) => call('remote.fetchOne', { repoId, name, opId }), `Couldn’t fetch ${name}`)
+  const ok = await remoteOp(
+    repoId,
+    'fetch',
+    `Fetching ${name}`,
+    (opId) => call('remote.fetchOne', { repoId, name, opId }),
+    `Couldn’t fetch ${name}`
+  )
   if (ok !== undefined) toast({ tone: 'success', title: `Fetched ${name}` })
   await loadRepo(repoId, { keepSelection: true })
 }
@@ -2418,7 +2924,10 @@ export async function pinLeft(repoId: string, ref: string | null): Promise<void>
 /** Hide or show a folder, a remote or a whole section in one go. */
 export async function setRefViewMany(repoId: string, refs: string[], state: 'normal' | 'hidden'): Promise<void> {
   if (!refs.length) return
-  const view = await attempt(() => call('refView.setMany', { repoId, refs, state }), state === 'hidden' ? 'Couldn’t hide them' : 'Couldn’t show them')
+  const view = await attempt(
+    () => call('refView.setMany', { repoId, refs, state }),
+    state === 'hidden' ? 'Couldn’t hide them' : 'Couldn’t show them'
+  )
   if (view) patchRepo(repoId, { refView: view })
   await loadRepo(repoId, { keepSelection: true })
 }
@@ -2485,7 +2994,12 @@ async function backgroundFetch(repoId: string): Promise<void> {
 
 export async function stashBranch(repoId: string, sha: string, name: string): Promise<boolean> {
   const ok = await attempt(() => call('stash.branch', { repoId, sha, name }), 'Couldn’t make the branch')
-  if (ok !== undefined) toast({ tone: 'success', title: `Switched to ${name}, made from the stash`, body: 'Its changes are in the folder, and the stash is deleted.' })
+  if (ok !== undefined)
+    toast({
+      tone: 'success',
+      title: `Switched to ${name}, made from the stash`,
+      body: 'Its changes are in the folder, and the stash is deleted.'
+    })
   await loadRepo(repoId, { keepSelection: true })
   return ok !== undefined
 }
@@ -2544,7 +3058,11 @@ export async function flowInit(repoId: string, config: FlowConfig): Promise<stri
   } finally {
     await loadRepo(repoId, { keepSelection: true })
   }
-  toast({ tone: 'success', title: 'Git Flow is set up', body: `Features start from ${config.develop}, releases go to ${config.production}.` })
+  toast({
+    tone: 'success',
+    title: 'Git Flow is set up',
+    body: `Features start from ${config.develop}, releases go to ${config.production}.`
+  })
   return null
 }
 
@@ -2625,7 +3143,11 @@ export async function useGhCliSignIn(): Promise<void> {
 export async function signOutOfGitHub(): Promise<void> {
   await attempt(() => call('github.signOut', {}))
   useApp.setState((s) => ({ github: { canKeep: s.github?.canKeep ?? true, user: null } }))
-  toast({ tone: 'info', title: 'Signed out of GitHub', body: 'To take back Caboose’s access too, revoke it in GitHub’s Settings › Applications.' })
+  toast({
+    tone: 'info',
+    title: 'Signed out of GitHub',
+    body: 'To take back Caboose’s access too, revoke it in GitHub’s Settings › Applications.'
+  })
   reloadAllPulls()
 }
 
@@ -2650,7 +3172,12 @@ export function canOpenPull(repoId: string, branch: string, pushed = false): boo
 export function createPullRequest(repoId: string, branch: string): void {
   const open = pullFor(repoId, branch)
   if (open) {
-    toast({ tone: 'info', title: `${branch} already has pull request #${open.number}`, body: open.title, action: { label: 'Open on GitHub', onClick: () => void window.open(open.url, '_blank') } })
+    toast({
+      tone: 'info',
+      title: `${branch} already has pull request #${open.number}`,
+      body: open.title,
+      action: { label: 'Open on GitHub', onClick: () => void window.open(open.url, '_blank') }
+    })
     return
   }
   if (canOpenPull(repoId, branch)) openDialog({ kind: 'createPull', repoId, branch })
@@ -2658,14 +3185,20 @@ export function createPullRequest(repoId: string, branch: string): void {
 }
 
 /** Pushes the branch first when it needs it, then creates the pull request. The error, for the dialog to show; null once it's made. */
-export async function createPull(repoId: string, branch: string, d: PullDraft, f: { base: string; title: string; body: string; draft: boolean }): Promise<string | null> {
+export async function createPull(
+  repoId: string,
+  branch: string,
+  d: PullDraft,
+  f: { base: string; title: string; body: string; draft: boolean }
+): Promise<string | null> {
   const p = useApp.getState().repos[repoId]?.pulls
   if (p?.state !== 'ok') return 'Sign in to GitHub first.'
   if (d.push !== 'pushed') {
     patchRepo(repoId, (r) => ({ busy: { ...r.busy, push: `Pushing ${branch}` }, progress: null }))
     try {
       const res = await call('remote.push', { repoId, opId: newOpId(), remote: p.remote, branch, setUpstream: d.track })
-      if (res.result !== 'ok') return 'message' in res && res.message ? `Couldn’t push ${branch}: ${res.message}` : `Couldn’t push ${branch}.`
+      if (res.result !== 'ok')
+        return 'message' in res && res.message ? `Couldn’t push ${branch}: ${res.message}` : `Couldn’t push ${branch}.`
     } catch (e) {
       return `Couldn’t push ${branch}: ${(e as Error).message}`
     } finally {
@@ -2680,7 +3213,12 @@ export async function createPull(repoId: string, branch: string, d: PullDraft, f
     return (e as Error).message
   }
   closeDialog()
-  toast({ tone: 'success', title: `Created pull request #${pr.number}`, body: pr.title, action: { label: 'Open on GitHub', onClick: () => void window.open(pr.url, '_blank') } })
+  toast({
+    tone: 'success',
+    title: `Created pull request #${pr.number}`,
+    body: pr.title,
+    action: { label: 'Open on GitHub', onClick: () => void window.open(pr.url, '_blank') }
+  })
   void loadPulls(repoId)
   return null
 }
@@ -2697,7 +3235,10 @@ export function selectPull(repoId: string, pr: PullRequest): void {
  */
 export async function checkoutPull(repoId: string, pr: PullRequest): Promise<void> {
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, fetch: `Fetching #${pr.number}…` } }))
-  const res = await attempt(() => call('github.fetchPull', { repoId, number: pr.number, head: pr.head, fromFork: pr.fromFork }), `Couldn’t fetch #${pr.number}`)
+  const res = await attempt(
+    () => call('github.fetchPull', { repoId, number: pr.number, head: pr.head, fromFork: pr.fromFork }),
+    `Couldn’t fetch #${pr.number}`
+  )
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, fetch: undefined } }))
   if (!res) return
   if (res.fork) await checkout(repoId, res.ref)

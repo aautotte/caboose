@@ -41,7 +41,13 @@ function useShortcuts(): void {
         if (t) return run(() => act.setActive(t.id))
       }
       const combo = comboOf(e)
-      const id = combo && commandFor(combo, s.prefs.keymap, s.prefs.customCommands.map((c) => customKeyId(c.id)))
+      const id =
+        combo &&
+        commandFor(
+          combo,
+          s.prefs.keymap,
+          s.prefs.customCommands.map((c) => customKeyId(c.id))
+        )
       if (!id || (notWhileTyping(id) && typingIn(e.target))) return
       // Not one that applies here (New branch with nothing checked out): the key does what it would anyway.
       const cmd = commandById(id)

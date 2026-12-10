@@ -78,10 +78,33 @@ export function ReflogView({ repoId }: { repoId: string }): React.JSX.Element {
     const short = shortSha(r.sha)
     const isHead = r.sha === headSha
     return [
-      { type: 'item', label: 'Create branch here…', icon: <Plus size={14} />, onSelect: () => act.openDialog({ kind: 'createBranch', repoId, at: r.sha, atLabel: short }) },
-      { type: 'item', label: 'Check out this commit (detached)', icon: <GitBranch size={14} />, disabled: isHead, onSelect: () => void act.checkout(repoId, r.sha) },
-      { type: 'item', label: `Reset ${here} to this commit…`, icon: <RotateCcw size={14} />, disabled: isHead, onSelect: () => act.openDialog({ kind: 'reset', repoId, target: r.sha, targetLabel: short }) },
-      { type: 'item', label: `Cherry-pick onto ${here}`, icon: <GitPullRequestArrow size={14} />, disabled: isHead || !headSha, onSelect: () => void act.cherryPick(repoId, [r.sha]) },
+      {
+        type: 'item',
+        label: 'Create branch here…',
+        icon: <Plus size={14} />,
+        onSelect: () => act.openDialog({ kind: 'createBranch', repoId, at: r.sha, atLabel: short })
+      },
+      {
+        type: 'item',
+        label: 'Check out this commit (detached)',
+        icon: <GitBranch size={14} />,
+        disabled: isHead,
+        onSelect: () => void act.checkout(repoId, r.sha)
+      },
+      {
+        type: 'item',
+        label: `Reset ${here} to this commit…`,
+        icon: <RotateCcw size={14} />,
+        disabled: isHead,
+        onSelect: () => act.openDialog({ kind: 'reset', repoId, target: r.sha, targetLabel: short })
+      },
+      {
+        type: 'item',
+        label: `Cherry-pick onto ${here}`,
+        icon: <GitPullRequestArrow size={14} />,
+        disabled: isHead || !headSha,
+        onSelect: () => void act.cherryPick(repoId, [r.sha])
+      },
       { type: 'separator' },
       { type: 'item', label: 'Copy commit SHA', icon: <Copy size={14} />, onSelect: () => void navigator.clipboard.writeText(r.sha) }
     ]
@@ -93,15 +116,25 @@ export function ReflogView({ repoId }: { repoId: string }): React.JSX.Element {
         <History size={16} aria-hidden className="shrink-0 text-muted" />
         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <span className="truncate text-base font-medium text-text">Where HEAD has been</span>
-          <span className="shrink-0 text-xs text-muted">· {rows ? `${rows.length}${rows.length === LIMIT ? '+' : ''} moves` : 'Reflog'}</span>
+          <span className="shrink-0 text-xs text-muted">
+            · {rows ? `${rows.length}${rows.length === LIMIT ? '+' : ''} moves` : 'Reflog'}
+          </span>
         </div>
         {cur ? (
           <>
-            <Button size="sm" variant="secondary" onClick={() => act.openDialog({ kind: 'createBranch', repoId, at: cur.sha, atLabel: shortSha(cur.sha) })}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => act.openDialog({ kind: 'createBranch', repoId, at: cur.sha, atLabel: shortSha(cur.sha) })}
+            >
               <Plus size={14} aria-hidden />
               Create branch here…
             </Button>
-            <Button size="sm" disabled={cur.sha === headSha} onClick={() => act.openDialog({ kind: 'reset', repoId, target: cur.sha, targetLabel: shortSha(cur.sha) })}>
+            <Button
+              size="sm"
+              disabled={cur.sha === headSha}
+              onClick={() => act.openDialog({ kind: 'reset', repoId, target: cur.sha, targetLabel: shortSha(cur.sha) })}
+            >
               <RotateCcw size={14} aria-hidden />
               Reset {here} here…
             </Button>
@@ -114,10 +147,16 @@ export function ReflogView({ repoId }: { repoId: string }): React.JSX.Element {
         </Tooltip>
       </header>
       <p className="shrink-0 border-b border-border bg-surface-sunken px-3 py-1 text-sm text-muted">
-        Every checkout, commit, reset, rebase and pull in this repository, newest first, as git recorded it. Commits marked “not on a branch” can only be found here: create a branch to keep one.
+        Every checkout, commit, reset, rebase and pull in this repository, newest first, as git recorded it. Commits marked “not on a
+        branch” can only be found here: create a branch to keep one.
       </p>
       {error ? (
-        <EmptyState icon={FileWarning} title="Couldn’t read the reflog" body={error} actions={<Button onClick={() => act.setCenter(repoId, { kind: 'graph' })}>Back to the graph</Button>} />
+        <EmptyState
+          icon={FileWarning}
+          title="Couldn’t read the reflog"
+          body={error}
+          actions={<Button onClick={() => act.setCenter(repoId, { kind: 'graph' })}>Back to the graph</Button>}
+        />
       ) : rows && rows.length === 0 ? (
         <EmptyState icon={History} title="Nothing recorded yet" body="Git records where HEAD goes from the first commit or checkout on." />
       ) : (
@@ -150,7 +189,10 @@ export function ReflogView({ repoId }: { repoId: string }): React.JSX.Element {
                       aria-label={`${r.message}, ${shortSha(r.sha)}${r.lost ? ', not on a branch' : ''}`}
                       onClick={() => setPick(it.index)}
                       onContextMenu={() => setPick(it.index)}
-                      className={cn('absolute left-0 flex w-full cursor-default items-center gap-3 border-b border-border px-3', it.index === pick ? 'bg-row-selected' : 'hover:bg-row-hover')}
+                      className={cn(
+                        'absolute left-0 flex w-full cursor-default items-center gap-3 border-b border-border px-3',
+                        it.index === pick ? 'bg-row-selected' : 'hover:bg-row-hover'
+                      )}
                       style={{ top: it.start, height: ROW }}
                     >
                       <span className="w-14 shrink-0 font-mono text-xs text-muted">{shortSha(r.sha)}</span>

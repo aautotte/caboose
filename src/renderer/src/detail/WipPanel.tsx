@@ -1,5 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Archive, CheckCircle2, Eraser, ExternalLink, Eye, EyeOff, FolderOpen, GitCompare, HardDrive, History, Minus, Plus, Trash2, UserSearch } from 'lucide-react'
+import {
+  AlertTriangle,
+  Archive,
+  CheckCircle2,
+  Eraser,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FolderOpen,
+  GitCompare,
+  HardDrive,
+  History,
+  Minus,
+  Plus,
+  Trash2,
+  UserSearch
+} from 'lucide-react'
 import type { Change, EffectiveIdentity } from '../../../shared/types'
 import { Button, Checkbox, EmptyState, IconButton, TextArea, TextInput, Tooltip, type MenuEntry } from '@/ui'
 import { cn } from '@/ui/cn'
@@ -19,7 +35,8 @@ import { filterPathEntry } from '@/graph/FilterBar'
 
 const opText = {
   merge: (o: { head?: string }) => `Merging${o.head ? ` (${o.head})` : ''}.`,
-  rebase: (o: { step?: number; total?: number; head?: string }) => `Rebasing ${o.head ?? 'your branch'}: commit ${o.step ?? '?'} of ${o.total ?? '?'}.`,
+  rebase: (o: { step?: number; total?: number; head?: string }) =>
+    `Rebasing ${o.head ?? 'your branch'}: commit ${o.step ?? '?'} of ${o.total ?? '?'}.`,
   cherry_pick: () => 'Cherry-picking a commit.',
   revert: () => 'Reverting a commit.'
 }
@@ -38,19 +55,29 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
   const summary = draft.summary
   const body = draft.body
   type Up = string | ((cur: string) => string)
-  const setSummary = (v: Up): void => act.setDraft(repoId, { summary: typeof v === 'function' ? v(useApp.getState().repos[repoId]?.draft.summary ?? '') : v })
-  const setBody = (v: Up): void => act.setDraft(repoId, { body: typeof v === 'function' ? v(useApp.getState().repos[repoId]?.draft.body ?? '') : v })
+  const setSummary = (v: Up): void =>
+    act.setDraft(repoId, { summary: typeof v === 'function' ? v(useApp.getState().repos[repoId]?.draft.summary ?? '') : v })
+  const setBody = (v: Up): void =>
+    act.setDraft(repoId, { body: typeof v === 'function' ? v(useApp.getState().repos[repoId]?.draft.body ?? '') : v })
   const [amend, setAmend] = useState(false)
   const [noVerify, setNoVerify] = useState(false)
   const saved = useRef<{ summary: string; body: string } | null>(null)
 
   const changes = status?.changes ?? []
   const conflicted = changes.filter((c) => c.conflicted)
-  const staged: FileItem[] = changes.filter((c) => !c.conflicted && c.index !== '.' && c.index !== '?').map((c) => ({ path: c.path, origPath: c.origPath, status: toStatus(c.index), lfs: c.lfs, submodule: !!c.submodule }))
+  const staged: FileItem[] = changes
+    .filter((c) => !c.conflicted && c.index !== '.' && c.index !== '?')
+    .map((c) => ({ path: c.path, origPath: c.origPath, status: toStatus(c.index), lfs: c.lfs, submodule: !!c.submodule }))
   const showUntracked = useApp((s) => s.prefs.showUntracked)
   const allUnstaged: FileItem[] = changes
-    .filter((c) => c.conflicted || (c.worktree !== '.'))
-    .map((c) => ({ path: c.path, origPath: c.origPath, status: c.conflicted ? 'conflicted' : toStatus(c.worktree), lfs: c.lfs, submodule: !!c.submodule }))
+    .filter((c) => c.conflicted || c.worktree !== '.')
+    .map((c) => ({
+      path: c.path,
+      origPath: c.origPath,
+      status: c.conflicted ? 'conflicted' : toStatus(c.worktree),
+      lfs: c.lfs,
+      submodule: !!c.submodule
+    }))
   const unstaged = showUntracked ? allUnstaged : allUnstaged.filter((f) => f.status !== 'untracked')
   const hiddenUntracked = allUnstaged.length - unstaged.length
   const op = status?.op
@@ -140,7 +167,9 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
       label: 'Track with Git LFS',
       icon,
       items: [
-        ...(ext ? [{ type: 'item' as const, label: `All ${ext} files`, onSelect: () => void act.lfsTrack(repoId, ext, false, `${ext} files`) }] : []),
+        ...(ext
+          ? [{ type: 'item' as const, label: `All ${ext} files`, onSelect: () => void act.lfsTrack(repoId, ext, false, `${ext} files`) }]
+          : []),
         { type: 'item', label: `Only ${name}`, onSelect: () => void act.lfsTrack(repoId, f.path, true, name) }
       ]
     }
@@ -160,7 +189,11 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
             ...choices.map((c) => ({ type: 'item' as const, label: c.label, onSelect: () => void act.ignore(repoId, c) })),
             { type: 'separator' },
             files.every((f) => f.status === 'untracked')
-              ? { type: 'sub', label: 'On this computer only', items: choices.map((c) => ({ type: 'item' as const, label: c.label, onSelect: () => void act.ignore(repoId, c, true) })) }
+              ? {
+                  type: 'sub',
+                  label: 'On this computer only',
+                  items: choices.map((c) => ({ type: 'item' as const, label: c.label, onSelect: () => void act.ignore(repoId, c, true) }))
+                }
               : { type: 'item', label: 'On this computer only (new files)', disabled: true }
           ]
     }
@@ -175,26 +208,54 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
         ? { type: 'item', label: `Stage ${n}`, onSelect: () => void act.stage(repoId, paths) }
         : { type: 'item', label: `Unstage ${n}`, onSelect: () => void act.unstage(repoId, paths) },
       { type: 'item', label: 'Copy paths', onSelect: () => void navigator.clipboard.writeText(paths.join('\n')) },
-      { type: 'item', label: 'Copy as patch', disabled: files.some((f) => f.status === 'conflicted'), onSelect: () => void act.copyChangesPatch(repoId, side, paths) },
+      {
+        type: 'item',
+        label: 'Copy as patch',
+        disabled: files.some((f) => f.status === 'conflicted'),
+        onSelect: () => void act.copyChangesPatch(repoId, side, paths)
+      },
       { type: 'separator' },
-      { type: 'item', label: `Stash ${n}…`, icon: <Archive size={14} />, disabled: files.some((f) => f.status === 'conflicted'), onSelect: () => act.openDialog({ kind: 'stash', repoId, paths }) },
+      {
+        type: 'item',
+        label: `Stash ${n}…`,
+        icon: <Archive size={14} />,
+        disabled: files.some((f) => f.status === 'conflicted'),
+        onSelect: () => act.openDialog({ kind: 'stash', repoId, paths })
+      },
       ignoreMenu(files),
       { type: 'separator' },
-      { type: 'item', label: `Discard changes to ${n}…`, danger: true, icon: <Trash2 size={14} />, onSelect: () => act.discard(repoId, paths) }
+      {
+        type: 'item',
+        label: `Discard changes to ${n}…`,
+        danger: true,
+        icon: <Trash2 size={14} />,
+        onSelect: () => act.discard(repoId, paths)
+      }
     ]
   }
 
-  const fileMenu = (f: FileItem, side: 'staged' | 'unstaged', picked: FileItem[]): MenuEntry[] => (picked.length > 1 ? manyMenu(picked, side) : oneMenu(f, side))
+  const fileMenu = (f: FileItem, side: 'staged' | 'unstaged', picked: FileItem[]): MenuEntry[] =>
+    picked.length > 1 ? manyMenu(picked, side) : oneMenu(f, side)
 
   const oneMenu = (f: FileItem, side: 'staged' | 'unstaged'): MenuEntry[] => [
     side === 'unstaged'
       ? { type: 'item' as const, label: 'Stage', onSelect: () => void act.stage(repoId, [f.path]) }
       : { type: 'item' as const, label: 'Unstage', onSelect: () => void act.unstage(repoId, [f.path]) },
     { type: 'item' as const, label: 'Copy path', onSelect: () => void navigator.clipboard.writeText(f.path) },
-    { type: 'item' as const, label: 'Copy as patch', disabled: f.status === 'conflicted', onSelect: () => void act.copyChangesPatch(repoId, side, [f.path]) },
+    {
+      type: 'item' as const,
+      label: 'Copy as patch',
+      disabled: f.status === 'conflicted',
+      onSelect: () => void act.copyChangesPatch(repoId, side, [f.path])
+    },
     { type: 'separator' as const },
     f.status === 'conflicted'
-      ? { type: 'item' as const, label: 'Open in merge tool', icon: <GitCompare size={14} />, onSelect: () => act.externalTool(repoId, 'merge', f.path) }
+      ? {
+          type: 'item' as const,
+          label: 'Open in merge tool',
+          icon: <GitCompare size={14} />,
+          onSelect: () => act.externalTool(repoId, 'merge', f.path)
+        }
       : {
           type: 'item' as const,
           label: 'Open in diff tool',
@@ -202,17 +263,53 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
           disabled: f.status === 'untracked',
           onSelect: () => act.externalTool(repoId, 'diff', f.path, side === 'staged')
         },
-    { type: 'item' as const, label: 'Open in editor', icon: <ExternalLink size={14} />, disabled: f.status === 'deleted', onSelect: () => void act.openIn(repoId, 'editor', f.path) },
-    { type: 'item' as const, label: 'Show in folder', icon: <FolderOpen size={14} />, disabled: f.status === 'deleted', onSelect: () => void act.openIn(repoId, 'folder', f.path) },
+    {
+      type: 'item' as const,
+      label: 'Open in editor',
+      icon: <ExternalLink size={14} />,
+      disabled: f.status === 'deleted',
+      onSelect: () => void act.openIn(repoId, 'editor', f.path)
+    },
+    {
+      type: 'item' as const,
+      label: 'Show in folder',
+      icon: <FolderOpen size={14} />,
+      disabled: f.status === 'deleted',
+      onSelect: () => void act.openIn(repoId, 'folder', f.path)
+    },
     { type: 'separator' as const },
-    { type: 'item' as const, label: 'File history', icon: <History size={14} />, disabled: f.status === 'untracked' || f.status === 'added', onSelect: () => act.setCenter(repoId, { kind: 'history', path: f.path }) },
+    {
+      type: 'item' as const,
+      label: 'File history',
+      icon: <History size={14} />,
+      disabled: f.status === 'untracked' || f.status === 'added',
+      onSelect: () => act.setCenter(repoId, { kind: 'history', path: f.path })
+    },
     filterPathEntry(repoId, f.path, false, f.status === 'untracked' || f.status === 'added'),
-    { type: 'item' as const, label: 'Blame', icon: <UserSearch size={14} />, disabled: f.status === 'untracked' || f.status === 'added' || f.status === 'deleted', onSelect: () => act.setCenter(repoId, { kind: 'blame', path: f.path, rev: null }) },
-    { type: 'item' as const, label: 'Stash this file…', icon: <Archive size={14} />, disabled: f.status === 'conflicted', onSelect: () => act.openDialog({ kind: 'stash', repoId, paths: [f.path] }) },
+    {
+      type: 'item' as const,
+      label: 'Blame',
+      icon: <UserSearch size={14} />,
+      disabled: f.status === 'untracked' || f.status === 'added' || f.status === 'deleted',
+      onSelect: () => act.setCenter(repoId, { kind: 'blame', path: f.path, rev: null })
+    },
+    {
+      type: 'item' as const,
+      label: 'Stash this file…',
+      icon: <Archive size={14} />,
+      disabled: f.status === 'conflicted',
+      onSelect: () => act.openDialog({ kind: 'stash', repoId, paths: [f.path] })
+    },
     ignoreMenu([f]),
     lfsMenu(f),
     { type: 'separator' as const },
-    { type: 'item' as const, label: 'Discard changes…', danger: true, icon: <Trash2 size={14} />, onSelect: () => act.discard(repoId, [f.path]) },
+    {
+      type: 'item' as const,
+      label: 'Discard changes…',
+      danger: true,
+      icon: <Trash2 size={14} />,
+      onSelect: () => act.discard(repoId, [f.path])
+    },
     ...customMenu(repoId, 'file', { file: f.path })
   ]
 
@@ -229,7 +326,11 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
         <CollapseDetailsButton />
         <h2 className="flex-1 text-md text-text">Uncommitted changes</h2>
         <Tooltip content="Stash changes">
-          <IconButton label="Stash changes" disabled={changes.length === 0 || !!paused || !refs?.head.sha} onClick={() => act.openDialog({ kind: 'stash', repoId })}>
+          <IconButton
+            label="Stash changes"
+            disabled={changes.length === 0 || !!paused || !refs?.head.sha}
+            onClick={() => act.openDialog({ kind: 'stash', repoId })}
+          >
             <Archive size={16} />
           </IconButton>
         </Tooltip>
@@ -246,22 +347,35 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
       </header>
 
       {paused ? (
-        <div role="region" aria-label="Paused operation" className="flex flex-col gap-2 border-b border-l-(length:--gc-stripe-w) border-border border-l-warning bg-surface-raised p-3">
+        <div
+          role="region"
+          aria-label="Paused operation"
+          className="flex flex-col gap-2 border-b border-l-(length:--gc-stripe-w) border-border border-l-warning bg-surface-raised p-3"
+        >
           <p className="flex items-start gap-2 text-base text-text">
             <AlertTriangle size={16} className="mt-px shrink-0 text-warning" aria-hidden />
             {op!.edit ? (
               <span>
-                Rebasing {op!.head ?? 'your branch'}: stopped at {op!.edit.sha.slice(0, 7)} “{op!.edit.summary}” to edit it. Stage changes to add them to it (or tick Amend last commit to change its message), or make new commits. Then continue.
+                Rebasing {op!.head ?? 'your branch'}: stopped at {op!.edit.sha.slice(0, 7)} “{op!.edit.summary}” to edit it. Stage changes
+                to add them to it (or tick Amend last commit to change its message), or make new commits. Then continue.
               </span>
             ) : (
               <span>
                 {opText[op!.kind as keyof typeof opText](op!)}{' '}
-                {conflicted.length ? `Resolve ${plural(conflicted.length, 'conflicted file')}, then continue.` : 'All conflicts are resolved. Continue to finish.'}
+                {conflicted.length
+                  ? `Resolve ${plural(conflicted.length, 'conflicted file')}, then continue.`
+                  : 'All conflicts are resolved. Continue to finish.'}
               </span>
             )}
           </p>
           <div className="flex gap-2">
-            <Button size="sm" variant="primary" disabled={conflicted.length > 0} loading={!!busy.op} onClick={() => void act.continueOp(repoId)}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={conflicted.length > 0}
+              loading={!!busy.op}
+              onClick={() => void act.continueOp(repoId)}
+            >
               Continue
             </Button>
             {op!.kind === 'rebase' && !op!.edit ? (
@@ -288,10 +402,19 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
             selected={openSide === 'worktree' ? openPath : null}
             onOpen={(f) => open(f, 'worktree')}
             // With untracked files hidden, Stage all stages only what's listed.
-            bulk={{ label: 'Stage all', icon: <Plus size={14} aria-hidden />, onClick: () => void act.stage(repoId, hiddenUntracked ? unstaged.map((f) => f.path) : 'all') }}
+            bulk={{
+              label: 'Stage all',
+              icon: <Plus size={14} aria-hidden />,
+              onClick: () => void act.stage(repoId, hiddenUntracked ? unstaged.map((f) => f.path) : 'all')
+            }}
             tools={
               <Tooltip content={showUntracked ? 'Hide untracked files' : 'Show untracked files'}>
-                <IconButton label="Hide untracked files" size="sm" pressed={!showUntracked} onClick={() => setPrefs({ showUntracked: !showUntracked })}>
+                <IconButton
+                  label="Hide untracked files"
+                  size="sm"
+                  pressed={!showUntracked}
+                  onClick={() => setPrefs({ showUntracked: !showUntracked })}
+                >
                   {showUntracked ? <Eye size={14} /> : <EyeOff size={14} />}
                 </IconButton>
               </Tooltip>
@@ -306,7 +429,11 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
                 </p>
               ) : null
             }
-            rowAction={{ label: 'Stage', icon: <Plus size={12} aria-hidden />, onClick: (f) => (f.status === 'conflicted' ? open(f, 'worktree') : void act.stage(repoId, [f.path])) }}
+            rowAction={{
+              label: 'Stage',
+              icon: <Plus size={12} aria-hidden />,
+              onClick: (f) => (f.status === 'conflicted' ? open(f, 'worktree') : void act.stage(repoId, [f.path]))
+            }}
             // Conflicted files are left for the merge tool: staging one would mark it resolved.
             dirAction={{
               label: 'Stage',
@@ -320,8 +447,16 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
             multi
             emptyText="Everything is staged."
             onKey={(e, _f, picked) => {
-              if (e.key === 's') void act.stage(repoId, picked.map((p) => p.path))
-              if (e.key === 'Delete') act.discard(repoId, picked.map((p) => p.path))
+              if (e.key === 's')
+                void act.stage(
+                  repoId,
+                  picked.map((p) => p.path)
+                )
+              if (e.key === 'Delete')
+                act.discard(
+                  repoId,
+                  picked.map((p) => p.path)
+                )
             }}
           />
           <FileList
@@ -331,12 +466,25 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
             onOpen={(f) => open(f, 'index')}
             bulk={{ label: 'Unstage all', icon: <Minus size={14} aria-hidden />, onClick: () => void act.unstage(repoId, 'all') }}
             rowAction={{ label: 'Unstage', icon: <Minus size={12} aria-hidden />, onClick: (f) => void act.unstage(repoId, [f.path]) }}
-            dirAction={{ label: 'Unstage', onClick: (files) => void act.unstage(repoId, files.map((f) => f.path)) }}
+            dirAction={{
+              label: 'Unstage',
+              onClick: (files) =>
+                void act.unstage(
+                  repoId,
+                  files.map((f) => f.path)
+                )
+            }}
             menu={(f, picked) => fileMenu(f, 'staged', picked)}
             dirMenu={(files, path) => [...manyMenu(files, 'staged'), { type: 'separator' }, filterPathEntry(repoId, path, true)]}
             multi
             emptyText="Stage files to include them in the next commit."
-            onKey={(e, _f, picked) => e.key === 'u' && void act.unstage(repoId, picked.map((p) => p.path))}
+            onKey={(e, _f, picked) =>
+              e.key === 'u' &&
+              void act.unstage(
+                repoId,
+                picked.map((p) => p.path)
+              )
+            }
           />
         </div>
       )}
@@ -368,7 +516,15 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
             aria-label={max ? `${summary.length} of ${max} characters` : `${summary.length} characters`}
             className={cn(
               'absolute top-1/2 right-2 -translate-y-1/2 text-xs tabular-nums',
-              max ? (summary.length > max ? 'text-danger' : 'text-muted') : summary.length > 72 ? 'text-danger' : summary.length > 50 ? 'text-warning' : 'text-muted'
+              max
+                ? summary.length > max
+                  ? 'text-danger'
+                  : 'text-muted'
+                : summary.length > 72
+                  ? 'text-danger'
+                  : summary.length > 50
+                    ? 'text-warning'
+                    : 'text-muted'
             )}
           >
             {max ? `${summary.length}/${max}` : summary.length}
@@ -393,7 +549,12 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
         <MessageTools repoId={repoId} />
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
           <Checkbox label="Amend last commit" checked={amend} disabled={!refs?.head.sha} onCheckedChange={(v) => void toggleAmend(v)} />
-          <Checkbox label="Push after committing" checked={pushAfter} disabled={!refs?.head.branch} onCheckedChange={(v) => setPrefs({ pushAfterCommit: v })} />
+          <Checkbox
+            label="Push after committing"
+            checked={pushAfter}
+            disabled={!refs?.head.branch}
+            onCheckedChange={(v) => setPrefs({ pushAfterCommit: v })}
+          />
           <Checkbox label="Skip hooks" checked={noVerify} onCheckedChange={setNoVerify} />
         </div>
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!canCommit} loading={!!busy.commit}>
@@ -408,7 +569,9 @@ export function WipPanel({ repoId }: { repoId: string }): React.JSX.Element {
 /** Settings, at this repository's commit rules. */
 function openRules(repoId: string): void {
   act.setCenter(repoId, { kind: 'prefs' })
-  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('prefs-commit-rules')?.scrollIntoView({ block: 'start' })))
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => document.getElementById('prefs-commit-rules')?.scrollIntoView({ block: 'start' }))
+  )
 }
 
 /** Who the commit will be by. With several profiles, this is the line that saves a commit under the wrong email. */
@@ -427,7 +590,14 @@ function CommitAs({ repoId }: { repoId: string }): React.JSX.Element | null {
     }
   }, [repoId, profile, version])
   if (!who) return null
-  const from = who.from === 'repo' ? 'this repository’s setting' : who.from === 'profile' ? `the ${profile?.name ?? ''} profile` : several ? 'Git’s global setting' : null
+  const from =
+    who.from === 'repo'
+      ? 'this repository’s setting'
+      : who.from === 'profile'
+        ? `the ${profile?.name ?? ''} profile`
+        : several
+          ? 'Git’s global setting'
+          : null
   return (
     <p className="truncate text-xs text-muted" title={`${who.name} <${who.email}>`}>
       As {who.name} &lt;{who.email}&gt;{from ? ` · from ${from}` : ''}

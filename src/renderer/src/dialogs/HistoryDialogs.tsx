@@ -13,7 +13,10 @@ const close = (): void => act.closeDialog()
 /** Set the author of commits, or add a co-author: "Name <email>", typed or picked from the people in the history. */
 export function AuthorDialog({ d }: { d: Extract<D, { kind: 'author' }> }): React.JSX.Element {
   const commits = useApp((s) => s.repos[d.repoId]?.commits)
-  const people = useMemo(() => [...new Set((commits ?? []).filter((c) => c.kind === 'commit').map((c) => `${c.authorName} <${c.authorEmail}>`))].slice(0, 200), [commits])
+  const people = useMemo(
+    () => [...new Set((commits ?? []).filter((c) => c.kind === 'commit').map((c) => `${c.authorName} <${c.authorEmail}>`))].slice(0, 200),
+    [commits]
+  )
   const [author, setAuthor] = useState('')
   const value = author.trim()
   const problem = value && !/^[^<>\n]+ <[^<>\s]+>$/.test(value) ? 'Write it as Name <email>.' : undefined
@@ -52,16 +55,31 @@ export function AuthorDialog({ d }: { d: Extract<D, { kind: 'author' }> }): Reac
         <Field
           label={set ? 'Author' : 'Co-author'}
           error={problem}
-          help={set ? 'Shown as who wrote the changes. You stay the committer.' : 'Adds a Co-authored-by line to the message. GitHub and GitLab show them as an author too.'}
+          help={
+            set
+              ? 'Shown as who wrote the changes. You stay the committer.'
+              : 'Adds a Co-authored-by line to the message. GitHub and GitLab show them as an author too.'
+          }
         >
-          {(f) => <TextInput {...f} autoFocus list="author-people" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Name <email@example.com>" />}
+          {(f) => (
+            <TextInput
+              {...f}
+              autoFocus
+              list="author-people"
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              placeholder="Name <email@example.com>"
+            />
+          )}
         </Field>
         <datalist id="author-people">
           {people.map((p) => (
             <option key={p} value={p} />
           ))}
         </datalist>
-        {draft ? null : <p className="text-sm text-muted">The commits get new IDs, and the ones after them are replayed. Undo puts them back.</p>}
+        {draft ? null : (
+          <p className="text-sm text-muted">The commits get new IDs, and the ones after them are replayed. Undo puts them back.</p>
+        )}
       </form>
     </Dialog>
   )
@@ -142,7 +160,11 @@ export function RebaseFromDialog({ d }: { d: Extract<D, { kind: 'rebaseFrom' }> 
           ))}
         </datalist>
         {preview?.stacked.length ? (
-          <Checkbox label={`Move ${stackedLabel(preview.stacked.map((b) => b.name))} along`} checked={moveStacked} onCheckedChange={setMoveStacked} />
+          <Checkbox
+            label={`Move ${stackedLabel(preview.stacked.map((b) => b.name))} along`}
+            checked={moveStacked}
+            onCheckedChange={setMoveStacked}
+          />
         ) : null}
         {dirty ? (
           <p role="alert" className="text-sm text-danger">
@@ -221,7 +243,16 @@ export function SquashMergeDialog({ d }: { d: Extract<D, { kind: 'squashMerge' }
               : `${d.target} already has every commit on ${d.source}.`}
         </p>
         <Field label="Summary">{(p) => <TextInput {...p} autoFocus value={summary} onChange={(e) => setSummary(e.target.value)} />}</Field>
-        <Field label="Description">{(p) => <TextArea {...p} rows={Math.min(14, Math.max(4, body.split('\n').length + 1))} value={body} onChange={(e) => setBody(e.target.value)} />}</Field>
+        <Field label="Description">
+          {(p) => (
+            <TextArea
+              {...p}
+              rows={Math.min(14, Math.max(4, body.split('\n').length + 1))}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          )}
+        </Field>
         <Checkbox label="Skip hooks" checked={skipHooks} onCheckedChange={setSkipHooks} />
         <button type="submit" hidden />
       </form>

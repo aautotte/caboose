@@ -13,7 +13,11 @@ test.beforeAll(async () => {
   h = await launch('refresh-cost', {
     open: [repo],
     setup: (env) => {
-      makeRepo(env, 'refresh-cost', Array.from({ length: 30 }, (_, i): [string, Record<string, string>] => [`Commit ${i}`, { 'a.txt': `${i}\n` }]))
+      makeRepo(
+        env,
+        'refresh-cost',
+        Array.from({ length: 30 }, (_, i): [string, Record<string, string>] => [`Commit ${i}`, { 'a.txt': `${i}\n` }])
+      )
     }
   })
   await h.page.getByRole('tab', { name: 'refresh-cost', exact: true }).click()

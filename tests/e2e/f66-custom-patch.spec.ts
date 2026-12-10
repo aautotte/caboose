@@ -38,7 +38,13 @@ const filesOf = (summary: string): string => h.git(repo, 'show', '--format=', '-
 const changed = () => h.page.getByRole('region', { name: 'Details' }).getByRole('region', { name: 'Changed files' })
 const diff = (path: string) => h.page.getByRole('region', { name: `Changes in ${path}` })
 /** Picks a changed line by clicking its line numbers. */
-const pickLine = (path: string, text: string) => diff(path).getByRole('row').filter({ hasText: new RegExp(`^\\s*\\d*\\s*\\d*\\s*[+−]?\\s*${text}$`) }).getByRole('cell').first().dispatchEvent('mousedown')
+const pickLine = (path: string, text: string) =>
+  diff(path)
+    .getByRole('row')
+    .filter({ hasText: new RegExp(`^\\s*\\d*\\s*\\d*\\s*[+−]?\\s*${text}$`) })
+    .getByRole('cell')
+    .first()
+    .dispatchEvent('mousedown')
 
 /** Right after an undo the graph may still show the commit as it was: click until the details panel has this one. */
 async function openCommit(summary: string): Promise<void> {

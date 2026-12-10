@@ -30,11 +30,17 @@ test.beforeAll(async () => {
       g('branch', 'team/bob/x')
       g('branch', `team/ana/${'a-very-long-branch-name-'.repeat(3)}end`)
       // Conflict shapes for the base column: both sides add the same new file; diff3 markers already in the file.
-      for (const [b, text] of [['addA', 'A\n'], ['addB', 'B\n']] as const) {
+      for (const [b, text] of [
+        ['addA', 'A\n'],
+        ['addB', 'B\n']
+      ] as const) {
         g('switch', '-q', '-c', b, 'main~4')
         writeAndCommit(env, repo, `Add new.txt on ${b}`, { 'new.txt': text })
       }
-      for (const [b, text] of [['d3a', 'one\ntwo A\nthree\n'], ['d3b', 'one\ntwo B\nthree\n']] as const) {
+      for (const [b, text] of [
+        ['d3a', 'one\ntwo A\nthree\n'],
+        ['d3b', 'one\ntwo B\nthree\n']
+      ] as const) {
         g('switch', '-q', '-c', b, 'main~5')
         writeAndCommit(env, repo, `Edit c on ${b}`, { 'c.txt': text })
       }
@@ -61,7 +67,10 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const row = (summary: string) => grid(h.page).getByRole('row', { name: new RegExp(`^${summary.replace(/[()]/g, '\\$&')},`) }).first()
+const row = (summary: string) =>
+  grid(h.page)
+    .getByRole('row', { name: new RegExp(`^${summary.replace(/[()]/g, '\\$&')},`) })
+    .first()
 const details = () => h.page.getByRole('region', { name: 'Details' })
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
 const subjects = (): string => h.git(repo, 'log', '--first-parent', '--format=%s', 'main')
@@ -71,7 +80,11 @@ async function dismissToasts(): Promise<void> {
   // Always the first: dismissing one moves the others up, and they also leave on their own, so a list of them taken
   // beforehand points at ones that are gone, and each click would wait out its timeout.
   const dismiss = toasts().getByRole('button', { name: 'Dismiss' })
-  while (await dismiss.count()) await dismiss.first().click({ timeout: 1000 }).catch(() => {})
+  while (await dismiss.count())
+    await dismiss
+      .first()
+      .click({ timeout: 1000 })
+      .catch(() => {})
 }
 
 // ---------- F24 ----------
@@ -79,11 +92,15 @@ async function dismissToasts(): Promise<void> {
 test('F24-E2 Ctrl-click on the uncommitted-changes row selects only that row', async () => {
   writeFileSync(join(repo, 'h.txt'), 'h changed\n')
   await seeEdits(h.page)
-  await grid(h.page).getByRole('row', { name: /^Uncommitted changes/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Uncommitted changes/ })
+    .waitFor()
   await row('Top').click()
   await row('Edit line 1').click({ modifiers: ['Shift'] })
   await expect(details().getByRole('heading', { name: '3 commits selected' })).toBeVisible()
-  await grid(h.page).getByRole('row', { name: /^Uncommitted changes/ }).click({ modifiers: ['ControlOrMeta'] })
+  await grid(h.page)
+    .getByRole('row', { name: /^Uncommitted changes/ })
+    .click({ modifiers: ['ControlOrMeta'] })
   await expect(details().getByRole('heading', { name: /commits selected/ })).toHaveCount(0)
   await expect(grid(h.page).locator('[role=row][aria-selected=true]')).toHaveCount(1)
 })
@@ -115,7 +132,9 @@ test('F24-E3 the selection survives a refresh caused by another tool', async () 
   await row('Edit line 1 again').click({ modifiers: ['Shift'] })
   writeFileSync(join(repo, 'untracked.txt'), 'x\n')
   await seeEdits(h.page)
-  await grid(h.page).getByRole('row', { name: /^Uncommitted changes/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Uncommitted changes/ })
+    .waitFor()
   await expect(details().getByRole('heading', { name: '2 commits selected' })).toBeVisible()
   rmSync(join(repo, 'untracked.txt'))
   await seeEdits(h.page)
@@ -130,7 +149,9 @@ test('F04-E9 the graph stays aligned when uncommitted changes appear or go', asy
   await expect.poll(async () => (await rows()) - 1 - (await dots())).toBeLessThanOrEqual(0)
   writeFileSync(join(repo, 'h.txt'), 'changed outside the app\n')
   await seeEdits(h.page)
-  await grid(h.page).getByRole('row', { name: /^Uncommitted changes/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Uncommitted changes/ })
+    .waitFor()
   await expect(row('Start').locator('svg circle')).toHaveCount(1)
   h.git(repo, 'checkout', '--', 'h.txt')
   await expect(grid(h.page).getByRole('row', { name: /^Uncommitted changes/ })).toHaveCount(0)
@@ -172,7 +193,8 @@ test('F26-N2 a commit below a merge offers no rewrite, and says why up front', a
   await expect(details().getByRole('button', { name: 'Edit message' })).toBeDisabled()
   await expect(details()).toContainText('a merge commit after it')
   await row('Add f').click({ button: 'right' })
-  for (const item of ['Edit message…', 'Move commit up', 'Move commit down']) await expect(h.page.getByRole('menuitem', { name: item })).toBeDisabled()
+  for (const item of ['Edit message…', 'Move commit up', 'Move commit down'])
+    await expect(h.page.getByRole('menuitem', { name: item })).toBeDisabled()
   await h.page.keyboard.press('Escape')
   expect(subjects()).toBe(before)
 })
@@ -189,8 +211,13 @@ test('F25-E3 squash keeps an emoji, accented and very long message exactly', asy
   await expect.poll(() => h.git(repo, 'log', '-1', '--format=%B', 'main')).toBe(`${summary}\n\n${body}`)
   expect(subjects()).toBe(`${summary}\nEdit line 1\nMerge side\nAdd f\nStart`)
   // A double click squashed once, not twice.
-  await expect(h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: /^Undo: Squash 2 commits/ })).toBeVisible()
-  await h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: /^Undo: Squash 2 commits/ }).click()
+  await expect(
+    h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: /^Undo: Squash 2 commits/ })
+  ).toBeVisible()
+  await h.page
+    .getByRole('toolbar', { name: 'Repository actions' })
+    .getByRole('button', { name: /^Undo: Squash 2 commits/ })
+    .click()
   await expect.poll(subjects).toBe(before)
 })
 
@@ -271,7 +298,10 @@ test('F32-E1 both sides added the file: the base column says there was nothing b
     // conflicts: expected
   }
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: 'Conflicted new.txt' }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: 'Conflicted new.txt' })
+    .click()
   const tool = h.page.getByRole('region', { name: 'Resolve conflicts in new.txt' })
   await expect(tool.getByRole('heading', { name: /Base · common ancestor/ })).toBeVisible()
   await expect(tool).toContainText('Nothing here before')
@@ -288,12 +318,18 @@ test('F32-E2 with diff3 markers already in the file, the base comes from the fil
     // conflicts: expected
   }
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: 'Conflicted c.txt' }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: 'Conflicted c.txt' })
+    .click()
   const tool = h.page.getByRole('region', { name: 'Resolve conflicts in c.txt' })
   await expect(tool).toContainText('two base')
   await expect(tool).toContainText('Before: 1 line')
   // Picking a side writes a result without any of the ancestor's lines or markers.
-  await tool.getByRole('checkbox', { name: /Use this line/ }).first().click()
+  await tool
+    .getByRole('checkbox', { name: /Use this line/ })
+    .first()
+    .click()
   await expect(tool.getByLabel('Merged result')).toHaveValue('one\ntwo A\nthree\n')
   await tool.getByRole('button', { name: 'Close' }).click()
   await expect.poll(() => (h.gitOr(repo, 'merge', '--abort')(), h.gitOr(repo, 'status', '--porcelain')())).toBe('')

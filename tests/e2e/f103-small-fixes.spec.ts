@@ -27,7 +27,10 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-async function call<T = unknown>(channel: string, input: Record<string, unknown> = {}): Promise<{ ok: boolean; value?: T; error?: { message: string } }> {
+async function call<T = unknown>(
+  channel: string,
+  input: Record<string, unknown> = {}
+): Promise<{ ok: boolean; value?: T; error?: { message: string } }> {
   return (await invoke<T>(h.page, channel, { repoId: id, ...input })) as { ok: boolean; value?: T; error?: { message: string } }
 }
 const sha = (rev: string): string => h.git(repo, 'rev-parse', rev)

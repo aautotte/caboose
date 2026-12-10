@@ -13,7 +13,23 @@ import { GitHubSignInDialog } from './GitHubDialog'
 import { CreatePullDialog } from './CreatePullDialog'
 import { EditCommandDialog, RunCommandDialog } from './CommandDialogs'
 import { FlowFinishDialog, FlowInitDialog, FlowStartDialog } from './FlowDialogs'
-import { AddRemoteDialog, EditRemoteDialog, AddSubmoduleDialog, SubmoduleUrlDialog, CompareDialog, BisectDialog, BisectRunDialog, CreateTagDialog, GroupNameDialog, RenameStashDialog, ResetDialog, SquashDialog, StashDialog, UpstreamDialog, PatchCommitDialog } from './MoreDialogs'
+import {
+  AddRemoteDialog,
+  EditRemoteDialog,
+  AddSubmoduleDialog,
+  SubmoduleUrlDialog,
+  CompareDialog,
+  BisectDialog,
+  BisectRunDialog,
+  CreateTagDialog,
+  GroupNameDialog,
+  RenameStashDialog,
+  ResetDialog,
+  SquashDialog,
+  StashDialog,
+  UpstreamDialog,
+  PatchCommitDialog
+} from './MoreDialogs'
 
 /** Renders whichever dialog is open (S02, S03, S14, S15). */
 export function DialogHost(): React.JSX.Element | null {
@@ -163,7 +179,9 @@ function CreateBranchDialog({ d }: { d: Extract<D, { kind: 'createBranch' }> }):
         }}
       >
         <Field label="Branch name" error={problem} help={`Starts from ${d.atLabel}`}>
-          {(p) => <TextInput {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="feature/short-description" />}
+          {(p) => (
+            <TextInput {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="feature/short-description" />
+          )}
         </Field>
         <Switch label="Switch to it now" checked={checkout} onCheckedChange={setCheckout} />
         <button type="submit" hidden />
@@ -208,7 +226,11 @@ function ErrorDetailDialog({ d }: { d: Extract<D, { kind: 'errorDetail' }> }): R
         </>
       }
     >
-      <pre aria-label="Error details" tabIndex={0} className="max-h-[60vh] overflow-auto rounded-md bg-surface-sunken p-2 font-mono text-xs break-words whitespace-pre-wrap text-text">
+      <pre
+        aria-label="Error details"
+        tabIndex={0}
+        className="max-h-[60vh] overflow-auto rounded-md bg-surface-sunken p-2 font-mono text-xs break-words whitespace-pre-wrap text-text"
+      >
         {text}
       </pre>
     </Dialog>
@@ -250,10 +272,13 @@ function StashBranchDialog({ d }: { d: Extract<D, { kind: 'stashBranch' }> }): R
         }}
       >
         <p className="text-base text-muted">
-          The branch starts from the commit “{d.label}” was made on, so its changes apply without conflicts. You switch to it, the changes come back as they were (staged ones staged), and the stash is deleted.
+          The branch starts from the commit “{d.label}” was made on, so its changes apply without conflicts. You switch to it, the changes
+          come back as they were (staged ones staged), and the stash is deleted.
         </p>
         <Field label="Branch name" error={problem}>
-          {(p) => <TextInput {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="feature/short-description" />}
+          {(p) => (
+            <TextInput {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="feature/short-description" />
+          )}
         </Field>
         <button type="submit" hidden />
       </form>
@@ -273,7 +298,9 @@ function AddWorktreeDialog({ d }: { d: Extract<D, { kind: 'addWorktree' }> }): R
   const locals = useMemo(() => refs?.refs.filter((r) => r.kind === 'local') ?? [], [refs])
   // A branch can be checked out in one worktree at a time: this one's and other worktrees' branches are taken.
   const free = useMemo(() => locals.filter((r) => !r.isHead && !r.worktree).map((r) => r.short), [locals])
-  const remoteName = d.remote ? d.remote.slice((refs?.refs.find((r) => r.kind === 'remote' && r.short === d.remote)?.remote?.length ?? 0) + 1) : ''
+  const remoteName = d.remote
+    ? d.remote.slice((refs?.refs.find((r) => r.kind === 'remote' && r.short === d.remote)?.remote?.length ?? 0) + 1)
+    : ''
   const headLabel = refs?.head.branch ?? refs?.head.sha?.slice(0, 7) ?? 'HEAD'
   const startLabel = d.remote ?? d.atLabel ?? headLabel
   const [mode, setMode] = useState<WtMode>(d.branch ? 'existing' : 'new')
@@ -284,7 +311,13 @@ function AddWorktreeDialog({ d }: { d: Extract<D, { kind: 'addWorktree' }> }): R
   const [openAfter, setOpenAfter] = useState(true)
   const [busy, setBusy] = useState(false)
 
-  const nameProblem = mode === 'new' ? branchNameProblem(name.trim(), locals.map((r) => r.short)) : undefined
+  const nameProblem =
+    mode === 'new'
+      ? branchNameProblem(
+          name.trim(),
+          locals.map((r) => r.short)
+        )
+      : undefined
   const branchProblem =
     mode === 'existing' && branch.trim() && !free.includes(branch.trim())
       ? locals.some((r) => r.short === branch.trim())
@@ -307,13 +340,18 @@ function AddWorktreeDialog({ d }: { d: Extract<D, { kind: 'addWorktree' }> }): R
     }
   }, [d.repoId, forName, pathEdited])
 
-  const ready = !!path.trim() && (mode === 'existing' ? !!branch.trim() && !branchProblem : mode === 'new' ? !!name.trim() && !nameProblem : true)
+  const ready =
+    !!path.trim() && (mode === 'existing' ? !!branch.trim() && !branchProblem : mode === 'new' ? !!name.trim() && !nameProblem : true)
   const submit = async (): Promise<void> => {
     if (!ready || busy) return
     setBusy(true)
     const at = d.remote ?? d.at
     const input =
-      mode === 'existing' ? { path: path.trim(), branch: branch.trim() } : mode === 'new' ? { path: path.trim(), newBranch: name.trim(), at, track: !!d.remote } : { path: path.trim(), at }
+      mode === 'existing'
+        ? { path: path.trim(), branch: branch.trim() }
+        : mode === 'new'
+          ? { path: path.trim(), newBranch: name.trim(), at, track: !!d.remote }
+          : { path: path.trim(), at }
     const ok = await act.addWorktree(d.repoId, input, openAfter)
     setBusy(false)
     if (ok) act.closeDialog()
@@ -341,7 +379,10 @@ function AddWorktreeDialog({ d }: { d: Extract<D, { kind: 'addWorktree' }> }): R
           void submit()
         }}
       >
-        <p className="text-sm text-muted">A second folder for this repository, with its own branch checked out. Both share the same history, so commits made in one show in the other.</p>
+        <p className="text-sm text-muted">
+          A second folder for this repository, with its own branch checked out. Both share the same history, so commits made in one show in
+          the other.
+        </p>
         {d.branch || d.remote ? null : (
           <div className="flex flex-col gap-1">
             <span className="text-sm font-medium text-text">Check out</span>
@@ -361,7 +402,14 @@ function AddWorktreeDialog({ d }: { d: Extract<D, { kind: 'addWorktree' }> }): R
           <Field label="Branch" error={branchProblem} help={free.length ? undefined : 'Every branch is already checked out somewhere.'}>
             {(p) => (
               <>
-                <TextInput {...p} autoFocus={!d.branch} list="wt-free-branches" value={branch} onChange={(e) => setBranch(e.target.value)} placeholder={free[0] ?? 'branch name'} />
+                <TextInput
+                  {...p}
+                  autoFocus={!d.branch}
+                  list="wt-free-branches"
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  placeholder={free[0] ?? 'branch name'}
+                />
                 <datalist id="wt-free-branches">
                   {free.slice(0, 500).map((b) => (
                     <option key={b} value={b} />
@@ -372,10 +420,14 @@ function AddWorktreeDialog({ d }: { d: Extract<D, { kind: 'addWorktree' }> }): R
           </Field>
         ) : mode === 'new' ? (
           <Field label="Branch name" error={nameProblem} help={d.remote ? `Tracks ${d.remote}` : `Starts from ${startLabel}`}>
-            {(p) => <TextInput {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="feature/short-description" />}
+            {(p) => (
+              <TextInput {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="feature/short-description" />
+            )}
           </Field>
         ) : (
-          <p className="text-sm text-muted">Checks out {startLabel} without a branch. Make a branch there before committing, or the commits are easy to lose.</p>
+          <p className="text-sm text-muted">
+            Checks out {startLabel} without a branch. Make a branch there before committing, or the commits are easy to lose.
+          </p>
         )}
         <FolderField
           label="Folder"
@@ -396,7 +448,10 @@ function AddWorktreeDialog({ d }: { d: Extract<D, { kind: 'addWorktree' }> }): R
 function RenameBranchDialog({ d }: { d: Extract<D, { kind: 'renameBranch' }> }): React.JSX.Element {
   const [name, setName] = useState(d.name)
   const refs = useApp((s) => s.repos[d.repoId]?.refs)
-  const existing = useMemo(() => refs?.refs.filter((r) => r.kind === 'local' && r.short !== d.name).map((r) => r.short) ?? [], [refs, d.name])
+  const existing = useMemo(
+    () => refs?.refs.filter((r) => r.kind === 'local' && r.short !== d.name).map((r) => r.short) ?? [],
+    [refs, d.name]
+  )
   const problem = branchNameProblem(name.trim(), existing)
   const submit = async (): Promise<void> => {
     if (!name.trim() || problem || name.trim() === d.name) return
@@ -473,8 +528,11 @@ function PublishDialog({ d }: { d: Extract<D, { kind: 'publish' }> }): React.JSX
       }
     >
       <p className="text-base text-text">
-        {d.branch} isn’t on a remote yet. Publishing creates <span className="font-mono text-sm">{remote}/{d.branch}</span> and links your branch to it, so
-        later pushes and pulls just work.
+        {d.branch} isn’t on a remote yet. Publishing creates{' '}
+        <span className="font-mono text-sm">
+          {remote}/{d.branch}
+        </span>{' '}
+        and links your branch to it, so later pushes and pulls just work.
       </p>
       {remotes.length > 1 ? (
         <div className="flex items-center gap-3">

@@ -59,11 +59,19 @@ function StashPartDialog({ repoId, part }: { repoId: string; part: StashPart }):
     >
       <DialogForm onSubmit={() => void submit()}>
         <p className="text-base text-text">
-          Puts the {part.lines ? 'selected lines' : 'block'} of <span className="font-mono text-sm">{part.path}</span> aside and takes them out of the file. The rest of your changes stay. Pop
-          the stash to bring them back.
+          Puts the {part.lines ? 'selected lines' : 'block'} of <span className="font-mono text-sm">{part.path}</span> aside and takes them
+          out of the file. The rest of your changes stay. Pop the stash to bring them back.
         </p>
         <Field label="Name (optional)" help="Helps you find it later in the Stashes list.">
-          {(p) => <TextInput {...p} autoFocus value={message} onChange={(e) => setMessage(e.target.value)} placeholder="half-done settings page" />}
+          {(p) => (
+            <TextInput
+              {...p}
+              autoFocus
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="half-done settings page"
+            />
+          )}
         </Field>
       </DialogForm>
     </Dialog>
@@ -84,7 +92,11 @@ function StashChangesDialog({ d }: { d: Extract<D, { kind: 'stash' }> }): React.
   const submit = async (): Promise<void> => {
     if (!ready) return
     setBusy(true)
-    const ok = await act.stashSave(d.repoId, message, { stagedOnly: what === 'staged', paths: what === 'files' ? picked : undefined, keepIndex: what !== 'staged' && keepIndex })
+    const ok = await act.stashSave(d.repoId, message, {
+      stagedOnly: what === 'staged',
+      paths: what === 'files' ? picked : undefined,
+      keepIndex: what !== 'staged' && keepIndex
+    })
     setBusy(false)
     if (ok) close()
   }
@@ -104,9 +116,19 @@ function StashChangesDialog({ d }: { d: Extract<D, { kind: 'stash' }> }): React.
       }
     >
       <DialogForm onSubmit={() => void submit()}>
-        <p className="text-base text-text">Puts your uncommitted changes aside and leaves the working folder clean. Pop the stash to bring them back.</p>
+        <p className="text-base text-text">
+          Puts your uncommitted changes aside and leaves the working folder clean. Pop the stash to bring them back.
+        </p>
         <Field label="Name (optional)" help="Helps you find it later in the Stashes list.">
-          {(p) => <TextInput {...p} autoFocus value={message} onChange={(e) => setMessage(e.target.value)} placeholder="half-done settings page" />}
+          {(p) => (
+            <TextInput
+              {...p}
+              autoFocus
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="half-done settings page"
+            />
+          )}
         </Field>
         <SegmentedControl
           label="What to stash"
@@ -119,17 +141,34 @@ function StashChangesDialog({ d }: { d: Extract<D, { kind: 'stash' }> }): React.
           ]}
         />
         {what === 'files' ? (
-          <ul aria-label="Files to stash" className="flex max-h-48 flex-col gap-1.5 overflow-y-auto rounded-md border border-border bg-surface-sunken px-3 py-2">
+          <ul
+            aria-label="Files to stash"
+            className="flex max-h-48 flex-col gap-1.5 overflow-y-auto rounded-md border border-border bg-surface-sunken px-3 py-2"
+          >
             {changes.map((c) => (
               <li key={c.path}>
-                <Checkbox label={<span className="font-mono text-sm">{c.worktree === '?' ? `${c.path} (new)` : c.path}</span>} checked={picked.includes(c.path)} onCheckedChange={(on) => toggle(c.path, on)} />
+                <Checkbox
+                  label={<span className="font-mono text-sm">{c.worktree === '?' ? `${c.path} (new)` : c.path}</span>}
+                  checked={picked.includes(c.path)}
+                  onCheckedChange={(on) => toggle(c.path, on)}
+                />
               </li>
             ))}
           </ul>
         ) : null}
-        {what === 'files' ? <p className="text-sm text-muted">Their staged and unstaged changes go into the stash, and only theirs. Your other changes stay.</p> : null}
-        {what === 'all' ? <p className="text-sm text-muted">{untracked ? 'New files are included.' : 'New files stay where they are (change this in Settings).'}</p> : null}
-        {what !== 'staged' ? <Checkbox label="Keep the staged changes in the folder too" checked={keepIndex} onCheckedChange={setKeepIndex} /> : null}
+        {what === 'files' ? (
+          <p className="text-sm text-muted">
+            Their staged and unstaged changes go into the stash, and only theirs. Your other changes stay.
+          </p>
+        ) : null}
+        {what === 'all' ? (
+          <p className="text-sm text-muted">
+            {untracked ? 'New files are included.' : 'New files stay where they are (change this in Settings).'}
+          </p>
+        ) : null}
+        {what !== 'staged' ? (
+          <Checkbox label="Keep the staged changes in the folder too" checked={keepIndex} onCheckedChange={setKeepIndex} />
+        ) : null}
       </DialogForm>
     </Dialog>
   )
@@ -216,7 +255,8 @@ export function AddRemoteDialog({ d }: { d: Extract<D, { kind: 'addRemote' }> })
       : /[\s~^:?*[\\]|\.\.|^-|\/$/.test(name.trim())
         ? 'Use letters, numbers, dashes and dots.'
         : undefined
-  const urlProblem = url.trim() && (/\s/.test(url.trim()) || url.trim().startsWith('-')) ? 'That doesn’t look like a repository URL or path.' : undefined
+  const urlProblem =
+    url.trim() && (/\s/.test(url.trim()) || url.trim().startsWith('-')) ? 'That doesn’t look like a repository URL or path.' : undefined
   const ready = name.trim() && url.trim() && !nameProblem && !urlProblem
   const submit = async (): Promise<void> => {
     if (!ready) return
@@ -244,7 +284,9 @@ export function AddRemoteDialog({ d }: { d: Extract<D, { kind: 'addRemote' }> })
           {(p) => <TextInput {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         <Field label="URL" error={urlProblem} help="HTTPS, SSH (git@host:owner/repo.git) or a folder path.">
-          {(p) => <TextInput {...p} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/owner/repo.git" />}
+          {(p) => (
+            <TextInput {...p} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/owner/repo.git" />
+          )}
         </Field>
         <Checkbox label="Fetch its branches now" checked={fetchAfter} onCheckedChange={setFetchAfter} />
       </DialogForm>
@@ -276,7 +318,14 @@ export function EditRemoteDialog({ d }: { d: Extract<D, { kind: 'editRemote' }> 
     }
   }, [d.repoId, d.name])
   const n = name.trim()
-  const nameProblem = !n || n === d.name ? undefined : remotes.includes(n) ? 'A remote with that name already exists.' : /[\s~^:?*[\\]|\.\.|^-|\/$/.test(n) ? 'Use letters, numbers, dashes and dots.' : undefined
+  const nameProblem =
+    !n || n === d.name
+      ? undefined
+      : remotes.includes(n)
+        ? 'A remote with that name already exists.'
+        : /[\s~^:?*[\\]|\.\.|^-|\/$/.test(n)
+          ? 'Use letters, numbers, dashes and dots.'
+          : undefined
   const urlProblem = urlProblemOf(url.trim())
   const pushProblem = urlProblemOf(pushUrl.trim())
   const changed = !!was && (n !== was.name || url.trim() !== was.fetchUrl || (pushUrl.trim() || url.trim()) !== was.pushUrl)
@@ -317,7 +366,8 @@ export function EditRemoteDialog({ d }: { d: Extract<D, { kind: 'editRemote' }> 
   )
 }
 
-const urlProblemOf = (url: string): string | undefined => (url && (/\s/.test(url) || url.startsWith('-')) ? 'That doesn’t look like a repository URL or path.' : undefined)
+const urlProblemOf = (url: string): string | undefined =>
+  url && (/\s/.test(url) || url.startsWith('-')) ? 'That doesn’t look like a repository URL or path.' : undefined
 
 /** "lib" from https://host/team/lib.git, git@host:team/lib.git or ../lib. */
 const repoNameOf = (url: string): string =>
@@ -346,7 +396,8 @@ export function AddSubmoduleDialog({ d }: { d: Extract<D, { kind: 'addSubmodule'
       : subs.some((m) => m.path === p)
         ? 'There’s already a submodule in that folder.'
         : undefined
-  const branchProblem = branch.trim() && (/\s/.test(branch.trim()) || branch.trim().startsWith('-')) ? 'That isn’t a valid branch name.' : undefined
+  const branchProblem =
+    branch.trim() && (/\s/.test(branch.trim()) || branch.trim().startsWith('-')) ? 'That isn’t a valid branch name.' : undefined
   const ready = !!url.trim() && !!p && !urlProblem && !pathProblem && !branchProblem
   const submit = async (): Promise<void> => {
     if (!ready || busy) return
@@ -372,9 +423,19 @@ export function AddSubmoduleDialog({ d }: { d: Extract<D, { kind: 'addSubmodule'
       }
     >
       <DialogForm onSubmit={() => void submit()}>
-        <p className="text-sm text-muted">Another repository, cloned into a folder of this one. This repository records which of its commits to use.</p>
+        <p className="text-sm text-muted">
+          Another repository, cloned into a folder of this one. This repository records which of its commits to use.
+        </p>
         <Field label="Repository URL" error={urlProblem} help="HTTPS, SSH (git@host:owner/repo.git) or a path.">
-          {(f) => <TextInput {...f} autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/owner/repo.git" />}
+          {(f) => (
+            <TextInput
+              {...f}
+              autoFocus
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://example.com/owner/repo.git"
+            />
+          )}
         </Field>
         <Field label="Folder" error={pathProblem} help="Inside this repository. It’s created for you.">
           {(f) => (
@@ -389,7 +450,11 @@ export function AddSubmoduleDialog({ d }: { d: Extract<D, { kind: 'addSubmodule'
             />
           )}
         </Field>
-        <Field label="Branch (optional)" error={branchProblem} help="The branch to follow when updating it from its remote. Empty: the remote’s default branch.">
+        <Field
+          label="Branch (optional)"
+          error={branchProblem}
+          help="The branch to follow when updating it from its remote. Empty: the remote’s default branch."
+        >
           {(f) => <TextInput {...f} value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="main" />}
         </Field>
       </DialogForm>
@@ -425,7 +490,11 @@ export function SubmoduleUrlDialog({ d }: { d: Extract<D, { kind: 'submoduleUrl'
       }
     >
       <DialogForm onSubmit={() => void submit()}>
-        <Field label="URL" error={problem} help="Saved in .gitmodules, staged for your next commit. If the submodule is set up here, its remote changes too.">
+        <Field
+          label="URL"
+          error={problem}
+          help="Saved in .gitmodules, staged for your next commit. If the submodule is set up here, its remote changes too."
+        >
           {(f) => <TextInput {...f} autoFocus value={url} onChange={(e) => setUrl(e.target.value)} />}
         </Field>
       </DialogForm>
@@ -465,7 +534,8 @@ export function PatchCommitDialog({ d }: { d: Extract<D, { kind: 'patchCommit' }
     >
       <DialogForm onSubmit={submit}>
         <p className="text-sm text-muted">
-          {d.input.part ? `${what} from ${d.input.path}` : `The changes to ${what}`} leave commit {d.input.sha.slice(0, 7)} and go into a new commit right after it. The files end up the same.
+          {d.input.part ? `${what} from ${d.input.path}` : `The changes to ${what}`} leave commit {d.input.sha.slice(0, 7)} and go into a
+          new commit right after it. The files end up the same.
         </p>
         <Field label="Summary">{(f) => <TextInput {...f} autoFocus value={summary} onChange={(e) => setSummary(e.target.value)} />}</Field>
         <Field label="Description (optional)">{(f) => <TextArea {...f} value={body} onChange={(e) => setBody(e.target.value)} />}</Field>
@@ -485,7 +555,13 @@ export function CompareDialog({ d }: { d: Extract<D, { kind: 'compare' }> }): Re
   const submit = (): void => {
     if (!ready) return
     close()
-    act.setCenter(d.repoId, { kind: 'compare', base: base.trim(), target: target.trim(), baseLabel: base.trim(), targetLabel: target.trim() })
+    act.setCenter(d.repoId, {
+      kind: 'compare',
+      base: base.trim(),
+      target: target.trim(),
+      baseLabel: base.trim(),
+      targetLabel: target.trim()
+    })
   }
   return (
     <Dialog
@@ -519,9 +595,21 @@ export function CompareDialog({ d }: { d: Extract<D, { kind: 'compare' }> }): Re
 }
 
 const resetModes: Array<{ mode: ResetMode; title: string; body: string }> = [
-  { mode: 'soft', title: 'Keep changes staged', body: 'Moves the branch back. Everything from the commits after it ends up staged, ready to commit again.' },
-  { mode: 'mixed', title: 'Keep changes, unstaged', body: 'Moves the branch back. Your files stay as they are; the changes show as not staged.' },
-  { mode: 'hard', title: 'Discard changes', body: 'Moves the branch back and makes your files match that commit. Uncommitted work is thrown away too (Undo can bring it back).' }
+  {
+    mode: 'soft',
+    title: 'Keep changes staged',
+    body: 'Moves the branch back. Everything from the commits after it ends up staged, ready to commit again.'
+  },
+  {
+    mode: 'mixed',
+    title: 'Keep changes, unstaged',
+    body: 'Moves the branch back. Your files stay as they are; the changes show as not staged.'
+  },
+  {
+    mode: 'hard',
+    title: 'Discard changes',
+    body: 'Moves the branch back and makes your files match that commit. Uncommitted work is thrown away too (Undo can bring it back).'
+  }
 ]
 
 /** F18: reset the current branch to a commit, with the three modes in plain words. */
@@ -555,7 +643,8 @@ export function ResetDialog({ d }: { d: Extract<D, { kind: 'reset' }> }): React.
       {other ? (
         <>
           <p className="text-base text-text">
-            {other} isn’t checked out, so only the branch moves to {d.targetLabel}: your files don’t change. Commits on {other} that {d.targetLabel} doesn’t have are left out of it (another branch may still have them).
+            {other} isn’t checked out, so only the branch moves to {d.targetLabel}: your files don’t change. Commits on {other} that{' '}
+            {d.targetLabel} doesn’t have are left out of it (another branch may still have them).
           </p>
           <p className="text-sm text-muted">You can undo this with Ctrl+Z.</p>
         </>
@@ -570,7 +659,14 @@ export function ResetDialog({ d }: { d: Extract<D, { kind: 'reset' }> }): React.
                 mode === m.mode ? 'border-accent bg-row-selected' : 'border-border hover:bg-row-hover'
               )}
             >
-              <input type="radio" name="reset-mode" value={m.mode} checked={mode === m.mode} onChange={() => setMode(m.mode)} className="mt-1 accent-(--gc-color-accent)" />
+              <input
+                type="radio"
+                name="reset-mode"
+                value={m.mode}
+                checked={mode === m.mode}
+                onChange={() => setMode(m.mode)}
+                className="mt-1 accent-(--gc-color-accent)"
+              />
               <span className="flex flex-col gap-0.5">
                 <span className={cn('text-base font-medium', m.mode === 'hard' ? 'text-danger' : 'text-text')}>{m.title}</span>
                 <span className="text-sm text-muted">{m.body}</span>
@@ -609,8 +705,15 @@ export function UpstreamDialog({ d }: { d: Extract<D, { kind: 'upstream' }> }): 
     >
       {remoteBranches.length ? (
         <>
-          <p className="text-base text-text">Pull and push on {d.branch} will use this remote branch, and the counts next to it compare against it.</p>
-          <Select label="Remote branch" value={upstream} onValueChange={setUpstream} options={remoteBranches.map((r) => ({ value: r, label: r }))} />
+          <p className="text-base text-text">
+            Pull and push on {d.branch} will use this remote branch, and the counts next to it compare against it.
+          </p>
+          <Select
+            label="Remote branch"
+            value={upstream}
+            onValueChange={setUpstream}
+            options={remoteBranches.map((r) => ({ value: r, label: r }))}
+          />
         </>
       ) : (
         <p className="text-base text-text">There are no remote branches yet. Fetch, or publish {d.branch} with Push.</p>
@@ -700,7 +803,13 @@ export function AuthDialog(): React.JSX.Element | null {
   useEffect(() => setAnswer(''), [p?.promptId])
   if (!p) return null
   const host = /'(https?:\/\/[^']+|[^']+@[^']+)'/.exec(p.prompt)?.[1]
-  const what = /passphrase/i.test(p.prompt) ? 'Key passphrase' : /username/i.test(p.prompt) ? 'Username' : /password/i.test(p.prompt) ? 'Password or access token' : 'Answer'
+  const what = /passphrase/i.test(p.prompt)
+    ? 'Key passphrase'
+    : /username/i.test(p.prompt)
+      ? 'Username'
+      : /password/i.test(p.prompt)
+        ? 'Password or access token'
+        : 'Answer'
   const submit = (): void => void act.answerAuth(p.promptId, answer)
   return (
     <Dialog
@@ -719,10 +828,31 @@ export function AuthDialog(): React.JSX.Element | null {
       <DialogForm onSubmit={submit}>
         <p className="flex items-start gap-2 text-base text-text">
           <KeyRound size={16} aria-hidden className="mt-0.5 shrink-0 text-muted" />
-          <span>{host ? <>Git is asking for your {what.toLowerCase()} for <span className="font-mono text-sm break-all">{host}</span>.</> : p.prompt}</span>
+          <span>
+            {host ? (
+              <>
+                Git is asking for your {what.toLowerCase()} for <span className="font-mono text-sm break-all">{host}</span>.
+              </>
+            ) : (
+              p.prompt
+            )}
+          </span>
         </p>
-        <Field label={what} help="Sent straight to Git for this request. The app doesn’t save it; a credential manager can remember it for you.">
-          {(f) => <TextInput {...f} autoFocus type={p.secret ? 'password' : 'text'} autoComplete="off" spellCheck={false} value={answer} onChange={(e) => setAnswer(e.target.value)} />}
+        <Field
+          label={what}
+          help="Sent straight to Git for this request. The app doesn’t save it; a credential manager can remember it for you."
+        >
+          {(f) => (
+            <TextInput
+              {...f}
+              autoFocus
+              type={p.secret ? 'password' : 'text'}
+              autoComplete="off"
+              spellCheck={false}
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+            />
+          )}
         </Field>
       </DialogForm>
     </Dialog>
@@ -730,7 +860,8 @@ export function AuthDialog(): React.JSX.Element | null {
 }
 
 /** One message for the commits being squashed; the oldest commit's author and date are kept. */
-const RUN_HELP = 'Run in the repository’s folder for each commit git checks out: exit 0 means good, 125 skip it, anything else bad. Leave it empty to answer yourself.'
+const RUN_HELP =
+  'Run in the repository’s folder for each commit git checks out: exit 0 means good, 125 skip it, anything else bad. Leave it empty to answer yourself.'
 
 /** Test each step of the bisect going on with a command (git bisect run). */
 export function BisectRunDialog({ d }: { d: Extract<D, { kind: 'bisectRun' }> }): React.JSX.Element {
@@ -755,7 +886,10 @@ export function BisectRunDialog({ d }: { d: Extract<D, { kind: 'bisectRun' }> })
       }
     >
       <DialogForm onSubmit={submit}>
-        <p className="text-base text-muted">Git tests each commit with it, one after the other, until it finds the first bad one. You can cancel it; the answers so far are kept.</p>
+        <p className="text-base text-muted">
+          Git tests each commit with it, one after the other, until it finds the first bad one. You can cancel it; the answers so far are
+          kept.
+        </p>
         <Field label="Command" help={RUN_HELP}>
           {(p) => <TextInput {...p} autoFocus value={command} onChange={(e) => setCommand(e.target.value)} placeholder="npm test" />}
         </Field>
@@ -795,7 +929,8 @@ export function BisectDialog({ d }: { d: Extract<D, { kind: 'bisect' }> }): Reac
     >
       <DialogForm onSubmit={() => void submit()}>
         <p className="text-base text-muted">
-          Git checks out a commit halfway between the two; you try it and say good or bad, and it halves the rest until one commit is left: the first bad one. Stop puts you back where you are.
+          Git checks out a commit halfway between the two; you try it and say good or bad, and it halves the rest until one commit is left:
+          the first bad one. Stop puts you back where you are.
         </p>
         <datalist id="bisect-refs">
           {names.map((n) => (
@@ -806,10 +941,26 @@ export function BisectDialog({ d }: { d: Extract<D, { kind: 'bisect' }> }): Reac
           {(p) => <TextInput {...p} list="bisect-refs" value={bad} onChange={(e) => setBad(e.target.value)} />}
         </Field>
         <Field label="Good: before the problem" help="An older commit that worked, such as the last release’s tag.">
-          {(p) => <TextInput {...p} autoFocus={!!d.bad || !d.good} list="bisect-refs" value={good} onChange={(e) => setGood(e.target.value)} placeholder="v1.2.0" />}
+          {(p) => (
+            <TextInput
+              {...p}
+              autoFocus={!!d.bad || !d.good}
+              list="bisect-refs"
+              value={good}
+              onChange={(e) => setGood(e.target.value)}
+              placeholder="v1.2.0"
+            />
+          )}
         </Field>
         <Field label="Test each step with a command (optional)" help={RUN_HELP}>
-          {(p) => <TextInput {...p} value={command} onChange={(e) => setCommand(e.target.value)} placeholder={act.lastBisectCommand(d.repoId) || 'npm test'} />}
+          {(p) => (
+            <TextInput
+              {...p}
+              value={command}
+              onChange={(e) => setCommand(e.target.value)}
+              placeholder={act.lastBisectCommand(d.repoId) || 'npm test'}
+            />
+          )}
         </Field>
       </DialogForm>
     </Dialog>
@@ -845,7 +996,10 @@ export function SquashDialog({ d }: { d: Extract<D, { kind: 'squash' }> }): Reac
       }
     >
       <DialogForm onSubmit={submit}>
-        <p className="text-base text-muted">They become one commit with this message, which starts with all of theirs, oldest first. The oldest one’s author and date are kept. Undo puts them back.</p>
+        <p className="text-base text-muted">
+          They become one commit with this message, which starts with all of theirs, oldest first. The oldest one’s author and date are
+          kept. Undo puts them back.
+        </p>
         <Field label="Summary">{(p) => <TextInput {...p} autoFocus value={summary} onChange={(e) => setSummary(e.target.value)} />}</Field>
         <Field label="Description">{(p) => <TextArea {...p} rows={rows} value={body} onChange={(e) => setBody(e.target.value)} />}</Field>
         <Checkbox label="Skip hooks" checked={skipHooks} onCheckedChange={setSkipHooks} />

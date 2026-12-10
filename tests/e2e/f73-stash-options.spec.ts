@@ -65,7 +65,11 @@ test('F73-H3: Create a branch from this stash starts at the commit it was made o
   h.git(repo, 'commit', '-q', '-m', 'Later')
   await refocus()
   await expect(h.page.getByRole('row', { name: /^Uncommitted changes/ })).toHaveCount(0)
-  await menu(h.page, h.page.getByRole('tree', { name: 'Stashes' }).getByRole('treeitem', { name: 'just a' }), 'Create a branch from this stash…')
+  await menu(
+    h.page,
+    h.page.getByRole('tree', { name: 'Stashes' }).getByRole('treeitem', { name: 'just a' }),
+    'Create a branch from this stash…'
+  )
   await dialog(h.page).getByRole('textbox', { name: 'Branch name' }).fill('from-stash')
   await dialog(h.page).getByRole('button', { name: 'Create branch' }).click()
   await expect(toasts().getByText('Switched to from-stash, made from the stash')).toBeVisible()

@@ -41,9 +41,25 @@ export function HomeView(): React.JSX.Element {
         </header>
 
         <div className="grid grid-cols-3 gap-3">
-          <ActionCard icon={<FolderOpen size={20} />} title="Open" body="A folder on this computer" shortcut={openKey} onClick={() => void act.pickAndOpen()} />
-          <ActionCard icon={<DownloadCloud size={20} />} title="Clone" body="Copy from a URL" onClick={() => act.openDialog({ kind: 'clone' })} />
-          <ActionCard icon={<FolderPlus size={20} />} title="New" body="Start an empty repository" onClick={() => act.openDialog({ kind: 'init' })} />
+          <ActionCard
+            icon={<FolderOpen size={20} />}
+            title="Open"
+            body="A folder on this computer"
+            shortcut={openKey}
+            onClick={() => void act.pickAndOpen()}
+          />
+          <ActionCard
+            icon={<DownloadCloud size={20} />}
+            title="Clone"
+            body="Copy from a URL"
+            onClick={() => act.openDialog({ kind: 'clone' })}
+          />
+          <ActionCard
+            icon={<FolderPlus size={20} />}
+            title="New"
+            body="Start an empty repository"
+            onClick={() => act.openDialog({ kind: 'init' })}
+          />
         </div>
 
         {!list ? (
@@ -66,7 +82,12 @@ export function HomeView(): React.JSX.Element {
             ))}
             <RepoSection title="Recent" repos={recent} groups={groups} onChange={refresh} />
             <div>
-              <Button size="sm" variant="ghost" icon={<FolderPlus size={14} />} onClick={() => act.openDialog({ kind: 'groupName', mode: 'create', name: '' })}>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<FolderPlus size={14} />}
+                onClick={() => act.openDialog({ kind: 'groupName', mode: 'create', name: '' })}
+              >
                 New group
               </Button>
             </div>
@@ -77,7 +98,19 @@ export function HomeView(): React.JSX.Element {
   )
 }
 
-function ActionCard({ icon, title, body, onClick, shortcut }: { icon: React.ReactNode; title: string; body: string; onClick: () => void; shortcut?: string }): React.JSX.Element {
+function ActionCard({
+  icon,
+  title,
+  body,
+  onClick,
+  shortcut
+}: {
+  icon: React.ReactNode
+  title: string
+  body: string
+  onClick: () => void
+  shortcut?: string
+}): React.JSX.Element {
   return (
     <button
       onClick={onClick}
@@ -127,14 +160,20 @@ function RepoSection({
               </IconButton>
             }
             items={[
-              { type: 'item', label: 'Rename group…', onSelect: () => act.openDialog({ kind: 'groupName', mode: 'rename', groupId: group.id, name: group.name }) },
+              {
+                type: 'item',
+                label: 'Rename group…',
+                onSelect: () => act.openDialog({ kind: 'groupName', mode: 'rename', groupId: group.id, name: group.name })
+              },
               { type: 'item', label: 'Delete group (keeps the repositories)', danger: true, onSelect: () => void del() }
             ]}
           />
         ) : null}
       </div>
       {repos.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted">Empty. Right-click a repository and choose “Move to group”.</p>
+        <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted">
+          Empty. Right-click a repository and choose “Move to group”.
+        </p>
       ) : (
         <ul className="flex flex-col overflow-hidden rounded-lg border border-border">
           {repos.map((r) => (
@@ -196,7 +235,11 @@ function RepoRow({ r, groups, onChange }: { r: RepoSummary; groups: RepoGroup[];
     >
       <li className="group flex items-center gap-3 border-b border-border bg-surface px-3 py-2 last:border-b-0 hover:bg-row-hover">
         <FolderGit2 size={18} aria-hidden className={cn('shrink-0', r.missing ? 'text-disabled' : 'text-muted')} />
-        <button disabled={r.missing} onClick={() => void act.openRepo(r.path)} className="flex min-w-0 flex-1 flex-col text-left disabled:cursor-not-allowed">
+        <button
+          disabled={r.missing}
+          onClick={() => void act.openRepo(r.path)}
+          className="flex min-w-0 flex-1 flex-col text-left disabled:cursor-not-allowed"
+        >
           <span className={cn('truncate text-base', r.missing ? 'text-muted line-through' : 'text-text')}>{r.alias ?? r.name}</span>
           <span className="truncate text-sm text-muted">{r.path}</span>
         </button>
@@ -208,12 +251,22 @@ function RepoRow({ r, groups, onChange }: { r: RepoSummary; groups: RepoGroup[];
           <span className="shrink-0 text-sm text-muted">{relativeTime(r.lastOpenedAt / 1000)}</span>
         ) : null}
         <Tooltip content={r.isFavorite ? 'Remove from favourites' : 'Add to favourites'}>
-          <IconButton label={r.isFavorite ? 'Remove from favourites' : 'Add to favourites'} size="sm" pressed={r.isFavorite} onClick={() => void toggleFav()}>
+          <IconButton
+            label={r.isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+            size="sm"
+            pressed={r.isFavorite}
+            onClick={() => void toggleFav()}
+          >
             <Star size={14} className={r.isFavorite ? 'fill-current text-warning' : ''} />
           </IconButton>
         </Tooltip>
         <Tooltip content="Remove from this list">
-          <IconButton label="Remove from this list" size="sm" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => void forget()}>
+          <IconButton
+            label="Remove from this list"
+            size="sm"
+            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            onClick={() => void forget()}
+          >
             <X size={14} />
           </IconButton>
         </Tooltip>

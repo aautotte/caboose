@@ -62,14 +62,17 @@ test('F01-E2 a repository deleted since last time shows as missing and can’t b
   await h.page.getByTitle('Close gone-soon').click()
   // Once its tab is closed the app must not keep the folder busy (Windows locks watched folders).
   await expect
-    .poll(() => {
-      try {
-        renameSync(goneRepo, `${goneRepo}-moved`)
-        return 'moved'
-      } catch (e) {
-        return String((e as Error).message).slice(0, 40)
-      }
-    }, { timeout: 5000 })
+    .poll(
+      () => {
+        try {
+          renameSync(goneRepo, `${goneRepo}-moved`)
+          return 'moved'
+        } catch (e) {
+          return String((e as Error).message).slice(0, 40)
+        }
+      },
+      { timeout: 5000 }
+    )
     .toBe('moved')
   await home()
   const row = h.page.getByRole('region', { name: 'Recent' }).getByRole('listitem').filter({ hasText: 'gone-soon' })
@@ -112,7 +115,10 @@ test('F01-E5 reloading the window restores the open tabs', async () => {
 
 async function cloneDialog(url: string, folder: string): Promise<void> {
   await home()
-  await h.page.getByRole('button', { name: /^Clone/ }).first().click()
+  await h.page
+    .getByRole('button', { name: /^Clone/ })
+    .first()
+    .click()
   await dialog(h.page).getByLabel('Repository URL').fill(url)
   await dialog(h.page).getByLabel('Put it in').fill(seed)
   await dialog(h.page).getByLabel('Folder name').fill(folder)

@@ -117,9 +117,14 @@ export function ProfilesDialog({ d }: { d: Extract<D, { kind: 'profiles' }> }): 
       }
     })
 
-  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement>) => setDraft((cur) => (cur ? { ...cur, [k]: e.target.value } : cur))
-  const keyOptions = [{ value: NO_KEY, label: 'Whatever your SSH config says' }, ...keys.map((k) => ({ value: k.name, label: `~/.ssh/${k.name}` }))]
-  if (draft && draft.sshKey !== NO_KEY && !keys.some((k) => k.name === draft.sshKey)) keyOptions.push({ value: draft.sshKey, label: `~/.ssh/${draft.sshKey} (missing)` })
+  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setDraft((cur) => (cur ? { ...cur, [k]: e.target.value } : cur))
+  const keyOptions = [
+    { value: NO_KEY, label: 'Whatever your SSH config says' },
+    ...keys.map((k) => ({ value: k.name, label: `~/.ssh/${k.name}` }))
+  ]
+  if (draft && draft.sshKey !== NO_KEY && !keys.some((k) => k.name === draft.sshKey))
+    keyOptions.push({ value: draft.sshKey, label: `~/.ssh/${draft.sshKey} (missing)` })
 
   return (
     <Dialog
@@ -148,8 +153,8 @@ export function ProfilesDialog({ d }: { d: Extract<D, { kind: 'profiles' }> }): 
       }
     >
       <p className="text-base text-muted">
-        Each profile keeps its own tabs, recent list and settings. Give one a name and email to commit as someone else, say work and personal. A
-        repository’s own Git settings still win.
+        Each profile keeps its own tabs, recent list and settings. Give one a name and email to commit as someone else, say work and
+        personal. A repository’s own Git settings still win.
       </p>
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Profiles">
         {(list ?? []).map((p) => (
@@ -175,7 +180,14 @@ export function ProfilesDialog({ d }: { d: Extract<D, { kind: 'profiles' }> }): 
               void create()
             }}
           >
-            <TextInput aria-label="New profile name" autoFocus value={newName} placeholder="Work" onChange={(e) => setNewName(e.target.value)} className="w-36" />
+            <TextInput
+              aria-label="New profile name"
+              autoFocus
+              value={newName}
+              placeholder="Work"
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-36"
+            />
             <Button size="sm" type="submit" variant="primary" disabled={!newName.trim()}>
               Add
             </Button>
@@ -203,17 +215,36 @@ export function ProfilesDialog({ d }: { d: Extract<D, { kind: 'profiles' }> }): 
             <Field label="Commit as (name)" help="Empty uses Git’s setting.">
               {(p) => <TextInput {...p} value={draft.authorName} placeholder="Git’s user.name" onChange={set('authorName')} />}
             </Field>
-            <Field label="Commit as (email)" error={badEmail ? 'That doesn’t look like an email address.' : undefined} help={badEmail ? undefined : 'Empty uses Git’s setting.'}>
-              {(p) => <TextInput {...p} type="email" value={draft.authorEmail} placeholder="Git’s user.email" onChange={set('authorEmail')} />}
+            <Field
+              label="Commit as (email)"
+              error={badEmail ? 'That doesn’t look like an email address.' : undefined}
+              help={badEmail ? undefined : 'Empty uses Git’s setting.'}
+            >
+              {(p) => (
+                <TextInput {...p} type="email" value={draft.authorEmail} placeholder="Git’s user.email" onChange={set('authorEmail')} />
+              )}
             </Field>
           </div>
           <div className="grid grid-cols-2 items-start gap-3">
             <Field label="Signing key" help="Used when commit signing is on.">
-              {(p) => <TextInput {...p} className="font-mono text-sm" value={draft.signingKey} placeholder="Git’s user.signingkey" onChange={set('signingKey')} />}
+              {(p) => (
+                <TextInput
+                  {...p}
+                  className="font-mono text-sm"
+                  value={draft.signingKey}
+                  placeholder="Git’s user.signingkey"
+                  onChange={set('signingKey')}
+                />
+              )}
             </Field>
             <div className="flex flex-col gap-1">
               <span className="text-sm font-medium text-text">SSH key for fetch and push</span>
-              <Select label="SSH key for fetch and push" value={draft.sshKey} onValueChange={(v) => setDraft((cur) => (cur ? { ...cur, sshKey: v } : cur))} options={keyOptions} />
+              <Select
+                label="SSH key for fetch and push"
+                value={draft.sshKey}
+                onValueChange={(v) => setDraft((cur) => (cur ? { ...cur, sshKey: v } : cur))}
+                options={keyOptions}
+              />
             </div>
           </div>
         </form>

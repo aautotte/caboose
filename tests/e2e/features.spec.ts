@@ -13,16 +13,19 @@ const seed = join(app, '.seed')
 const demo = join(seed, 'demo')
 const gitconfig = join(app, '.e2e-gitconfig')
 const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: gitconfig }
-const git = (...args: string[]): string => execFileSync('git', args, { cwd: demo, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+const git = (...args: string[]): string =>
+  execFileSync('git', args, { cwd: demo, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 const subject = (rev = 'HEAD'): string => git('log', '-1', '--format=%s', rev)
 /** For expect.poll: a failing git command reads as an empty answer, so the poll keeps waiting. */
-const gitOr = (...args: string[]) => (): string => {
-  try {
-    return git(...args)
-  } catch {
-    return ''
+const gitOr =
+  (...args: string[]) =>
+  (): string => {
+    try {
+      return git(...args)
+    } catch {
+      return ''
+    }
   }
-}
 
 // Each test builds on the repo state the previous one left, so a failure stops the run rather than
 // letting Playwright restart the worker (which would reseed and confuse every later test).
@@ -50,7 +53,8 @@ test.afterAll(async () => {
 
 const toolbar = (label: string | RegExp) => page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: label })
 const dialog = () => page.getByRole('dialog')
-const commitRow = (summary: string) => page.getByRole('grid', { name: 'Commit history' }).getByRole('row', { name: new RegExp(`^${summary.replace(/[()]/g, '\\$&')}`) })
+const commitRow = (summary: string) =>
+  page.getByRole('grid', { name: 'Commit history' }).getByRole('row', { name: new RegExp(`^${summary.replace(/[()]/g, '\\$&')}`) })
 async function menu(target: ReturnType<Page['locator']>, item: string | RegExp): Promise<void> {
   await target.click({ button: 'right' })
   await page.getByRole('menuitem', { name: item }).click()
@@ -64,26 +68,40 @@ async function toGraph(): Promise<void> {
 async function openUnstaged(file: RegExp): Promise<void> {
   await toGraph()
   await page.getByRole('row', { name: /Uncommitted changes/ }).click()
-  await page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: file }).click()
+  await page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: file })
+    .click()
 }
-const diffRow = (path: string, text: string) => page.getByRole('region', { name: `Changes in ${path}` }).getByRole('row').filter({ hasText: text })
+const diffRow = (path: string, text: string) =>
+  page
+    .getByRole('region', { name: `Changes in ${path}` })
+    .getByRole('row')
+    .filter({ hasText: text })
 
 test('stage a single line, then unstage the block', async () => {
   await openUnstaged(/README\.md/)
-  await diffRow('README.md', '## Install').getByTitle(/Pick this line/).click()
+  await diffRow('README.md', '## Install')
+    .getByTitle(/Pick this line/)
+    .click()
   await page.getByRole('button', { name: 'Stage 1 line' }).click()
   await expect.poll(() => git('diff', '--cached', '--', 'README.md')).toContain('+## Install')
   expect(git('diff', '--cached', '--', 'README.md')).not.toContain('npm install -g skycast')
   expect(git('diff', '--', 'README.md')).toContain('+npm install -g skycast')
 
-  await page.getByRole('listbox', { name: 'Staged', exact: true }).getByRole('option', { name: /README\.md/ }).click()
+  await page
+    .getByRole('listbox', { name: 'Staged', exact: true })
+    .getByRole('option', { name: /README\.md/ })
+    .click()
   await page.getByRole('button', { name: 'Unstage hunk' }).click()
   await expect.poll(() => git('diff', '--cached', '--', 'README.md')).toBe('')
 })
 
 test('discarding lines can be undone', async () => {
   await openUnstaged(/README\.md/)
-  await diffRow('README.md', 'npm install -g skycast').getByTitle(/Pick this line/).click()
+  await diffRow('README.md', 'npm install -g skycast')
+    .getByTitle(/Pick this line/)
+    .click()
   await page.getByRole('button', { name: 'Discard 1 line' }).click()
   await dialog().getByRole('button', { name: 'Discard' }).click()
   // Git rewrites the file by removing and recreating it, so for a moment it may not be there.

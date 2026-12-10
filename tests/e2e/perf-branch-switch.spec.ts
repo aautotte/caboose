@@ -29,9 +29,19 @@ function makeBig(env: NodeJS.ProcessEnv): void {
     for (const [p, c] of files) out.push(`M 100644 inline ${p}`, `data ${Buffer.byteLength(c)}`, c)
     out.push('')
   }
-  commit('refs/heads/main', 'Start', null, Array.from({ length: FILES }, (_, i): [string, string] => [path(i), `file ${i}\n`]))
+  commit(
+    'refs/heads/main',
+    'Start',
+    null,
+    Array.from({ length: FILES }, (_, i): [string, string] => [path(i), `file ${i}\n`])
+  )
   out.push('reset refs/heads/far', 'from refs/heads/main', '')
-  commit('refs/heads/far', 'Far away', null, Array.from({ length: FAR }, (_, i): [string, string] => [path(i), `far ${i}\n`]))
+  commit(
+    'refs/heads/far',
+    'Far away',
+    null,
+    Array.from({ length: FAR }, (_, i): [string, string] => [path(i), `far ${i}\n`])
+  )
   for (let c = 0; c < COMMITS; c++) commit('refs/heads/main', `Commit ${c}`, null, [[path(c % FILES), `main ${c}\n`]])
   execFileSync('git', ['fast-import', '--quiet'], { cwd: repo, env, input: out.join('\n') + '\n', maxBuffer: 1 << 30 })
   git('checkout', '-q', '-f', 'main')
@@ -42,7 +52,12 @@ test.describe.configure({ mode: 'serial' })
 test.setTimeout(600_000)
 test.beforeAll(async () => {
   test.setTimeout(600_000)
-  h = await launch('perf-checkout', { open: [repo], setup: (env) => { if (!existsSync(join(repo, '.git')) || process.env.PERF_REMAKE) makeBig(env) } })
+  h = await launch('perf-checkout', {
+    open: [repo],
+    setup: (env) => {
+      if (!existsSync(join(repo, '.git')) || process.env.PERF_REMAKE) makeBig(env)
+    }
+  })
   await h.page.getByRole('tab', { name: 'perf-big', exact: true }).click()
   await expect(h.page.getByRole('row', { name: /Commit 2999/ })).toBeVisible({ timeout: 120_000 })
   await h.page.waitForTimeout(3000)
@@ -52,7 +67,8 @@ test.afterAll(async () => {
 })
 
 type Entry = { argv: string[]; startedAt: number; finishedAt: number | null }
-const branch = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}`) })
+const branch = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}`) })
 
 async function measure(to: string): Promise<void> {
   // Timed in the page: from the double-click event to the dot on the branch.
@@ -63,7 +79,9 @@ async function measure(to: string): Promise<void> {
         document.addEventListener('dblclick', () => (click = performance.now()), { capture: true, once: true })
         const tree = () => document.querySelector('[role="tree"][aria-label="Local branches"]')
         const check = (): void => {
-          const item = [...(tree()?.querySelectorAll('[role="treeitem"]') ?? [])].find((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').startsWith(name))
+          const item = [...(tree()?.querySelectorAll('[role="treeitem"]') ?? [])].find((e) =>
+            (e.getAttribute('aria-label') ?? e.textContent ?? '').startsWith(name)
+          )
           if (click && item?.getAttribute('aria-current') === 'true') {
             obs.disconnect()
             resolve({ dot: Math.round(performance.now() - click) })
@@ -85,7 +103,9 @@ async function measure(to: string): Promise<void> {
     const i = a.findIndex((x, k) => k > 0 && !x.startsWith('-') && a[k - 1] !== '-c')
     return a.slice(i, i + 2).join(' ')
   }
-  const lines = ran.map((e) => `${String(e.startedAt - t0).padStart(6)} +${String((e.finishedAt ?? e.startedAt) - e.startedAt).padStart(5)} ms  ${cmd(e.argv)}`)
+  const lines = ran.map(
+    (e) => `${String(e.startedAt - t0).padStart(6)} +${String((e.finishedAt ?? e.startedAt) - e.startedAt).padStart(5)} ms  ${cmd(e.argv)}`
+  )
   console.log(`\n=== switch to ${to}: dot moved after ${dot} ms; ${ran.length} git commands ===\n${lines.join('\n')}`)
 }
 

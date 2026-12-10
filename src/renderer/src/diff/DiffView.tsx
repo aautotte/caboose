@@ -1,5 +1,24 @@
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, FilePlus2, FileWarning, ListPlus, HardDrive, History, Maximize2, Minimize2, ScanSearch, Search, SlidersHorizontal, Space, UnfoldVertical, UserSearch, WrapText, X } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  FilePlus2,
+  FileWarning,
+  ListPlus,
+  HardDrive,
+  History,
+  Maximize2,
+  Minimize2,
+  ScanSearch,
+  Search,
+  SlidersHorizontal,
+  Space,
+  UnfoldVertical,
+  UserSearch,
+  WrapText,
+  X
+} from 'lucide-react'
 import { IMAGE_TYPES, type DiffLine, type DiffSource, type FileDiff, type Hunk } from '../../../shared/types'
 import { Button, DropdownMenu, EmptyState, IconButton, SegmentedControl, Tooltip } from '@/ui'
 import { cn } from '@/ui/cn'
@@ -77,7 +96,10 @@ export function DiffView({
   // lines can be taken out of it.
   const commits = useRepo(repoId, (r) => r.commits)
   const patchSha = source.kind === 'commit' && !embedded && !ignoreWs ? source.sha : null
-  const canPatch = !!patchSha && act.patchProblem(repoId, patchSha) === null && commits.find((c) => c.sha === patchSha)?.parents[0] === (source.kind === 'commit' ? source.parent : null)
+  const canPatch =
+    !!patchSha &&
+    act.patchProblem(repoId, patchSha) === null &&
+    commits.find((c) => c.sha === patchSha)?.parents[0] === (source.kind === 'commit' ? source.parent : null)
 
   // A new file, source or layout starts from a blank view; a status refresh (after staging, or a change on
   // disk) quietly reloads the same view.
@@ -149,7 +171,16 @@ export function DiffView({
     if (!diff || source.kind === 'commit') return
     const go = async (): Promise<void> => {
       setBusy(true)
-      const ok = await act.applyPatch(repoId, { path, source: source.kind, hunk, header: diff.hunks[hunk].header, lines, action, full: mode === 'inline', context })
+      const ok = await act.applyPatch(repoId, {
+        path,
+        source: source.kind,
+        hunk,
+        header: diff.hunks[hunk].header,
+        lines,
+        action,
+        full: mode === 'inline',
+        context
+      })
       setBusy(false)
       if (ok) setSel(null)
     }
@@ -180,12 +211,20 @@ export function DiffView({
   const stash = (hunk: number, lines: number[] | null, whole = false): void => {
     if (!diff || stashWhy) return
     const what = lines && !whole ? plural(lines.length, 'line') : 'a hunk'
-    act.openDialog({ kind: 'stash', repoId, part: { path, hunk, header: diff.hunks[hunk].header, lines, full: mode === 'inline', context, what } })
+    act.openDialog({
+      kind: 'stash',
+      repoId,
+      part: { path, hunk, header: diff.hunks[hunk].header, lines, full: mode === 'inline', context, what }
+    })
   }
 
   const runPatch = (hunk: number, lines: number[] | null, action: 'remove' | 'split' | 'stage'): void => {
     if (!diff || !patchSha) return
-    act.patchOut(repoId, { sha: patchSha, path, oldPath, part: { hunk, header: diff.hunks[hunk].header, lines, full: mode === 'inline', context } }, action)
+    act.patchOut(
+      repoId,
+      { sha: patchSha, path, oldPath, part: { hunk, header: diff.hunks[hunk].header, lines, full: mode === 'inline', context } },
+      action
+    )
   }
 
   const jump = (dirn: 1 | -1): void => {
@@ -193,7 +232,9 @@ export function DiffView({
     if (!el) return
     // The whole file is one block: its changes are the stops.
     const box = el.getBoundingClientRect().top - el.scrollTop
-    const heads = [...el.querySelectorAll<HTMLElement>(mode === 'inline' ? '[data-change]' : '[data-hunk]')].map((h) => h.getBoundingClientRect().top - box)
+    const heads = [...el.querySelectorAll<HTMLElement>(mode === 'inline' ? '[data-change]' : '[data-hunk]')].map(
+      (h) => h.getBoundingClientRect().top - box
+    )
     const top = el.scrollTop + 4
     const target = dirn === 1 ? heads.find((t) => t > top) : [...heads].reverse().find((t) => t < top - 8)
     if (target !== undefined) el.scrollTo({ top: target, behavior: 'smooth' })
@@ -260,7 +301,12 @@ export function DiffView({
             </IconButton>
           }
           items={[
-            { type: 'item', label: wrap ? 'Don’t wrap long lines' : 'Wrap long lines', icon: <WrapText size={14} />, onSelect: () => setPrefs({ diffWrap: !wrap }) },
+            {
+              type: 'item',
+              label: wrap ? 'Don’t wrap long lines' : 'Wrap long lines',
+              icon: <WrapText size={14} />,
+              onSelect: () => setPrefs({ diffWrap: !wrap })
+            },
             { type: 'separator' },
             context === undefined
               ? { type: 'item', label: 'Lines around changes: the whole file is shown', icon: <UnfoldVertical size={14} />, disabled: true }
@@ -285,7 +331,11 @@ export function DiffView({
           </Tooltip>
         )}
         <Tooltip content={blameRev ? 'Blame this file as of this commit' : 'Blame: who changed each line'}>
-          <IconButton label={blameRev ? 'Blame at this commit' : 'Blame'} disabled={diff?.isDeleted} onClick={() => act.setCenter(repoId, { kind: 'blame', path, rev: blameRev })}>
+          <IconButton
+            label={blameRev ? 'Blame at this commit' : 'Blame'}
+            disabled={diff?.isDeleted}
+            onClick={() => act.setCenter(repoId, { kind: 'blame', path, rev: blameRev })}
+          >
             <UserSearch size={16} />
           </IconButton>
         </Tooltip>
@@ -319,7 +369,12 @@ export function DiffView({
         />
       ) : null}
       {/* Focusable so keyboard users can scroll a long diff. */}
-      <div ref={scroller} tabIndex={0} className="relative min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring" aria-busy={busy || undefined}>
+      <div
+        ref={scroller}
+        tabIndex={0}
+        className="relative min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+        aria-busy={busy || undefined}
+      >
         {conflicted ? (
           <EmptyState
             icon={FileWarning}
@@ -346,7 +401,11 @@ export function DiffView({
         ) : diff.binary && IMAGE_TYPES[path.split('.').pop()?.toLowerCase() ?? ''] ? (
           <ImageDiff repoId={repoId} path={path} oldPath={oldPath} source={source} reload={diff} />
         ) : diff.binary ? (
-          <EmptyState icon={FileWarning} title="Binary file" body="This file isn’t text, so there are no lines to compare. All Caboose can say is that it changed." />
+          <EmptyState
+            icon={FileWarning}
+            title="Binary file"
+            body="This file isn’t text, so there are no lines to compare. All Caboose can say is that it changed."
+          />
         ) : diff.tooLarge ? (
           <EmptyState
             icon={ScanSearch}
@@ -411,7 +470,17 @@ export function DiffView({
                     onSelect={setSel}
                     onRun={run}
                     source={source}
-                    changes={mode === 'inline' && !diff.oldPath && canStage ? { context: hunkContext, newFile: diff.isNew && source.kind === 'worktree', busy, stashWhy, onStash: (lines) => stash(i, lines, true) } : undefined}
+                    changes={
+                      mode === 'inline' && !diff.oldPath && canStage
+                        ? {
+                            context: hunkContext,
+                            newFile: diff.isNew && source.kind === 'worktree',
+                            busy,
+                            stashWhy,
+                            onStash: (lines) => stash(i, lines, true)
+                          }
+                        : undefined
+                    }
                   />
                 )}
               </section>
@@ -488,8 +557,18 @@ function HunkBar({
             }
             items={[
               { type: 'item', label: 'Remove from this commit', icon: <X size={14} />, onSelect: () => onPatch(index, lines, 'remove') },
-              { type: 'item', label: 'Move to a new commit…', icon: <FilePlus2 size={14} />, onSelect: () => onPatch(index, lines, 'split') },
-              { type: 'item', label: 'Move to staged changes', icon: <ListPlus size={14} />, onSelect: () => onPatch(index, lines, 'stage') }
+              {
+                type: 'item',
+                label: 'Move to a new commit…',
+                icon: <FilePlus2 size={14} />,
+                onSelect: () => onPatch(index, lines, 'split')
+              },
+              {
+                type: 'item',
+                label: 'Move to staged changes',
+                icon: <ListPlus size={14} />,
+                onSelect: () => onPatch(index, lines, 'stage')
+              }
             ]}
           />
         </div>
@@ -500,7 +579,15 @@ function HunkBar({
               Clear
             </Button>
           ) : null}
-          <HunkButtons what={what} source={source} newFile={newFile} busy={busy} onRun={(action) => onRun(index, lines, action)} stashWhy={stashWhy} onStash={() => onStash(index, lines)} />
+          <HunkButtons
+            what={what}
+            source={source}
+            newFile={newFile}
+            busy={busy}
+            onRun={(action) => onRun(index, lines, action)}
+            stashWhy={stashWhy}
+            onStash={() => onStash(index, lines)}
+          />
         </div>
       )}
     </div>
@@ -528,7 +615,13 @@ function HunkButtons({
 }): React.JSX.Element {
   return source.kind === 'worktree' ? (
     <>
-      <Button size="sm" variant="secondary" className="enabled:border-danger/60 enabled:text-danger" disabled={busy || newFile} onClick={() => onRun('discard')}>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="enabled:border-danger/60 enabled:text-danger"
+        disabled={busy || newFile}
+        onClick={() => onRun('discard')}
+      >
         Discard {what}
       </Button>
       {stashWhy ? (
@@ -544,7 +637,13 @@ function HunkButtons({
           Stash {what}…
         </Button>
       )}
-      <Button size="sm" variant="secondary" className="enabled:border-success/60 enabled:text-success" disabled={busy} onClick={() => onRun('stage')}>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="enabled:border-success/60 enabled:text-success"
+        disabled={busy}
+        onClick={() => onRun('stage')}
+      >
         Stage {what}
       </Button>
     </>
@@ -573,9 +672,25 @@ const sign = { add: '+', del: '−', ctx: ' ' }
 const signLabel = { add: 'added', del: 'removed', ctx: '' }
 
 /** The words that changed, a shade stronger than their line. */
-const wordBg = { add: 'rounded-xs bg-diff-add-emph text-inherit inset-ring inset-ring-success/50', del: 'rounded-xs bg-diff-del-emph text-inherit inset-ring inset-ring-danger/50', ctx: '' }
+const wordBg = {
+  add: 'rounded-xs bg-diff-add-emph text-inherit inset-ring inset-ring-success/50',
+  del: 'rounded-xs bg-diff-del-emph text-inherit inset-ring inset-ring-danger/50',
+  ctx: ''
+}
 
-const Code = memo(function Code({ text, lang, wrap, marks, type }: { text: string; lang: string | null; wrap: boolean; marks?: Marked; type?: DiffLine['type'] }) {
+const Code = memo(function Code({
+  text,
+  lang,
+  wrap,
+  marks,
+  type
+}: {
+  text: string
+  lang: string | null
+  wrap: boolean
+  marks?: Marked
+  type?: DiffLine['type']
+}) {
   const html = highlightLine(text, lang)
   return (
     <span
@@ -655,7 +770,11 @@ function UnifiedHunk({
   return (
     <div
       role="table"
-      aria-label={selectable ? `${h.header}. Arrow keys move, Space picks a line, Enter ${source.kind === 'index' ? 'unstages' : 'stages'}.` : h.header}
+      aria-label={
+        selectable
+          ? `${h.header}. Arrow keys move, Space picks a line, Enter ${source.kind === 'index' ? 'unstages' : 'stages'}.`
+          : h.header
+      }
       tabIndex={selectable ? 0 : undefined}
       onKeyDown={onKey}
       onBlur={() => setCursor(null)}
@@ -668,9 +787,22 @@ function UnifiedHunk({
         return (
           <Fragment key={i}>
             {changes && k !== undefined ? (
-              <div role="row" data-change={k} aria-label={`Hunk ${k + 1} of ${hunks.length}`} className="flex border-y border-border bg-surface-raised font-sans">
+              <div
+                role="row"
+                data-change={k}
+                aria-label={`Hunk ${k + 1} of ${hunks.length}`}
+                className="flex border-y border-border bg-surface-raised font-sans"
+              >
                 <span role="cell" className="flex flex-1 items-center justify-end gap-1 px-3 py-0.5">
-                  <HunkButtons what="hunk" source={source} newFile={changes.newFile} busy={changes.busy} onRun={(action) => onRun(index, hunks[k], action, true)} stashWhy={changes.stashWhy} onStash={() => changes.onStash(hunks[k])} />
+                  <HunkButtons
+                    what="hunk"
+                    source={source}
+                    newFile={changes.newFile}
+                    busy={changes.busy}
+                    onRun={(action) => onRun(index, hunks[k], action, true)}
+                    stashWhy={changes.stashWhy}
+                    onStash={() => changes.onStash(hunks[k])}
+                  />
                 </span>
               </div>
             ) : null}
@@ -679,7 +811,12 @@ function UnifiedHunk({
               id={`dl-${index}-${i}`}
               aria-label={signLabel[l.type] || undefined}
               aria-selected={canPick ? picked : undefined}
-              className={cn('flex', lineBg[l.type], picked && 'bg-diff-picked', cursor === i && 'outline-1 -outline-offset-1 outline-focus-ring')}
+              className={cn(
+                'flex',
+                lineBg[l.type],
+                picked && 'bg-diff-picked',
+                cursor === i && 'outline-1 -outline-offset-1 outline-focus-ring'
+              )}
             >
               <span
                 role="cell"
@@ -695,7 +832,13 @@ function UnifiedHunk({
                 <span className="w-11 shrink-0 pr-2 text-right text-muted">{l.oldNo ?? ''}</span>
                 <span className="w-12 shrink-0 pr-2 text-right text-muted">{l.newNo ?? ''}</span>
               </span>
-              <span aria-hidden className={cn('w-4 shrink-0 text-center select-none', l.type === 'add' ? 'text-success' : l.type === 'del' ? 'text-danger' : '')}>
+              <span
+                aria-hidden
+                className={cn(
+                  'w-4 shrink-0 text-center select-none',
+                  l.type === 'add' ? 'text-success' : l.type === 'del' ? 'text-danger' : ''
+                )}
+              >
                 {sign[l.type]}
               </span>
               <span role="cell" className="flex min-w-0 flex-1">

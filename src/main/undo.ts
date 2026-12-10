@@ -85,7 +85,10 @@ export class UndoStack {
     const now = new Map((await ops.branchTips(after.branch)).map((t) => [t.name, t.sha]))
     const moved = tips.filter((t) => now.has(t.name) && now.get(t.name) !== t.sha)
     if (!moved.length) return [rest, after]
-    return [{ ...rest, tips: moved }, { ...after, tips: moved.map((t) => ({ name: t.name, sha: now.get(t.name)! })) }]
+    return [
+      { ...rest, tips: moved },
+      { ...after, tips: moved.map((t) => ({ name: t.name, sha: now.get(t.name)! })) }
+    ]
   }
 
   /**
@@ -102,9 +105,11 @@ export class UndoStack {
       tx.prepare(
         "INSERT INTO undo_entries (id, repo_id, seq, action_type, label, before_state, after_state, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'done', ?, ?)"
       ).run(uuid(), repoId, m + 1, type, label, JSON.stringify(before), JSON.stringify(after), now(), now())
-      tx.prepare(
-        'DELETE FROM undo_entries WHERE repo_id = ? AND seq <= (SELECT MAX(seq) FROM undo_entries WHERE repo_id = ?) - ?'
-      ).run(repoId, repoId, KEEP)
+      tx.prepare('DELETE FROM undo_entries WHERE repo_id = ? AND seq <= (SELECT MAX(seq) FROM undo_entries WHERE repo_id = ?) - ?').run(
+        repoId,
+        repoId,
+        KEEP
+      )
       tx.exec('COMMIT')
     } catch (e) {
       tx.exec('ROLLBACK')
@@ -120,7 +125,10 @@ export class UndoStack {
   /** Every commit / object an undo entry for this repo still points at (the safety refs worth keeping). */
   referencedShas(repoId: string): Set<string> {
     const keep = new Set<string>()
-    const rows = this.db.prepare('SELECT before_state, after_state FROM undo_entries WHERE repo_id = ?').all(repoId) as Array<{ before_state: string; after_state: string }>
+    const rows = this.db.prepare('SELECT before_state, after_state FROM undo_entries WHERE repo_id = ?').all(repoId) as Array<{
+      before_state: string
+      after_state: string
+    }>
     for (const r of rows) for (const m of (r.before_state + r.after_state).matchAll(/[0-9a-f]{40}/g)) keep.add(m[0])
     for (const p of this.pending.values()) for (const m of JSON.stringify(p.before).matchAll(/[0-9a-f]{40}/g)) keep.add(m[0])
     return keep
@@ -198,7 +206,9 @@ export class UndoStack {
       }
       case 'branch_delete': {
         if (before.branches) {
-          const now = await Promise.all(before.branches.map(async (b) => (await ops.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${b.name}`]))?.trim() || null))
+          const now = await Promise.all(
+            before.branches.map(async (b) => (await ops.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${b.name}`]))?.trim() || null)
+          )
           if (dir === 'back') {
             if (now.some((sha) => sha !== null)) throw moved()
             for (const b of before.branches) await ops.mut(['branch', b.name, b.sha])
@@ -243,7 +253,8 @@ export class UndoStack {
       case 'stash_drop': {
         if (before.stashes) {
           // Storing puts a stash on top: the deepest first, so they come back in their old order.
-          if (dir === 'back') for (const s of [...before.stashes].sort((a, b) => b.index - a.index)) await ops.stashStore(s.stash, s.message)
+          if (dir === 'back')
+            for (const s of [...before.stashes].sort((a, b) => b.index - a.index)) await ops.stashStore(s.stash, s.message)
           else for (const s of before.stashes) await ops.stashDrop(s.stash)
           return after
         }
@@ -259,7 +270,9 @@ export class UndoStack {
       }
       case 'tag_delete': {
         if (before.tags) {
-          const now = await Promise.all(before.tags.map(async (t) => (await ops.tryGit(['rev-parse', '-q', '--verify', `refs/tags/${t.name}`]))?.trim() || null))
+          const now = await Promise.all(
+            before.tags.map(async (t) => (await ops.tryGit(['rev-parse', '-q', '--verify', `refs/tags/${t.name}`]))?.trim() || null)
+          )
           if (dir === 'back') {
             if (now.some((sha) => sha !== null)) throw moved()
             for (const t of before.tags) await ops.mut(['update-ref', `refs/tags/${t.name}`, t.sha])
@@ -346,7 +359,8 @@ export class UndoStack {
           throw new GcFail('invalid', 'Commit or stash your changes first. Undoing this would overwrite them.')
         }
         // Stacked branches the rebase moved along: each must still be where it left them.
-        for (const t of from.tips ?? []) if ((await ops.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${t.name}`]))?.trim() !== t.sha) throw moved()
+        for (const t of from.tips ?? [])
+          if ((await ops.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${t.name}`]))?.trim() !== t.sha) throw moved()
         if (to.branch && to.branch !== cur.branch) await ops.switchTo([to.branch])
         await ops.mut(['reset', '-q', '--hard', to.sha!], { timeoutMs: SWITCH_TIMEOUT_MS })
         for (const t of to.tips ?? []) await ops.mut(['update-ref', `refs/heads/${t.name}`, t.sha])

@@ -2,11 +2,27 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dialog, gitIn, grid, invoke, launch, openDiffNow, repoId, makeRepo, menu, openWip, seed, toGraph, writeAndCommit, type Harness } from './harness'
+import {
+  dialog,
+  gitIn,
+  grid,
+  invoke,
+  launch,
+  openDiffNow,
+  repoId,
+  makeRepo,
+  menu,
+  openWip,
+  seed,
+  toGraph,
+  writeAndCommit,
+  type Harness
+} from './harness'
 
 let h: Harness
 let repo = ''
-const lines = (n: number, change = ''): string => Array.from({ length: n }, (_, i) => `line ${i + 1}${i === 2 ? change : ''}`).join('\n') + '\n'
+const lines = (n: number, change = ''): string =>
+  Array.from({ length: n }, (_, i) => `line ${i + 1}${i === 2 ? change : ''}`).join('\n') + '\n'
 const bin = (b: number): string => String.fromCharCode(0, 1, 2, b, 0, 255)
 
 test.describe.configure({ mode: 'serial' })
@@ -35,7 +51,11 @@ test.beforeAll(async () => {
         writeAndCommit(env, repo, msg, files as Record<string, string | null>)
       }
       g('switch', '-q', 'main')
-      writeAndCommit(env, repo, 'Main edits line 3, del.txt and bin.dat', { 'a.txt': lines(6, ' (main)'), 'del.txt': 'edited on main\n', 'bin.dat': bin(9) })
+      writeAndCommit(env, repo, 'Main edits line 3, del.txt and bin.dat', {
+        'a.txt': lines(6, ' (main)'),
+        'del.txt': 'edited on main\n',
+        'bin.dat': bin(9)
+      })
       // A remote with a branch that only exists there.
       g('clone', '-q', '--bare', '.', join(seed, 'branchy-origin.git'))
       g('remote', 'add', 'origin', join(seed, 'branchy-origin.git'))
@@ -44,7 +64,9 @@ test.beforeAll(async () => {
     }
   })
   await h.page.getByRole('tab', { name: 'branchy' }).click()
-  await grid(h.page).getByRole('row', { name: /^Main edits line 3/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Main edits line 3/ })
+    .waitFor()
 })
 test.afterAll(async () => {
   await h.close()
@@ -58,7 +80,11 @@ async function dismissToasts(): Promise<void> {
   // Always the first: dismissing one moves the others up, and they also leave on their own, so a list of them taken
   // beforehand points at ones that are gone, and each click would wait out its timeout.
   const dismiss = toasts().getByRole('button', { name: 'Dismiss' })
-  while (await dismiss.count()) await dismiss.first().click({ timeout: 1000 }).catch(() => {})
+  while (await dismiss.count())
+    await dismiss
+      .first()
+      .click({ timeout: 1000 })
+      .catch(() => {})
 }
 
 // ---------- F08 ----------
@@ -109,14 +135,22 @@ test('F08-E6 a name that clashes with a folder of branches says so, instead of �
   const t = Date.now()
   const r = await invoke(h.page, 'branch.create', { repoId: id, name: 'feature', at: 'main', checkout: false })
   expect(r.ok).toBe(false)
-  if (!r.ok) expect(r.error.message).toMatch(/^Can’t create branch “feature” while “feature\/.+” exists: one name can’t be both a branch and a folder of branches\./)
+  if (!r.ok)
+    expect(r.error.message).toMatch(
+      /^Can’t create branch “feature” while “feature\/.+” exists: one name can’t be both a branch and a folder of branches\./
+    )
   const ran = await invoke<Array<{ argv: string[]; repoId: string; startedAt: number }>>(h.page, 'activity.list', { limit: 200 })
-  if (ran.ok) expect(ran.value.filter((e) => e.repoId === id && e.startedAt >= t && e.argv.includes('branch') && e.argv.includes('feature'))).toHaveLength(1)
+  if (ran.ok)
+    expect(
+      ran.value.filter((e) => e.repoId === id && e.startedAt >= t && e.argv.includes('branch') && e.argv.includes('feature'))
+    ).toHaveLength(1)
 })
 
 test('F08-E3 switching branches with local changes in the way keeps them and explains', async () => {
   writeFileSync(join(repo, 'a.txt'), lines(6, ' (unsaved)'))
-  await local(/^clash/).first().dblclick()
+  await local(/^clash/)
+    .first()
+    .dblclick()
   await expect(toasts().getByText(/Couldn’t switch to clash/)).toBeVisible()
   await expect(toasts()).toContainText(/overwritten/i)
   expect(head()).toBe('main')
@@ -140,7 +174,10 @@ test('F09-H1 merge by dragging one branch onto another', async () => {
   writeAndCommit(h.env, repo, 'Work to drag in', { 'dragged.txt': 'dragged\n' })
   h.git(repo, 'switch', '-q', 'main')
   await toGraph(h.page)
-  const pill = (name: string) => grid(h.page).locator('[draggable]').filter({ hasText: new RegExp(`^${name}$`) })
+  const pill = (name: string) =>
+    grid(h.page)
+      .locator('[draggable]')
+      .filter({ hasText: new RegExp(`^${name}$`) })
   await expect(pill('drag-me')).toBeVisible()
   // Let the app catch up with the terminal commands first; a refresh mid-drag shifts the rows under the pointer.
   await expect(grid(h.page).getByRole('row', { name: /^Work to drag in/ })).toBeVisible()
@@ -200,7 +237,10 @@ test('F10-E2 one side deleted a file the other edited: keeping the deletion work
   await menu(h.page, local(/^deleter/), /^Merge into main$/)
   await dialog(h.page).getByRole('button', { name: 'Merge anyway' }).click()
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /del\.txt/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /del\.txt/ })
+    .click()
   // The tool explains what happened instead of showing a three-way merge with a side missing.
   await expect(h.page.getByText(/del\.txt was deleted on deleter and changed on main/)).toBeVisible()
   await h.page.getByRole('button', { name: 'Delete it' }).click()
@@ -215,7 +255,10 @@ test('F10-E3 a binary conflict offers whole-file choices', async () => {
   await menu(h.page, local(/^binbranch/), /^Merge into main$/)
   await dialog(h.page).getByRole('button', { name: 'Merge anyway' }).click()
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /bin\.dat/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /bin\.dat/ })
+    .click()
   await expect(h.page.getByText('bin.dat is a binary file')).toBeVisible()
   await h.page.getByRole('button', { name: 'Keep main' }).click()
   await h.page.getByRole('region', { name: 'Paused operation' }).getByRole('button', { name: 'Continue' }).click()
@@ -241,7 +284,10 @@ test('F10-E7 a conflict in a file that isn’t UTF-8 offers whole versions, and 
   await menu(h.page, local(/^latinbranch/), /^Merge into main$/)
   await dialog(h.page).getByRole('button', { name: 'Merge anyway' }).click()
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /latin\.txt/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /latin\.txt/ })
+    .click()
   await expect(h.page.getByText('latin.txt isn’t UTF-8 text')).toBeVisible()
   const id = await repoId(h.page, repo)
   const saved = await invoke(h.page, 'conflict.resolve', { repoId: id, path: 'latin.txt', content: 'début (main)\nCafé au lait\nfin\n' })
@@ -256,8 +302,14 @@ test('F10-E4 a cherry-pick that conflicts can be resolved and continued', async 
   await toGraph(h.page)
   await menu(h.page, grid(h.page).getByRole('row', { name: /^Clash2 edits line 3/ }), 'Cherry-pick onto main')
   await expect(h.page.getByRole('region', { name: 'Paused operation' })).toContainText('Cherry-picking')
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /a\.txt/ }).click()
-  await h.page.getByRole('button', { name: /^Keep / }).last().click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /a\.txt/ })
+    .click()
+  await h.page
+    .getByRole('button', { name: /^Keep / })
+    .last()
+    .click()
   await h.page.getByRole('region', { name: 'Paused operation' }).getByRole('button', { name: 'Continue' }).click()
   await expect.poll(h.gitOr(repo, 'log', '-1', '--format=%s')).toBe('Clash2 edits line 3')
 })
@@ -267,12 +319,21 @@ test('F10-E5 a stash that conflicts when popped is kept, and its conflict can be
   h.git(repo, 'stash', 'push', '-q', '-m', 'my experiment')
   writeAndCommit(h.env, repo, 'Main moves on', { 'a.txt': lines(6, ' (main again)') })
   await toGraph(h.page)
-  await h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: /^Pop the newest stash/ }).click()
+  await h.page
+    .getByRole('toolbar', { name: 'Repository actions' })
+    .getByRole('button', { name: /^Pop the newest stash/ })
+    .click()
   await expect(toasts().getByText(/conflicts with your files/)).toBeVisible()
   expect(h.git(repo, 'stash', 'list')).toContain('my experiment')
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: 'Conflicted a.txt' }).click()
-  await h.page.getByRole('button', { name: /^Keep / }).first().click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: 'Conflicted a.txt' })
+    .click()
+  await h.page
+    .getByRole('button', { name: /^Keep / })
+    .first()
+    .click()
   await expect.poll(() => h.gitOr(repo, 'diff', '--name-only', '--diff-filter=U')()).toBe('')
   await dismissToasts()
 })
@@ -282,14 +343,20 @@ test('F10-E6 the diff of a conflicted file says so and offers the merge tool', a
   h.git(repo, 'stash', 'push', '-q', '-m', 'second experiment')
   writeAndCommit(h.env, repo, 'Main moves once more', { 'a.txt': lines(6, ' (main once more)') })
   await toGraph(h.page)
-  await h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: /^Pop the newest stash/ }).click()
+  await h.page
+    .getByRole('toolbar', { name: 'Repository actions' })
+    .getByRole('button', { name: /^Pop the newest stash/ })
+    .click()
   await expect(h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: 'Conflicted a.txt' })).toBeVisible()
   // As if the file had been clicked a moment before the app knew it was conflicted.
   await openDiffNow(h.page, await repoId(h.page, repo), 'a.txt', { kind: 'worktree' })
   await expect(h.page.getByText('a.txt has conflicts')).toBeVisible()
   await expect(h.page.getByText('No unstaged changes left')).toHaveCount(0)
   await h.page.getByRole('button', { name: 'Open the merge tool' }).click()
-  await h.page.getByRole('button', { name: /^Keep / }).first().click()
+  await h.page
+    .getByRole('button', { name: /^Keep / })
+    .first()
+    .click()
   await expect.poll(() => h.gitOr(repo, 'diff', '--name-only', '--diff-filter=U')()).toBe('')
   await dismissToasts()
 })

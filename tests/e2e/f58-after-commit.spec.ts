@@ -32,7 +32,10 @@ const view = (path: string) => h.page.getByRole('region', { name: `Changes in ${
 
 async function commit(summary: string): Promise<void> {
   await h.page.getByLabel('Commit summary').fill(summary)
-  await h.page.getByRole('form', { name: 'Commit' }).getByRole('button', { name: /^Commit/ }).click()
+  await h.page
+    .getByRole('form', { name: 'Commit' })
+    .getByRole('button', { name: /^Commit/ })
+    .click()
   await expect.poll(h.gitOr(repo, 'log', '-1', '--format=%s')).toBe(summary)
 }
 

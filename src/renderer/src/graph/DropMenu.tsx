@@ -16,7 +16,17 @@ const item =
   'flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-base text-text outline-none select-none data-highlighted:bg-row-selected data-disabled:text-disabled'
 
 /** The menu that appears where one branch is dropped on another. Same actions exist in the right-click menu. */
-export function DropMenu({ repoId, target, headBranch, onClose }: { repoId: string; target: DropTarget; headBranch: string | null; onClose: () => void }): React.JSX.Element {
+export function DropMenu({
+  repoId,
+  target,
+  headBranch,
+  onClose
+}: {
+  repoId: string
+  target: DropTarget
+  headBranch: string | null
+  onClose: () => void
+}): React.JSX.Element {
   const { source, target: dest, targetKind, sourceKind } = target
   const destIsBranch = targetKind === 'local' || targetKind === 'both'
   const srcIsLocal = sourceKind === 'local' || sourceKind === 'both'
@@ -37,7 +47,11 @@ export function DropMenu({ repoId, target, headBranch, onClose }: { repoId: stri
           <RMenu.Item className={item} disabled={!destIsBranch} onSelect={() => void act.mergeInto(repoId, source, dest, true)}>
             <GitMerge size={14} className="text-muted" /> Merge {source} into {dest} with a merge commit
           </RMenu.Item>
-          <RMenu.Item className={item} disabled={!destIsBranch} onSelect={() => act.openDialog({ kind: 'squashMerge', repoId, source, target: dest })}>
+          <RMenu.Item
+            className={item}
+            disabled={!destIsBranch}
+            onSelect={() => act.openDialog({ kind: 'squashMerge', repoId, source, target: dest })}
+          >
             <GitCommitVertical size={14} className="text-muted" /> Squash {source} into one commit on {dest}…
           </RMenu.Item>
           <RMenu.Item className={item} disabled={!srcIsLocal} onSelect={() => void act.rebaseOnto(repoId, source, dest)}>

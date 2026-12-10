@@ -9,7 +9,8 @@ export interface IgnoreChoice {
 }
 
 /** Escapes a path so .gitignore matches it literally. Trailing spaces only count when escaped. */
-export const ignoreEscape = (s: string): string => s.replace(/[\\*?[\]!#]/g, (c) => `\\${c}`).replace(/ +$/, (sp) => '\\ '.repeat(sp.length))
+export const ignoreEscape = (s: string): string =>
+  s.replace(/[\\*?[\]!#]/g, (c) => `\\${c}`).replace(/ +$/, (sp) => '\\ '.repeat(sp.length))
 
 /** An extension for "All *.ext files"; none for a dotfile like .env, where it would be the whole name. */
 const extOf = (path: string): string | null => /.\.([^./]+)$/.exec(splitPath(path).name)?.[1] ?? null

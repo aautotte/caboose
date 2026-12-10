@@ -31,7 +31,10 @@ test.afterAll(async () => {
 test.afterEach(() => h.expectClean())
 
 const bar = () => h.page.getByRole('region', { name: 'Bisect' })
-const row = (summary: string) => grid(h.page).getByRole('row', { name: new RegExp(`^${summary},`) }).first()
+const row = (summary: string) =>
+  grid(h.page)
+    .getByRole('row', { name: new RegExp(`^${summary},`) })
+    .first()
 const broken = (): boolean => readFileSync(join(repo, 'value.txt'), 'utf8').includes('broken')
 const firstBad = (): string => h.git(repo, 'rev-list', '--reverse', 'main').split('\n')[BROKEN_AT - 1]
 const head = (): string => h.git(repo, 'rev-parse', 'HEAD')
@@ -58,7 +61,11 @@ test('F56-H1: from a commit’s menu, good and bad find the first bad commit in 
   await dialog(h.page).getByRole('button', { name: 'Start bisect' }).click()
   await expect(bar()).toContainText('Bisecting: testing')
   await expect(bar()).toContainText(/about \d+ steps? left/)
-  const steps = await answerAll((bad) => bar().getByRole('button', { name: bad ? 'Bad' : 'Good', exact: true }).click())
+  const steps = await answerAll((bad) =>
+    bar()
+      .getByRole('button', { name: bad ? 'Bad' : 'Good', exact: true })
+      .click()
+  )
   expect(steps).toBeLessThanOrEqual(6)
   await expect(bar()).toContainText(`The first bad commit is ${firstBad().slice(0, 7)} “Step ${BROKEN_AT}”`)
   await expect(row(`Step ${BROKEN_AT}`)).toHaveAccessibleName(/bisect: first bad$/)

@@ -1,8 +1,6 @@
 // Splits a file with git conflict markers into shared text and conflict chunks, and builds the result back.
 
-export type Segment =
-  | { kind: 'common'; lines: string[] }
-  | { kind: 'conflict'; ours: string[]; base: string[] | null; theirs: string[] }
+export type Segment = { kind: 'common'; lines: string[] } | { kind: 'conflict'; ours: string[]; base: string[] | null; theirs: string[] }
 
 export type Pick = Array<'ours' | 'theirs'> // in the order the user ticked them
 
@@ -59,7 +57,13 @@ export function eolOf(text: string): string {
  * The result text: picked sides in pick order, or a conflict's own lines (`custom`: both sides' changes combined);
  * unpicked conflicts keep their markers so they can't be saved by accident.
  */
-export function compose(segs: Segment[], picks: Pick[], labels: { ours: string; theirs: string }, eol: string, custom: Array<string[] | null> = []): string {
+export function compose(
+  segs: Segment[],
+  picks: Pick[],
+  labels: { ours: string; theirs: string },
+  eol: string,
+  custom: Array<string[] | null> = []
+): string {
   const out: string[] = []
   let c = 0
   for (const s of segs) {

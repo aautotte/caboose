@@ -59,7 +59,11 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
       ref={ref}
       rows={rows}
       {...rest}
-      className={cn(control, 'field-sizing-content max-h-[calc(12lh+(--spacing(3)))] min-h-[calc(3lh+(--spacing(3)))] resize-y px-2 py-1.5', className)}
+      className={cn(
+        control,
+        'field-sizing-content max-h-[calc(12lh+(--spacing(3)))] min-h-[calc(3lh+(--spacing(3)))] resize-y px-2 py-1.5',
+        className
+      )}
     />
   )
 })

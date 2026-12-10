@@ -60,7 +60,23 @@ interface Deps {
   github: GitHub
 }
 
-export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs, layouts, askpass, profiles, switchProfile, forgetRepoConfig, tmpDir, isTrustedSender, github }: Deps): void {
+export function registerIpc({
+  db,
+  runner,
+  repos,
+  undo,
+  prefs,
+  refView,
+  repoPrefs,
+  layouts,
+  askpass,
+  profiles,
+  switchProfile,
+  forgetRepoConfig,
+  tmpDir,
+  isTrustedSender,
+  github
+}: Deps): void {
   const progress = (id: string) => (phase: string, percent?: number, done?: number, total?: number) => {
     const ev: ProgressEvent = { opId: id, phase, percent, done, total }
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send('op:progress', ev)
@@ -69,7 +85,11 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send('op:output', { opId: id, line })
   }
 
-  function handle<C extends Channel>(channel: C, schema: ZodType<Api[C]['in']>, fn: (input: Api[C]['in'], e: IpcMainInvokeEvent) => Promise<Api[C]['out']> | Api[C]['out']): void {
+  function handle<C extends Channel>(
+    channel: C,
+    schema: ZodType<Api[C]['in']>,
+    fn: (input: Api[C]['in'], e: IpcMainInvokeEvent) => Promise<Api[C]['out']> | Api[C]['out']
+  ): void {
     ipcMain.handle(channel, async (e, raw): Promise<Result<Api[C]['out']>> => {
       if (!isTrustedSender(e)) return { ok: false, error: { code: 'internal', message: 'Untrusted sender.' } }
       const parsed = schema.safeParse(raw)
@@ -100,7 +120,13 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   }
 
   /** Runs a history-changing action and records it for undo once it completes. */
-  async function undoable<T>(id: string, type: Parameters<UndoStack['record']>[1], label: string, run: () => Promise<T>, finished: (r: T) => boolean = () => true): Promise<T> {
+  async function undoable<T>(
+    id: string,
+    type: Parameters<UndoStack['record']>[1],
+    label: string,
+    run: () => Promise<T>,
+    finished: (r: T) => boolean = () => true
+  ): Promise<T> {
     return exclusive(id, async () => {
       const o = ops(id)
       const before = type === 'rebase' ? await undo.snapshotTips(o) : await undo.snapshot(o)
@@ -129,11 +155,20 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   handle('repo.reorderTabs', z.object({ repoIds: z.array(repoId).max(200) }), ({ repoIds }) => (repos.reorder(repoIds), null))
   handle(
     'repo.update',
-    z.object({ ...R, alias: z.string().max(200).nullable().optional(), isFavorite: z.boolean().optional(), groupId: z.string().uuid().nullable().optional() }),
+    z.object({
+      ...R,
+      alias: z.string().max(200).nullable().optional(),
+      isFavorite: z.boolean().optional(),
+      groupId: z.string().uuid().nullable().optional()
+    }),
     ({ repoId, ...patch }) => repos.update(repoId, patch)
   )
   handle('group.create', z.object({ name: z.string().max(200) }), ({ name }) => repos.createGroup(name))
-  handle('group.rename', z.object({ groupId: z.string().uuid(), name: z.string().max(200) }), ({ groupId, name }) => (repos.renameGroup(groupId, name), null))
+  handle(
+    'group.rename',
+    z.object({ groupId: z.string().uuid(), name: z.string().max(200) }),
+    ({ groupId, name }) => (repos.renameGroup(groupId, name), null)
+  )
   handle('group.delete', z.object({ groupId: z.string().uuid() }), ({ groupId }) => (repos.deleteGroup(groupId), null))
   handle('repo.forget', z.object(R), ({ repoId }) => (repos.forget(repoId), null))
   handle(
@@ -150,32 +185,50 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   )
   handle(
     'repo.init',
-    z.object({ parentDir: z.string().min(1).max(4096), name: z.string().min(1).max(255), defaultBranch: z.string().max(255), gitignore: z.string().max(40).nullable(), license: z.string().max(40).nullable() }),
+    z.object({
+      parentDir: z.string().min(1).max(4096),
+      name: z.string().min(1).max(255),
+      defaultBranch: z.string().max(255),
+      gitignore: z.string().max(40).nullable(),
+      license: z.string().max(40).nullable()
+    }),
     (input) => repos.init(input)
   )
   handle('op.cancel', z.object({ opId }), ({ opId }) => (runner.cancel(opId), null))
 
   // ---------- reads ----------
   const filter = z.object({ path: z.string().min(1).max(4096).optional(), author: z.string().min(1).max(200).optional() })
-  handle('graph.load', z.object({ ...R, skip: z.number().int().min(0), limit: z.number().int().min(1).max(5000), filter: filter.optional() }), async ({ repoId, skip, limit, filter }) => {
-    const o = ops(repoId)
-    const refs = await o.refs()
-    refView.prune(repoId, new Set(refs.refs.map((r) => r.name)))
-    if (!pruned.has(repoId)) {
-      // Once per session: drop undo safety refs no entry needs any more.
-      pruned.add(repoId)
-      await exclusive(repoId, () => o.pruneUndoRefs(undo.referencedShas(repoId))).catch((e) => console.error('prune', e))
+  handle(
+    'graph.load',
+    z.object({ ...R, skip: z.number().int().min(0), limit: z.number().int().min(1).max(5000), filter: filter.optional() }),
+    async ({ repoId, skip, limit, filter }) => {
+      const o = ops(repoId)
+      const refs = await o.refs()
+      refView.prune(repoId, new Set(refs.refs.map((r) => r.name)))
+      if (!pruned.has(repoId)) {
+        // Once per session: drop undo safety refs no entry needs any more.
+        pruned.add(repoId)
+        await exclusive(repoId, () => o.pruneUndoRefs(undo.referencedShas(repoId))).catch((e) => console.error('prune', e))
+      }
+      const view = refView.get(repoId)
+      if (repoPrefs.getAll(repoId)['graph.focusHead'] === true) view.soloed = [...new Set([...view.soloed, ...(await o.focusRefs(refs))])]
+      return o.graph(skip, limit, refs.stashes, view, filter)
     }
-    const view = refView.get(repoId)
-    if (repoPrefs.getAll(repoId)['graph.focusHead'] === true) view.soloed = [...new Set([...view.soloed, ...(await o.focusRefs(refs))])]
-    return o.graph(skip, limit, refs.stashes, view, filter)
-  })
+  )
   handle('refs.list', z.object(R), ({ repoId }) => ops(repoId).refs())
   handle('status.get', z.object(R), ({ repoId }) => ops(repoId).status())
   handle('lfs.state', z.object(R), ({ repoId }) => ops(repoId).lfsState())
   handle('lfs.turnOn', z.object({ ...R, opId }), async ({ repoId, opId }) => (await ops(repoId).lfsTurnOn(opId, progress(opId)), null))
-  handle('lfs.track', z.object({ ...R, pattern: z.string().min(1).max(4096), exact: z.boolean() }), async ({ repoId, pattern, exact }) => (await ops(repoId).lfsTrack(pattern, exact), null))
-  handle('lfs.untrack', z.object({ ...R, pattern: z.string().min(1).max(4096) }), async ({ repoId, pattern }) => (await ops(repoId).lfsUntrack(pattern), null))
+  handle(
+    'lfs.track',
+    z.object({ ...R, pattern: z.string().min(1).max(4096), exact: z.boolean() }),
+    async ({ repoId, pattern, exact }) => (await ops(repoId).lfsTrack(pattern, exact), null)
+  )
+  handle(
+    'lfs.untrack',
+    z.object({ ...R, pattern: z.string().min(1).max(4096) }),
+    async ({ repoId, pattern }) => (await ops(repoId).lfsUntrack(pattern), null)
+  )
   // ---------- submodules ----------
   const subSettings = async (repoId: string): Promise<SubmoduleSettings> => {
     const p = repoPrefs.getAll(repoId)
@@ -207,17 +260,27 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     const s = await subSettings(repoId)
     return s.on ? ops(repoId).submoduleSync(from, to, s, id, progress(id)) : empty
   })
-  handle('submodule.atRisk', z.object({ ...R, to: ref }), async ({ repoId, to }) => ((await subSettings(repoId)).on ? ops(repoId).submodulesAtRisk(to) : []))
+  handle('submodule.atRisk', z.object({ ...R, to: ref }), async ({ repoId, to }) =>
+    (await subSettings(repoId)).on ? ops(repoId).submodulesAtRisk(to) : []
+  )
   handle('submodule.unpushed', z.object({ ...R, branch: ref.optional() }), async ({ repoId, branch }) => {
     const s = await subSettings(repoId)
     return s.on && s.pushCheck !== 'off' ? ops(repoId).submodulesUnpushed(branch ?? null) : []
   })
-  handle('submodule.push', z.object({ ...R, path: z.string().min(1).max(4096), opId }), async ({ repoId, path, opId: id }) => (await ops(repoId).submodulePush(path, id, progress(id)), null))
-  handle('submodule.setup', z.object({ ...R, paths, shallow: z.boolean().optional(), opId }), async ({ repoId, paths: which, shallow, opId: id }) => {
-    const s = await subSettings(repoId)
-    await ops(repoId).submoduleSetup(which, { shallow: shallow ?? s.shallow, nested: s.nested, jobs: s.jobs }, id, progress(id))
-    return null
-  })
+  handle(
+    'submodule.push',
+    z.object({ ...R, path: z.string().min(1).max(4096), opId }),
+    async ({ repoId, path, opId: id }) => (await ops(repoId).submodulePush(path, id, progress(id)), null)
+  )
+  handle(
+    'submodule.setup',
+    z.object({ ...R, paths, shallow: z.boolean().optional(), opId }),
+    async ({ repoId, paths: which, shallow, opId: id }) => {
+      const s = await subSettings(repoId)
+      await ops(repoId).submoduleSetup(which, { shallow: shallow ?? s.shallow, nested: s.nested, jobs: s.jobs }, id, progress(id))
+      return null
+    }
+  )
   handle('submodule.update', z.object({ ...R, paths, opId }), async ({ repoId, paths: which, opId: id }) => {
     const o = ops(repoId)
     const s = await subSettings(repoId)
@@ -228,22 +291,49 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   handle('submodule.remove', z.object({ ...R, paths: z.array(z.string().min(1).max(4096)).min(1).max(5000) }), ({ repoId, paths: which }) =>
     exclusive(repoId, async () => (await ops(repoId).submoduleRemove(which), null))
   )
-  handle('submodule.add', z.object({ ...R, url: z.string().min(1).max(2048), path: z.string().min(1).max(4096), branch: z.string().min(1).max(255).optional(), opId }), ({ repoId, opId: id, ...input }) =>
-    exclusive(repoId, async () => ({ path: await ops(repoId).submoduleAdd(input, id, progress(id)) }))
+  handle(
+    'submodule.add',
+    z.object({
+      ...R,
+      url: z.string().min(1).max(2048),
+      path: z.string().min(1).max(4096),
+      branch: z.string().min(1).max(255).optional(),
+      opId
+    }),
+    ({ repoId, opId: id, ...input }) => exclusive(repoId, async () => ({ path: await ops(repoId).submoduleAdd(input, id, progress(id)) }))
   )
-  handle('submodule.setUrl', z.object({ ...R, path: z.string().min(1).max(4096), url: z.string().min(1).max(2048) }), ({ repoId, path, url }) =>
-    exclusive(repoId, async () => (await ops(repoId).submoduleSetUrl(path, url), null))
+  handle(
+    'submodule.setUrl',
+    z.object({ ...R, path: z.string().min(1).max(4096), url: z.string().min(1).max(2048) }),
+    ({ repoId, path, url }) => exclusive(repoId, async () => (await ops(repoId).submoduleSetUrl(path, url), null))
   )
-  handle('submodule.delete', z.object({ ...R, path: z.string().min(1).max(4096) }), ({ repoId, path }) => exclusive(repoId, async () => (await ops(repoId).submoduleDelete(path), null)))
-  handle('submodule.setMode', z.object({ ...R, names: z.array(z.string().min(1).max(4096)).min(1).max(5000), mode: subMode.nullable() }), async ({ repoId, names, mode }) => {
-    await ops(repoId).submoduleSetMode(names, mode)
-    return null
-  })
+  handle('submodule.delete', z.object({ ...R, path: z.string().min(1).max(4096) }), ({ repoId, path }) =>
+    exclusive(repoId, async () => (await ops(repoId).submoduleDelete(path), null))
+  )
+  handle(
+    'submodule.setMode',
+    z.object({ ...R, names: z.array(z.string().min(1).max(4096)).min(1).max(5000), mode: subMode.nullable() }),
+    async ({ repoId, names, mode }) => {
+      await ops(repoId).submoduleSetMode(names, mode)
+      return null
+    }
+  )
   handle(
     'submodule.settings',
-    z.object({ ...R, on: z.boolean().optional(), mode: subMode.optional(), shallow: z.boolean().optional(), nested: z.boolean().optional(), warnBack: z.boolean().optional(), tidy: z.boolean().optional(), pushCheck: z.enum(['off', 'check', 'push']).optional(), jobs: z.number().int().min(1).max(16).optional() }),
+    z.object({
+      ...R,
+      on: z.boolean().optional(),
+      mode: subMode.optional(),
+      shallow: z.boolean().optional(),
+      nested: z.boolean().optional(),
+      warnBack: z.boolean().optional(),
+      tidy: z.boolean().optional(),
+      pushCheck: z.enum(['off', 'check', 'push']).optional(),
+      jobs: z.number().int().min(1).max(16).optional()
+    }),
     async ({ repoId, jobs, ...rest }) => {
-      for (const k of ['on', 'mode', 'shallow', 'nested', 'warnBack', 'tidy', 'pushCheck'] as const) if (rest[k] !== undefined) repoPrefs.set(repoId, `submodules.${k}`, rest[k])
+      for (const k of ['on', 'mode', 'shallow', 'nested', 'warnBack', 'tidy', 'pushCheck'] as const)
+        if (rest[k] !== undefined) repoPrefs.set(repoId, `submodules.${k}`, rest[k])
       if (jobs !== undefined) await ops(repoId).setSubmoduleJobs(jobs)
       return subSettings(repoId)
     }
@@ -255,7 +345,15 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   handle('worktrees.list', z.object(R), ({ repoId }) => ops(repoId).worktrees())
   handle(
     'worktrees.add',
-    z.object({ ...R, path: folder, branch: ref.optional(), newBranch: z.string().min(1).max(255).optional(), at: ref.optional(), track: z.boolean().optional(), opId }),
+    z.object({
+      ...R,
+      path: folder,
+      branch: ref.optional(),
+      newBranch: z.string().min(1).max(255).optional(),
+      at: ref.optional(),
+      track: z.boolean().optional(),
+      opId
+    }),
     async ({ repoId, opId: id, ...input }) => ({ path: await ops(repoId).worktreeAdd(input, id) })
   )
   handle('worktrees.remove', z.object({ ...R, path: folder, force: z.boolean() }), ({ repoId, path, force }) =>
@@ -269,9 +367,15 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       return { ...res, closed }
     })
   )
-  handle('worktrees.lock', z.object({ ...R, path: folder, locked: z.boolean() }), async ({ repoId, path, locked }) => (await ops(repoId).worktreeLock(path, locked), null))
+  handle(
+    'worktrees.lock',
+    z.object({ ...R, path: folder, locked: z.boolean() }),
+    async ({ repoId, path, locked }) => (await ops(repoId).worktreeLock(path, locked), null)
+  )
   handle('worktrees.prune', z.object(R), async ({ repoId }) => (await ops(repoId).worktreePrune(), null))
-  handle('worktrees.suggestPath', z.object({ ...R, branch: z.string().max(255) }), ({ repoId, branch }) => ops(repoId).worktreeSuggestPath(branch))
+  handle('worktrees.suggestPath', z.object({ ...R, branch: z.string().max(255) }), ({ repoId, branch }) =>
+    ops(repoId).worktreeSuggestPath(branch)
+  )
 
   handle('commit.details', z.object({ ...R, sha: ref }), ({ repoId, sha }) => ops(repoId).details(sha))
   handle('commit.messages', z.object({ ...R, shas: z.array(ref).min(1).max(1000) }), ({ repoId, shas }) => ops(repoId).messages(shas))
@@ -291,7 +395,8 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
         z.object({ kind: z.literal('commit'), sha: ref, parent: ref.optional() })
       ])
     }),
-    ({ repoId, path, oldPath, source, force, full, ignoreWs, context }) => ops(repoId).diff(path, oldPath, source, force, full, ignoreWs, context)
+    ({ repoId, path, oldPath, source, force, full, ignoreWs, context }) =>
+      ops(repoId).diff(path, oldPath, source, force, full, ignoreWs, context)
   )
   handle(
     'diff.images',
@@ -310,64 +415,94 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   handle('search.commits', z.object({ ...R, query: z.string().max(400) }), ({ repoId, query }) => ops(repoId).searchCommits(query))
 
   // ---------- staging and commits ----------
-  handle('index.stage', z.object({ ...R, paths }), ({ repoId, paths }) => exclusive(repoId, async () => (await ops(repoId).stage(paths), null)))
-  handle('index.unstage', z.object({ ...R, paths }), ({ repoId, paths }) => exclusive(repoId, async () => (await ops(repoId).unstage(paths), null)))
+  handle('index.stage', z.object({ ...R, paths }), ({ repoId, paths }) =>
+    exclusive(repoId, async () => (await ops(repoId).stage(paths), null))
+  )
+  handle('index.unstage', z.object({ ...R, paths }), ({ repoId, paths }) =>
+    exclusive(repoId, async () => (await ops(repoId).unstage(paths), null))
+  )
   handle(
     'commit.create',
-    z.object({ ...R, summary: z.string().max(2000), body: z.string().max(100_000), amend: z.boolean(), noVerify: z.boolean(), messageOnly: z.boolean().optional() }),
+    z.object({
+      ...R,
+      summary: z.string().max(2000),
+      body: z.string().max(100_000),
+      amend: z.boolean(),
+      noVerify: z.boolean(),
+      messageOnly: z.boolean().optional()
+    }),
     async ({ repoId, summary, body, amend, noVerify, messageOnly }) => {
       const label = amend ? `Amend “${summary.trim()}”` : `Commit “${summary.trim()}”`
-      const sha = await undoable(repoId, amend ? 'amend' : 'commit', label, () => ops(repoId).commit(summary, body, amend, noVerify, messageOnly))
+      const sha = await undoable(repoId, amend ? 'amend' : 'commit', label, () =>
+        ops(repoId).commit(summary, body, amend, noVerify, messageOnly)
+      )
       return { sha }
     }
   )
-  handle('worktree.discard', z.object({ ...R, paths }), ({ repoId, paths }) => exclusive(repoId, async () => {
-    const o = ops(repoId)
-    const before = await undo.snapshot(o)
-    const entryRef = `${UNDO_REFS}${uuid()}`
-    const stash = await o.discard(paths, entryRef)
-    if (stash) {
-      const n = paths === 'all' ? 'all changes' : paths.length === 1 ? paths[0] : `${paths.length} files`
-      undo.record(repoId, 'discard', `Discard ${n}`, { ...before, stash, paths }, before)
-    }
-    return null
-  }))
-
-  handle('worktree.cleanPreview', z.object(R), ({ repoId }) => ops(repoId).cleanPreview())
-  handle('worktree.clean', z.object({ ...R, tracked: z.boolean(), untracked: z.boolean(), ignored: z.boolean() }), ({ repoId, tracked, untracked, ignored }) =>
+  handle('worktree.discard', z.object({ ...R, paths }), ({ repoId, paths }) =>
     exclusive(repoId, async () => {
       const o = ops(repoId)
-      const p = await o.cleanPreview()
-      if (p.conflicted) throw invalid('Resolve the conflicts, or abort, first: conflicted files can’t be put aside for undo.')
-      const picked = [...(tracked ? p.tracked : []), ...(untracked ? p.untracked : []), ...(ignored ? p.ignored : [])]
-      if (!picked.length) return { removed: 0 }
-      // Everything of each kind there is: the whole working tree, as git sees it.
-      const all = tracked && untracked && (ignored || !p.ignored.length)
       const before = await undo.snapshot(o)
-      const stash = await o.discard(all ? 'all' : picked, `${UNDO_REFS}${uuid()}`, ignored)
+      const entryRef = `${UNDO_REFS}${uuid()}`
+      const stash = await o.discard(paths, entryRef)
       if (stash) {
-        const label = tracked ? (untracked || ignored ? 'Discard everything' : 'Discard changes to tracked files') : ignored ? (untracked ? 'Remove untracked and ignored files' : 'Remove ignored files') : 'Remove untracked files'
-        undo.record(repoId, 'discard', label, { ...before, stash, paths: all ? 'all' : picked, ignored }, before)
+        const n = paths === 'all' ? 'all changes' : paths.length === 1 ? paths[0] : `${paths.length} files`
+        undo.record(repoId, 'discard', `Discard ${n}`, { ...before, stash, paths }, before)
       }
-      return { removed: stash ? picked.length : 0 }
+      return null
     })
   )
 
+  handle('worktree.cleanPreview', z.object(R), ({ repoId }) => ops(repoId).cleanPreview())
+  handle(
+    'worktree.clean',
+    z.object({ ...R, tracked: z.boolean(), untracked: z.boolean(), ignored: z.boolean() }),
+    ({ repoId, tracked, untracked, ignored }) =>
+      exclusive(repoId, async () => {
+        const o = ops(repoId)
+        const p = await o.cleanPreview()
+        if (p.conflicted) throw invalid('Resolve the conflicts, or abort, first: conflicted files can’t be put aside for undo.')
+        const picked = [...(tracked ? p.tracked : []), ...(untracked ? p.untracked : []), ...(ignored ? p.ignored : [])]
+        if (!picked.length) return { removed: 0 }
+        // Everything of each kind there is: the whole working tree, as git sees it.
+        const all = tracked && untracked && (ignored || !p.ignored.length)
+        const before = await undo.snapshot(o)
+        const stash = await o.discard(all ? 'all' : picked, `${UNDO_REFS}${uuid()}`, ignored)
+        if (stash) {
+          const label = tracked
+            ? untracked || ignored
+              ? 'Discard everything'
+              : 'Discard changes to tracked files'
+            : ignored
+              ? untracked
+                ? 'Remove untracked and ignored files'
+                : 'Remove ignored files'
+              : 'Remove untracked files'
+          undo.record(repoId, 'discard', label, { ...before, stash, paths: all ? 'all' : picked, ignored }, before)
+        }
+        return { removed: stash ? picked.length : 0 }
+      })
+  )
+
   // ---------- branches ----------
-  handle('branch.create', z.object({ ...R, name: z.string().min(1).max(255), at: ref, checkout: z.boolean() }), async ({ repoId, name, at, checkout }) => {
-    await exclusive(repoId, () => ops(repoId).createBranch(name, at))
-    if (!checkout) return { switched: false, reason: null }
-    // The branch is made either way. A switch that's refused (changes in the way, say) says why, rather than
-    // failing the whole thing: the branch is there, and the switch can be undone on its own.
-    try {
-      await undoable(repoId, 'checkout', `Switch to ${name}`, () => ops(repoId).checkout(name))
-      return { switched: true, reason: null }
-    } catch (e) {
-      if (!(e instanceof GcFail)) throw e
-      const blocked = blockingFiles(e.detail ?? '')
-      return { switched: false, reason: blocked ? inTheWay(blocked, 'switching') : e.message }
+  handle(
+    'branch.create',
+    z.object({ ...R, name: z.string().min(1).max(255), at: ref, checkout: z.boolean() }),
+    async ({ repoId, name, at, checkout }) => {
+      await exclusive(repoId, () => ops(repoId).createBranch(name, at))
+      if (!checkout) return { switched: false, reason: null }
+      // The branch is made either way. A switch that's refused (changes in the way, say) says why, rather than
+      // failing the whole thing: the branch is there, and the switch can be undone on its own.
+      try {
+        await undoable(repoId, 'checkout', `Switch to ${name}`, () => ops(repoId).checkout(name))
+        return { switched: true, reason: null }
+      } catch (e) {
+        if (!(e instanceof GcFail)) throw e
+        const blocked = blockingFiles(e.detail ?? '')
+        return { switched: false, reason: blocked ? inTheWay(blocked, 'switching') : e.message }
+      }
     }
-  })
+  )
   // ---------- Git Flow ----------
   const flowKind = z.enum(['feature', 'release', 'hotfix'])
   const branchPart = z.string().min(1).max(200)
@@ -378,12 +513,20 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     tagPrefix: z.string().max(100)
   })
   handle('flow.config', z.object(R), ({ repoId }) => flowConfig(ops(repoId)))
-  handle('flow.init', z.object({ ...R, config: flowSettings }), ({ repoId, config }) => exclusive(repoId, async () => (await flowInit(ops(repoId), config), null)))
-  handle('flow.start', z.object({ ...R, kind: flowKind, name: branchPart }), ({ repoId, kind, name }) => exclusive(repoId, () => flowStart(ops(repoId), kind, name)))
-  handle('flow.finish', z.object({ ...R, kind: flowKind, name: branchPart, keep: z.boolean(), tagMessage: z.string().max(100_000) }), ({ repoId, kind, name, keep, tagMessage }) =>
-    exclusive(repoId, () => flowFinish(ops(repoId), kind, name, { keep, tagMessage }))
+  handle('flow.init', z.object({ ...R, config: flowSettings }), ({ repoId, config }) =>
+    exclusive(repoId, async () => (await flowInit(ops(repoId), config), null))
   )
-  handle('bisect.start', z.object({ ...R, bad: ref, good: ref }), ({ repoId, bad, good }) => exclusive(repoId, async () => (await ops(repoId).bisectStart(bad, good), null)))
+  handle('flow.start', z.object({ ...R, kind: flowKind, name: branchPart }), ({ repoId, kind, name }) =>
+    exclusive(repoId, () => flowStart(ops(repoId), kind, name))
+  )
+  handle(
+    'flow.finish',
+    z.object({ ...R, kind: flowKind, name: branchPart, keep: z.boolean(), tagMessage: z.string().max(100_000) }),
+    ({ repoId, kind, name, keep, tagMessage }) => exclusive(repoId, () => flowFinish(ops(repoId), kind, name, { keep, tagMessage }))
+  )
+  handle('bisect.start', z.object({ ...R, bad: ref, good: ref }), ({ repoId, bad, good }) =>
+    exclusive(repoId, async () => (await ops(repoId).bisectStart(bad, good), null))
+  )
   handle('bisect.mark', z.object({ ...R, verdict: z.enum(['good', 'bad', 'skip']), sha: ref.optional() }), ({ repoId, verdict, sha }) =>
     exclusive(repoId, async () => (await ops(repoId).bisectMark(verdict, sha), null))
   )
@@ -398,74 +541,123 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     await undoable(repoId, 'checkout', `Switch to ${shortRef(ref)}`, () => ops(repoId).checkout(ref, id, id ? progress(id) : undefined))
     return null
   })
-  handle('branch.rename', z.object({ ...R, name: ref, newName: z.string().min(1).max(255) }), ({ repoId, name, newName }) => exclusive(repoId, async () => (await ops(repoId).renameBranch(name, newName), null)))
-  handle('branch.delete', z.object({ ...R, name: ref, force: z.boolean() }), ({ repoId, name, force }) => exclusive(repoId, async () => {
-    const o = ops(repoId)
-    const head = await undo.snapshot(o)
-    const sha = await o.deleteBranch(name, force)
-    undo.record(repoId, 'branch_delete', `Delete branch ${name}`, { ...head, name, sha }, head)
-    return null
-  }))
-  handle('branch.fastForward', z.object({ ...R, name: ref, to: ref.optional(), fetch: z.boolean(), create: z.boolean().optional(), opId }), ({ repoId, name, opId: id, ...rest }) =>
-    exclusive(repoId, () => ops(repoId).fastForward(name, { ...rest, opId: id }, progress(id)))
+  handle('branch.rename', z.object({ ...R, name: ref, newName: z.string().min(1).max(255) }), ({ repoId, name, newName }) =>
+    exclusive(repoId, async () => (await ops(repoId).renameBranch(name, newName), null))
+  )
+  handle('branch.delete', z.object({ ...R, name: ref, force: z.boolean() }), ({ repoId, name, force }) =>
+    exclusive(repoId, async () => {
+      const o = ops(repoId)
+      const head = await undo.snapshot(o)
+      const sha = await o.deleteBranch(name, force)
+      undo.record(repoId, 'branch_delete', `Delete branch ${name}`, { ...head, name, sha }, head)
+      return null
+    })
+  )
+  handle(
+    'branch.fastForward',
+    z.object({ ...R, name: ref, to: ref.optional(), fetch: z.boolean(), create: z.boolean().optional(), opId }),
+    ({ repoId, name, opId: id, ...rest }) => exclusive(repoId, () => ops(repoId).fastForward(name, { ...rest, opId: id }, progress(id)))
   )
   handle('branch.move', z.object({ ...R, name: ref, to: ref }), ({ repoId, name, to }) =>
     exclusive(repoId, async () => {
       const o = ops(repoId)
       const head = await undo.snapshot(o)
       const moved = await o.moveBranch(name, to)
-      if (moved.from !== moved.to) undo.record(repoId, 'branch_move', `Reset ${name} to ${to}`, { ...head, name, tip: moved.from }, { ...head, name, tip: moved.to })
+      if (moved.from !== moved.to)
+        undo.record(repoId, 'branch_move', `Reset ${name} to ${to}`, { ...head, name, tip: moved.from }, { ...head, name, tip: moved.to })
       return null
     })
   )
-  handle('branch.deleteMany', z.object({ ...R, names: z.array(ref).min(1).max(1000), force: z.boolean() }), ({ repoId, names, force }) => exclusive(repoId, async () => {
-    const o = ops(repoId)
-    const head = await undo.snapshot(o)
-    const branches: { name: string; sha: string }[] = []
-    const unmerged: string[] = []
-    const failed: { name: string; message: string }[] = []
-    for (const name of [...new Set(names)]) {
-      try {
-        branches.push({ name, sha: await o.deleteBranch(name, force) })
-      } catch (e) {
-        if (!force && e instanceof GcFail && /aren’t merged/.test(e.message)) unmerged.push(name)
-        else failed.push({ name, message: e instanceof Error ? e.message : String(e) })
+  handle('branch.deleteMany', z.object({ ...R, names: z.array(ref).min(1).max(1000), force: z.boolean() }), ({ repoId, names, force }) =>
+    exclusive(repoId, async () => {
+      const o = ops(repoId)
+      const head = await undo.snapshot(o)
+      const branches: { name: string; sha: string }[] = []
+      const unmerged: string[] = []
+      const failed: { name: string; message: string }[] = []
+      for (const name of [...new Set(names)]) {
+        try {
+          branches.push({ name, sha: await o.deleteBranch(name, force) })
+        } catch (e) {
+          if (!force && e instanceof GcFail && /aren’t merged/.test(e.message)) unmerged.push(name)
+          else failed.push({ name, message: e instanceof Error ? e.message : String(e) })
+        }
       }
-    }
-    if (branches.length === 1) undo.record(repoId, 'branch_delete', `Delete branch ${branches[0].name}`, { ...head, ...branches[0] }, head)
-    else if (branches.length) undo.record(repoId, 'branch_delete', `Delete ${branches.length} branches`, { ...head, branches }, head)
-    return { deleted: branches.map((b) => b.name), unmerged, failed }
-  }))
+      if (branches.length === 1)
+        undo.record(repoId, 'branch_delete', `Delete branch ${branches[0].name}`, { ...head, ...branches[0] }, head)
+      else if (branches.length) undo.record(repoId, 'branch_delete', `Delete ${branches.length} branches`, { ...head, branches }, head)
+      return { deleted: branches.map((b) => b.name), unmerged, failed }
+    })
+  )
   handle('branch.deleteRemote', z.object({ ...R, remote: ref, name: ref, opId }), ({ repoId, remote, name, opId }) =>
     exclusive(repoId, () => ops(repoId).deleteRemoteBranch(remote, name, opId))
   )
-  handle('branch.deleteRemoteMany', z.object({ ...R, remote: ref, names: z.array(ref).min(1).max(1000), opId }), ({ repoId, remote, names, opId }) =>
-    exclusive(repoId, async () => (await ops(repoId).deleteRemoteBranches(remote, names, opId), null))
+  handle(
+    'branch.deleteRemoteMany',
+    z.object({ ...R, remote: ref, names: z.array(ref).min(1).max(1000), opId }),
+    ({ repoId, remote, names, opId }) => exclusive(repoId, async () => (await ops(repoId).deleteRemoteBranches(remote, names, opId), null))
   )
   handle('branch.merge', z.object({ ...R, source: ref, noFf: z.boolean().optional() }), ({ repoId, source, noFf }) =>
-    undoable(repoId, 'merge', `Merge ${source}`, () => ops(repoId).merge(source, noFf), (r) => r.result !== 'conflicts')
+    undoable(
+      repoId,
+      'merge',
+      `Merge ${source}`,
+      () => ops(repoId).merge(source, noFf),
+      (r) => r.result !== 'conflicts'
+    )
   )
-  handle('branch.squashMerge', z.object({ ...R, source: ref, message: z.string().min(1).max(100_000), noVerify: z.boolean() }), ({ repoId, source, message, noVerify }) =>
-    undoable(repoId, 'merge', `Squash merge ${source}`, () => ops(repoId).squashMerge(source, message, noVerify))
+  handle(
+    'branch.squashMerge',
+    z.object({ ...R, source: ref, message: z.string().min(1).max(100_000), noVerify: z.boolean() }),
+    ({ repoId, source, message, noVerify }) =>
+      undoable(repoId, 'merge', `Squash merge ${source}`, () => ops(repoId).squashMerge(source, message, noVerify))
   )
-  handle('merge.preview', z.object({ ...R, source: ref, target: ref }), ({ repoId, source, target }) => ops(repoId).mergePreview(source, target))
+  handle('merge.preview', z.object({ ...R, source: ref, target: ref }), ({ repoId, source, target }) =>
+    ops(repoId).mergePreview(source, target)
+  )
   handle('branch.rebase', z.object({ ...R, onto: ref, branch: ref.optional() }), ({ repoId, onto, branch }) =>
-    undoable(repoId, 'rebase', `Rebase ${branch ? `${branch} ` : ''}onto ${onto}`, () => ops(repoId).rebase(onto, branch), (r) => r.result !== 'conflicts')
+    undoable(
+      repoId,
+      'rebase',
+      `Rebase ${branch ? `${branch} ` : ''}onto ${onto}`,
+      () => ops(repoId).rebase(onto, branch),
+      (r) => r.result !== 'conflicts'
+    )
   )
-  handle('branch.setUpstream', z.object({ ...R, name: ref, upstream: ref }), async ({ repoId, name, upstream }) => (await ops(repoId).setUpstream(name, upstream), null))
+  handle(
+    'branch.setUpstream',
+    z.object({ ...R, name: ref, upstream: ref }),
+    async ({ repoId, name, upstream }) => (await ops(repoId).setUpstream(name, upstream), null)
+  )
 
   // ---------- sync ----------
-  handle('remote.fetch', z.object({ ...R, opId, background: z.boolean().optional() }), async ({ repoId, opId, background }) => (await ops(repoId).fetch(opId, progress(opId), !background), null))
-  handle('remote.pull', z.object({ ...R, mode: z.enum(['ff', 'ff-only', 'rebase']), opId, autostash: z.boolean().optional() }), ({ repoId, mode, opId, autostash }) => exclusive(repoId, async () => {
-    const o = ops(repoId)
-    const before = await undo.snapshot(o)
-    const r = await o.pull(mode, opId, progress(opId), autostash)
-    if (r.result === 'conflicts') undo.setPending(repoId, mode === 'rebase' ? 'rebase' : 'merge', 'Pull', before)
-    return r
-  }))
+  handle(
+    'remote.fetch',
+    z.object({ ...R, opId, background: z.boolean().optional() }),
+    async ({ repoId, opId, background }) => (await ops(repoId).fetch(opId, progress(opId), !background), null)
+  )
+  handle(
+    'remote.pull',
+    z.object({ ...R, mode: z.enum(['ff', 'ff-only', 'rebase']), opId, autostash: z.boolean().optional() }),
+    ({ repoId, mode, opId, autostash }) =>
+      exclusive(repoId, async () => {
+        const o = ops(repoId)
+        const before = await undo.snapshot(o)
+        const r = await o.pull(mode, opId, progress(opId), autostash)
+        if (r.result === 'conflicts') undo.setPending(repoId, mode === 'rebase' ? 'rebase' : 'merge', 'Pull', before)
+        return r
+      })
+  )
   handle(
     'remote.push',
-    z.object({ ...R, opId, remote: ref.optional(), branch: ref.optional(), setUpstream: z.boolean().optional(), force: z.boolean().optional() }),
+    z.object({
+      ...R,
+      opId,
+      remote: ref.optional(),
+      branch: ref.optional(),
+      setUpstream: z.boolean().optional(),
+      force: z.boolean().optional()
+    }),
     ({ repoId, ...rest }) => ops(repoId).push(rest, progress(rest.opId))
   )
 
@@ -483,32 +675,49 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     ),
     ({ repoId, ...p }) => ops(repoId).forecast(p)
   )
-  handle('conflict.resolve', z.object({ ...R, path: z.string().min(1).max(4096), content: z.string().max(50_000_000) }), ({ repoId, path, content }) => exclusive(repoId, async () => (await ops(repoId).resolve(path, content), null)))
-  handle('conflict.take', z.object({ ...R, path: z.string().min(1).max(4096), side: z.enum(['ours', 'theirs']) }), ({ repoId, path, side }) => exclusive(repoId, async () => (await ops(repoId).take(path, side), null)))
+  handle(
+    'conflict.resolve',
+    z.object({ ...R, path: z.string().min(1).max(4096), content: z.string().max(50_000_000) }),
+    ({ repoId, path, content }) => exclusive(repoId, async () => (await ops(repoId).resolve(path, content), null))
+  )
+  handle(
+    'conflict.take',
+    z.object({ ...R, path: z.string().min(1).max(4096), side: z.enum(['ours', 'theirs']) }),
+    ({ repoId, path, side }) => exclusive(repoId, async () => (await ops(repoId).take(path, side), null))
+  )
   handle('conflict.again', z.object({ ...R, path: z.string().min(1).max(4096) }), ({ repoId, path }) => ops(repoId).mergeAgain(path))
-  const lineRange = z.tuple([z.number().int().min(1), z.number().int().min(1)]).refine(([a, b]) => b >= a).nullable()
+  const lineRange = z
+    .tuple([z.number().int().min(1), z.number().int().min(1)])
+    .refine(([a, b]) => b >= a)
+    .nullable()
   handle(
     'conflict.why',
     z.object({ ...R, path: z.string().min(1).max(4096), ranges: z.array(z.object({ ours: lineRange, theirs: lineRange })).max(200) }),
     ({ repoId, path, ranges }) => ops(repoId).conflictWhy(path, ranges)
   )
-  handle('op.continue', z.object(R), ({ repoId }) => exclusive(repoId, async () => {
-    const o = ops(repoId)
-    const r = await o.continueOp()
-    if (r.result === 'ok') await undo.finishPending(o)
-    return r
-  }))
-  handle('op.skip', z.object(R), ({ repoId }) => exclusive(repoId, async () => {
-    const o = ops(repoId)
-    const r = await o.skipOp()
-    if (r.result === 'ok') await undo.finishPending(o)
-    return r
-  }))
-  handle('op.abort', z.object(R), ({ repoId }) => exclusive(repoId, async () => {
-    await ops(repoId).abortOp()
-    undo.dropPending(repoId)
-    return null
-  }))
+  handle('op.continue', z.object(R), ({ repoId }) =>
+    exclusive(repoId, async () => {
+      const o = ops(repoId)
+      const r = await o.continueOp()
+      if (r.result === 'ok') await undo.finishPending(o)
+      return r
+    })
+  )
+  handle('op.skip', z.object(R), ({ repoId }) =>
+    exclusive(repoId, async () => {
+      const o = ops(repoId)
+      const r = await o.skipOp()
+      if (r.result === 'ok') await undo.finishPending(o)
+      return r
+    })
+  )
+  handle('op.abort', z.object(R), ({ repoId }) =>
+    exclusive(repoId, async () => {
+      await ops(repoId).abortOp()
+      undo.dropPending(repoId)
+      return null
+    })
+  )
 
   // ---------- undo ----------
   handle('undo.peek', z.object(R), ({ repoId }) => exclusive(repoId, async () => undo.peek(repoId)))
@@ -565,14 +774,27 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   )
   handle(
     'ignore.add',
-    z.object({ ...R, patterns: z.array(z.string().min(1).max(4096)).min(1).max(5000), label: z.string().min(1).max(300), local: z.boolean().optional() }),
+    z.object({
+      ...R,
+      patterns: z.array(z.string().min(1).max(4096)).min(1).max(5000),
+      label: z.string().min(1).max(300),
+      local: z.boolean().optional()
+    }),
     ({ repoId, patterns, label, local }) =>
       exclusive(repoId, async () => {
         const o = ops(repoId)
         const head = await undo.snapshot(o)
         const r = await o.ignore(patterns, local)
-        if (local) undo.record(repoId, 'ignore', `Ignore ${label} on this computer`, { ...head, exclude: r.before }, { ...head, exclude: r.after })
-        else undo.record(repoId, 'ignore', `Ignore ${label}`, { ...head, gitignore: r.before, index: r.index }, { ...head, gitignore: r.after, paths: r.untracked })
+        if (local)
+          undo.record(repoId, 'ignore', `Ignore ${label} on this computer`, { ...head, exclude: r.before }, { ...head, exclude: r.after })
+        else
+          undo.record(
+            repoId,
+            'ignore',
+            `Ignore ${label}`,
+            { ...head, gitignore: r.before, index: r.index },
+            { ...head, gitignore: r.after, paths: r.untracked }
+          )
         return { untracked: r.untracked.length }
       })
   )
@@ -583,11 +805,20 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     z.object({ kind: z.literal('file'), path: z.string().min(1).max(4096) })
   ])
   const patchTarget = z.enum(['worktree', 'index', 'commits'])
-  const commitShas = z.array(z.string().regex(/^[0-9a-f]{40}$/)).min(1).max(1000)
+  const commitShas = z
+    .array(z.string().regex(/^[0-9a-f]{40}$/))
+    .min(1)
+    .max(1000)
   // Copied here, not in the page: Chromium turns every LF into CRLF on the Windows clipboard, which breaks patches.
-  handle('patch.copyCommits', z.object({ ...R, shas: commitShas }), async ({ repoId, shas }) => (clipboard.writeText(await ops(repoId).formatPatch(shas)), null))
-  handle('patch.copyChanges', z.object({ ...R, scope: z.enum(['staged', 'unstaged', 'all']), paths: z.array(filePath).min(1).max(100_000).optional() }), async ({ repoId, scope, paths }) =>
-    (clipboard.writeText(await ops(repoId).changesPatch(scope, paths)), null)
+  handle(
+    'patch.copyCommits',
+    z.object({ ...R, shas: commitShas }),
+    async ({ repoId, shas }) => (clipboard.writeText(await ops(repoId).formatPatch(shas)), null)
+  )
+  handle(
+    'patch.copyChanges',
+    z.object({ ...R, scope: z.enum(['staged', 'unstaged', 'all']), paths: z.array(filePath).min(1).max(100_000).optional() }),
+    async ({ repoId, scope, paths }) => (clipboard.writeText(await ops(repoId).changesPatch(scope, paths)), null)
   )
   handle('patch.save', z.object({ ...R, shas: commitShas, name: z.string().min(1).max(200) }), async ({ repoId, shas, name }, e) => {
     const text = await ops(repoId).formatPatch(shas)
@@ -601,13 +832,22 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     try {
       writeFileSync(res.filePath, text)
     } catch (err) {
-      throw invalid(`Couldn’t write ${res.filePath}: ${(err as NodeJS.ErrnoException).code === 'ENOENT' ? 'that folder doesn’t exist' : (err as Error).message}.`)
+      throw invalid(
+        `Couldn’t write ${res.filePath}: ${(err as NodeJS.ErrnoException).code === 'ENOENT' ? 'that folder doesn’t exist' : (err as Error).message}.`
+      )
     }
     return res.filePath
   })
   handle('patch.pickFile', z.object({}), async (_, e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
-    const res = await dialog.showOpenDialog(win!, { title: 'Open a patch', properties: ['openFile'], filters: [{ name: 'Patches', extensions: ['patch', 'diff', 'eml', 'mbox'] }, { name: 'All files', extensions: ['*'] }] })
+    const res = await dialog.showOpenDialog(win!, {
+      title: 'Open a patch',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Patches', extensions: ['patch', 'diff', 'eml', 'mbox'] },
+        { name: 'All files', extensions: ['*'] }
+      ]
+    })
     return res.canceled ? null : (res.filePaths[0] ?? null)
   })
   // Read here rather than pasted into a text box, which would turn CRLF line endings into LF.
@@ -615,13 +855,21 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     const text = await clipboard.readText()
     return text.length <= 50_000_000 && /^(diff --git |From [0-9a-f]{40} |--- )/m.test(text) ? text : null
   })
-  handle('patch.check', z.object({ ...R, source: patchSource, target: patchTarget }), ({ repoId, source, target }) => ops(repoId).patchCheck(source, target))
+  handle('patch.check', z.object({ ...R, source: patchSource, target: patchTarget }), ({ repoId, source, target }) =>
+    ops(repoId).patchCheck(source, target)
+  )
   handle('patch.apply', z.object({ ...R, source: patchSource, target: patchTarget }), ({ repoId, source, target }) =>
     exclusive(repoId, async () => {
       const o = ops(repoId)
       const before = await undo.snapshot(o)
       const r = await o.applyPatchSource(source, target)
-      if (target === 'commits') undo.record(repoId, 'cherry_pick', r.commits === 1 ? 'Apply a commit from a patch' : `Apply ${r.commits} commits from a patch`, ...(await undo.settle(o, before)))
+      if (target === 'commits')
+        undo.record(
+          repoId,
+          'cherry_pick',
+          r.commits === 1 ? 'Apply a commit from a patch' : `Apply ${r.commits} commits from a patch`,
+          ...(await undo.settle(o, before))
+        )
       else {
         const side = { ...before, patch: r.text, cached: target === 'index' }
         undo.record(repoId, 'patch_apply', target === 'index' ? 'Apply a patch to the staged changes' : 'Apply a patch', side, side)
@@ -634,8 +882,16 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   const sha = z.string().regex(/^[0-9a-f]{40}$/)
   handle(
     'stash.save',
-    z.object({ ...R, message: z.string().max(2000), stagedOnly: z.boolean(), includeUntracked: z.boolean(), paths: z.array(filePath).min(1).max(100_000).optional(), keepIndex: z.boolean().optional() }),
-    ({ repoId, message, stagedOnly, includeUntracked, paths, keepIndex }) => exclusive(repoId, () => ops(repoId).stashSave(message, stagedOnly, includeUntracked, paths, keepIndex))
+    z.object({
+      ...R,
+      message: z.string().max(2000),
+      stagedOnly: z.boolean(),
+      includeUntracked: z.boolean(),
+      paths: z.array(filePath).min(1).max(100_000).optional(),
+      keepIndex: z.boolean().optional()
+    }),
+    ({ repoId, message, stagedOnly, includeUntracked, paths, keepIndex }) =>
+      exclusive(repoId, () => ops(repoId).stashSave(message, stagedOnly, includeUntracked, paths, keepIndex))
   )
   handle(
     'stash.lines',
@@ -651,7 +907,9 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     }),
     ({ repoId, ...input }) => exclusive(repoId, () => ops(repoId).stashLines(input))
   )
-  handle('stash.branch', z.object({ ...R, sha, name: z.string().min(1).max(255) }), ({ repoId, sha, name }) => exclusive(repoId, async () => (await ops(repoId).stashBranch(sha, name), null)))
+  handle('stash.branch', z.object({ ...R, sha, name: z.string().min(1).max(255) }), ({ repoId, sha, name }) =>
+    exclusive(repoId, async () => (await ops(repoId).stashBranch(sha, name), null))
+  )
   handle('stash.apply', z.object({ ...R, sha }), ({ repoId, sha }) => exclusive(repoId, () => ops(repoId).stashApply(sha, false)))
   handle('stash.pop', z.object({ ...R, sha }), ({ repoId, sha }) => exclusive(repoId, () => ops(repoId).stashApply(sha, true)))
   handle('stash.dropMany', z.object({ ...R, shas: z.array(sha).min(1).max(1000) }), ({ repoId, shas }) =>
@@ -671,7 +929,14 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
           failed.push({ sha: s, message: e instanceof Error ? e.message : String(e) })
         }
       }
-      if (stashes.length === 1) undo.record(repoId, 'stash_drop', `Delete stash “${stashes[0].message.replace(/^On [^:]+: /, '')}”`, { ...head, stash: stashes[0].stash, message: stashes[0].message }, head)
+      if (stashes.length === 1)
+        undo.record(
+          repoId,
+          'stash_drop',
+          `Delete stash “${stashes[0].message.replace(/^On [^:]+: /, '')}”`,
+          { ...head, stash: stashes[0].stash, message: stashes[0].message },
+          head
+        )
       else if (stashes.length) undo.record(repoId, 'stash_drop', `Delete ${stashes.length} stashes`, { ...head, stashes }, head)
       return { dropped: stashes.length, failed }
     })
@@ -689,8 +954,10 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   )
 
   // ---------- tags ----------
-  handle('tag.create', z.object({ ...R, name: z.string().min(1).max(255), at: ref, message: z.string().max(100_000).nullable() }), ({ repoId, name, at, message }) =>
-    exclusive(repoId, async () => (await ops(repoId).createTag(name, at, message), null))
+  handle(
+    'tag.create',
+    z.object({ ...R, name: z.string().min(1).max(255), at: ref, message: z.string().max(100_000).nullable() }),
+    ({ repoId, name, at, message }) => exclusive(repoId, async () => (await ops(repoId).createTag(name, at, message), null))
   )
   handle('tag.delete', z.object({ ...R, name: ref }), ({ repoId, name }) =>
     exclusive(repoId, async () => {
@@ -703,8 +970,16 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       return null
     })
   )
-  handle('tag.push', z.object({ ...R, name: ref, remote: ref, opId }), async ({ repoId, name, remote, opId }) => (await ops(repoId).pushTag(name, remote, opId, false), null))
-  handle('tag.deleteRemote', z.object({ ...R, name: ref, remote: ref, opId }), async ({ repoId, name, remote, opId }) => (await ops(repoId).pushTag(name, remote, opId, true), null))
+  handle(
+    'tag.push',
+    z.object({ ...R, name: ref, remote: ref, opId }),
+    async ({ repoId, name, remote, opId }) => (await ops(repoId).pushTag(name, remote, opId, false), null)
+  )
+  handle(
+    'tag.deleteRemote',
+    z.object({ ...R, name: ref, remote: ref, opId }),
+    async ({ repoId, name, remote, opId }) => (await ops(repoId).pushTag(name, remote, opId, true), null)
+  )
   handle('tag.deleteMany', z.object({ ...R, names: z.array(ref).min(1).max(1000) }), ({ repoId, names }) =>
     exclusive(repoId, async () => {
       const o = ops(repoId)
@@ -726,24 +1001,44 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       return { deleted: tags.map((t) => t.name), failed }
     })
   )
-  handle('tag.pushMany', z.object({ ...R, names: z.array(ref).min(1).max(1000), remote: ref, opId, del: z.boolean() }), async ({ repoId, names, remote, opId, del }) => (await ops(repoId).pushTags(names, remote, opId, del), null))
+  handle(
+    'tag.pushMany',
+    z.object({ ...R, names: z.array(ref).min(1).max(1000), remote: ref, opId, del: z.boolean() }),
+    async ({ repoId, names, remote, opId, del }) => (await ops(repoId).pushTags(names, remote, opId, del), null)
+  )
 
   // ---------- history edits ----------
-  handle('history.reset', z.object({ ...R, target: ref, mode: z.enum(['soft', 'mixed', 'hard']), branch: ref.optional() }), ({ repoId, target, mode, branch }) =>
-    exclusive(repoId, async () => {
-      const o = ops(repoId)
-      const before = await undo.snapshot(o)
-      // The window may be a moment behind a checkout made elsewhere: never reset another branch than the one asked for.
-      if (branch && before.branch !== branch) throw invalid(`${branch} isn’t checked out any more (${before.branch ?? 'a detached HEAD'} is), so nothing was reset.`)
-      const stash = mode === 'hard' ? await o.pinWork(`${UNDO_REFS}${uuid()}`) : null
-      await o.reset(target, mode)
-      const words = { soft: 'keep changes staged', mixed: 'keep changes', hard: 'discard changes' }
-      undo.record(repoId, 'reset', `Reset to ${shortRef(target)} (${words[mode]})`, { ...before, mode, stash: stash ?? undefined }, await undo.snapshot(o))
-      return null
-    })
+  handle(
+    'history.reset',
+    z.object({ ...R, target: ref, mode: z.enum(['soft', 'mixed', 'hard']), branch: ref.optional() }),
+    ({ repoId, target, mode, branch }) =>
+      exclusive(repoId, async () => {
+        const o = ops(repoId)
+        const before = await undo.snapshot(o)
+        // The window may be a moment behind a checkout made elsewhere: never reset another branch than the one asked for.
+        if (branch && before.branch !== branch)
+          throw invalid(`${branch} isn’t checked out any more (${before.branch ?? 'a detached HEAD'} is), so nothing was reset.`)
+        const stash = mode === 'hard' ? await o.pinWork(`${UNDO_REFS}${uuid()}`) : null
+        await o.reset(target, mode)
+        const words = { soft: 'keep changes staged', mixed: 'keep changes', hard: 'discard changes' }
+        undo.record(
+          repoId,
+          'reset',
+          `Reset to ${shortRef(target)} (${words[mode]})`,
+          { ...before, mode, stash: stash ?? undefined },
+          await undo.snapshot(o)
+        )
+        return null
+      })
   )
   handle('history.revert', z.object({ ...R, sha: ref }), ({ repoId, sha }) =>
-    undoable(repoId, 'revert', `Revert ${sha.slice(0, 7)}`, () => ops(repoId).revert(sha), (r) => r.result !== 'conflicts')
+    undoable(
+      repoId,
+      'revert',
+      `Revert ${sha.slice(0, 7)}`,
+      () => ops(repoId).revert(sha),
+      (r) => r.result !== 'conflicts'
+    )
   )
   handle('history.cherryPick', z.object({ ...R, shas: z.array(ref).min(1).max(1000) }), ({ repoId, shas }) =>
     undoable(
@@ -754,7 +1049,9 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       (r) => r.result !== 'conflicts'
     )
   )
-  handle('cherry.preview', z.object({ ...R, tip: ref }), async ({ repoId, tip }) => ops(repoId).withStats(await ops(repoId).cherryPreview(tip)))
+  handle('cherry.preview', z.object({ ...R, tip: ref }), async ({ repoId, tip }) =>
+    ops(repoId).withStats(await ops(repoId).cherryPreview(tip))
+  )
   handle('rebase.preview', z.object({ ...R, onto: ref }), async ({ repoId, onto }) => {
     const p = await ops(repoId).rebasePreview(onto)
     return { ...p, rows: await ops(repoId).withStats(p.rows) }
@@ -765,7 +1062,13 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       ...R,
       onto: ref,
       plan: z
-        .array(z.object({ sha, action: z.enum(['pick', 'reword', 'edit', 'squash', 'fixup', 'drop']), message: z.string().max(100_000).optional() }))
+        .array(
+          z.object({
+            sha,
+            action: z.enum(['pick', 'reword', 'edit', 'squash', 'fixup', 'drop']),
+            message: z.string().max(100_000).optional()
+          })
+        )
         .min(1)
         .max(5000),
       noVerify: z.boolean().optional(),
@@ -781,7 +1084,13 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       )
   )
   handle('rebase.onto', z.object({ ...R, from: sha, onto: ref, updateRefs: z.boolean() }), ({ repoId, from, onto, updateRefs }) =>
-    undoable(repoId, 'rebase', `Move the commits after ${from.slice(0, 7)} onto ${shortRef(onto)}`, () => ops(repoId).rebaseFrom(from, onto, updateRefs), (r) => r.result !== 'conflicts')
+    undoable(
+      repoId,
+      'rebase',
+      `Move the commits after ${from.slice(0, 7)} onto ${shortRef(onto)}`,
+      () => ops(repoId).rebaseFrom(from, onto, updateRefs),
+      (r) => r.result !== 'conflicts'
+    )
   )
 
   // ---------- remotes ----------
@@ -790,19 +1099,32 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     exclusive(repoId, async () => (await ops(repoId).addRemote(name, url), null))
   )
   const url = z.string().max(2048)
-  handle('remote.edit', z.object({ ...R, name: ref, next: z.object({ name: z.string().min(1).max(255), fetchUrl: url.min(1), pushUrl: url }) }), ({ repoId, name, next }) =>
-    exclusive(repoId, async () => {
-      const o = ops(repoId)
-      const head = await undo.snapshot(o)
-      const was = await o.editRemote(name, next)
-      const now = (await o.remotes()).find((r) => r.name === next.name)!
-      if (now.name !== was.name || now.fetchUrl !== was.fetchUrl || now.pushUrl !== was.pushUrl) {
-        undo.record(repoId, 'remote_edit', now.name !== name ? `Rename remote ${name} to ${now.name}` : `Change the URL of ${name}`, { ...head, remote: was }, { ...head, remote: now })
-      }
-      return null
-    })
+  handle(
+    'remote.edit',
+    z.object({ ...R, name: ref, next: z.object({ name: z.string().min(1).max(255), fetchUrl: url.min(1), pushUrl: url }) }),
+    ({ repoId, name, next }) =>
+      exclusive(repoId, async () => {
+        const o = ops(repoId)
+        const head = await undo.snapshot(o)
+        const was = await o.editRemote(name, next)
+        const now = (await o.remotes()).find((r) => r.name === next.name)!
+        if (now.name !== was.name || now.fetchUrl !== was.fetchUrl || now.pushUrl !== was.pushUrl) {
+          undo.record(
+            repoId,
+            'remote_edit',
+            now.name !== name ? `Rename remote ${name} to ${now.name}` : `Change the URL of ${name}`,
+            { ...head, remote: was },
+            { ...head, remote: now }
+          )
+        }
+        return null
+      })
   )
-  handle('remote.fetchOne', z.object({ ...R, name: ref, opId }), async ({ repoId, name, opId }) => (await ops(repoId).fetchRemote(name, opId, progress(opId)), null))
+  handle(
+    'remote.fetchOne',
+    z.object({ ...R, name: ref, opId }),
+    async ({ repoId, name, opId }) => (await ops(repoId).fetchRemote(name, opId, progress(opId)), null)
+  )
   handle('remote.remove', z.object({ ...R, name: ref }), ({ repoId, name }) =>
     exclusive(repoId, async () => {
       const o = ops(repoId)
@@ -814,17 +1136,39 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   )
 
   // ---------- file history, blame ----------
-  handle('file.history', z.object({ ...R, path: filePath, limit: z.number().int().min(1).max(10_000) }), ({ repoId, path, limit }) => ops(repoId).fileHistory(path, limit))
-  handle('compare.get', z.object({ ...R, base: ref, target: ref, sinceSplit: z.boolean() }), ({ repoId, base, target, sinceSplit }) => ops(repoId).compare(base, target, sinceSplit))
+  handle('file.history', z.object({ ...R, path: filePath, limit: z.number().int().min(1).max(10_000) }), ({ repoId, path, limit }) =>
+    ops(repoId).fileHistory(path, limit)
+  )
+  handle('compare.get', z.object({ ...R, base: ref, target: ref, sinceSplit: z.boolean() }), ({ repoId, base, target, sinceSplit }) =>
+    ops(repoId).compare(base, target, sinceSplit)
+  )
   handle('reflog.list', z.object({ ...R, limit: z.number().int().min(1).max(10_000) }), ({ repoId, limit }) => ops(repoId).reflog(limit))
   handle('file.blame', z.object({ ...R, path: filePath, rev: ref.nullable() }), ({ repoId, path, rev }) => ops(repoId).blame(path, rev))
 
   // ---------- graph focus ----------
   handle('refView.get', z.object(R), ({ repoId }) => refView.get(repoId))
-  handle('refView.pin', z.object({ ...R, ref: z.string().regex(/^refs\/(heads|remotes)\//).max(400).nullable() }), ({ repoId, ref }) => refView.pin(repoId, ref))
+  handle(
+    'refView.pin',
+    z.object({
+      ...R,
+      ref: z
+        .string()
+        .regex(/^refs\/(heads|remotes)\//)
+        .max(400)
+        .nullable()
+    }),
+    ({ repoId, ref }) => refView.pin(repoId, ref)
+  )
   handle(
     'refView.set',
-    z.object({ ...R, ref: z.string().regex(/^refs\/(heads|remotes|tags)\//).max(400), state: z.enum(['normal', 'hidden', 'soloed']) }),
+    z.object({
+      ...R,
+      ref: z
+        .string()
+        .regex(/^refs\/(heads|remotes|tags)\//)
+        .max(400),
+      state: z.enum(['normal', 'hidden', 'soloed'])
+    }),
     ({ repoId, ref, state }) => refView.set(repoId, ref, state)
   )
 
@@ -865,13 +1209,17 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     configWrites = p.catch(() => {})
     return p
   }
-  handle('identity.set', z.object({ repoId: repoId.optional(), name: z.string().max(200), email: z.string().max(320) }), async ({ repoId: id, name, email }) => {
-    if (/[\r\n<>]/.test(name + email)) throw new GcFail('invalid', 'Names and emails can’t contain line breaks or angle brackets.')
-    await writeConfig(id, 'user.name', name.trim())
-    await writeConfig(id, 'user.email', email.trim())
-    forgetRepoConfig()
-    return null
-  })
+  handle(
+    'identity.set',
+    z.object({ repoId: repoId.optional(), name: z.string().max(200), email: z.string().max(320) }),
+    async ({ repoId: id, name, email }) => {
+      if (/[\r\n<>]/.test(name + email)) throw new GcFail('invalid', 'Names and emails can’t contain line breaks or angle brackets.')
+      await writeConfig(id, 'user.name', name.trim())
+      await writeConfig(id, 'user.email', email.trim())
+      forgetRepoConfig()
+      return null
+    }
+  )
   // Who the next commit will be by, after the repository's config, the profile and Git's global config.
   handle('identity.effective', z.object(R), async ({ repoId }) => {
     const o = ops(repoId)
@@ -889,7 +1237,14 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   handle('profile.create', z.object({ name: z.string().max(200) }), ({ name }) => profiles.create(name))
   handle(
     'profile.update',
-    z.object({ id: profileId, name: z.string().max(200).optional(), authorName: optText(200), authorEmail: optText(320), signingKey: optText(200), sshKey: optText(64) }),
+    z.object({
+      id: profileId,
+      name: z.string().max(200).optional(),
+      authorName: optText(200),
+      authorEmail: optText(320),
+      signingKey: optText(200),
+      sshKey: optText(64)
+    }),
     ({ id, ...patch }) => {
       const p = profiles.update(id, patch)
       forgetRepoConfig()
@@ -898,7 +1253,8 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   )
   handle('profile.delete', z.object({ id: profileId }), ({ id }) => (profiles.remove(id), null))
   handle('profile.switch', z.object({ id: profileId }), ({ id }, e) => {
-    if (repos.list().open.some((r) => runner.isBusy(r.id))) throw new GcFail('busy', 'Wait for the running Git command to finish, then switch.')
+    if (repos.list().open.some((r) => runner.isBusy(r.id)))
+      throw new GcFail('busy', 'Wait for the running Git command to finish, then switch.')
     switchProfile(id)
     // The other profile's tabs and settings load from scratch. The window blocks page-initiated navigation
     // (will-navigate), so the reload comes from here, after this answer has gone back.
@@ -916,7 +1272,11 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   })
 
   // ---------- credential prompts ----------
-  handle('auth.respond', z.object({ promptId: z.string().uuid(), answer: z.string().max(10_000).nullable() }), ({ promptId, answer }) => (askpass.respond(promptId, answer), null))
+  handle(
+    'auth.respond',
+    z.object({ promptId: z.string().uuid(), answer: z.string().max(10_000).nullable() }),
+    ({ promptId, answer }) => (askpass.respond(promptId, answer), null)
+  )
 
   // ---------- stash names, graph columns, per-repo settings ----------
   handle('stash.rename', z.object({ ...R, sha, message: z.string().min(1).max(2000) }), ({ repoId, sha, message }) =>
@@ -924,13 +1284,21 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   )
   const column = z.object({ key: z.enum(['author', 'date', 'sha']), width: z.number().int().min(40).max(600), visible: z.boolean() })
   handle('graph.getColumns', z.object(R), ({ repoId }) => layouts.get(repoId))
-  handle('graph.setColumns', z.object({ ...R, columns: z.array(column).max(3) }), ({ repoId, columns }) => (layouts.set(repoId, columns), null))
+  handle(
+    'graph.setColumns',
+    z.object({ ...R, columns: z.array(column).max(3) }),
+    ({ repoId, columns }) => (layouts.set(repoId, columns), null)
+  )
   handle('repoPrefs.get', z.object(R), ({ repoId }) => repoPrefs.getAll(repoId))
-  handle('repoPrefs.set', z.object({ ...R, key: z.string().regex(/^[a-zA-Z][\w.]{0,63}$/), value: z.unknown() }), ({ repoId, key, value }) => {
-    if (JSON.stringify(value ?? null).length > MAX_SETTING) throw new GcFail('invalid', 'That setting is too large to save.')
-    repoPrefs.set(repoId, key, value)
-    return null
-  })
+  handle(
+    'repoPrefs.set',
+    z.object({ ...R, key: z.string().regex(/^[a-zA-Z][\w.]{0,63}$/), value: z.unknown() }),
+    ({ repoId, key, value }) => {
+      if (JSON.stringify(value ?? null).length > MAX_SETTING) throw new GcFail('invalid', 'That setting is too large to save.')
+      repoPrefs.set(repoId, key, value)
+      return null
+    }
+  )
 
   // ---------- git config the Settings screen edits ----------
   const configKey = z.enum(['user.signingkey', 'commit.gpgsign', 'commit.template', 'diff.tool', 'merge.tool'])
@@ -946,17 +1314,24 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     }
     return { global: await read(homedir(), '--global'), repo: id ? await read(ops(id).repo.path, '--local') : null }
   })
-  handle('gitConfig.set', z.object({ repoId: repoId.optional(), key: configKey, value: z.string().max(1000).nullable() }), async ({ repoId: id, key, value }) => {
-    const v = value?.trim() ?? ''
-    if (/[\r\n]/.test(v) || v.startsWith('-')) throw new GcFail('invalid', 'That value can’t be used.')
-    if (key === 'commit.gpgsign' && v && v !== 'true' && v !== 'false') throw new GcFail('invalid', 'Signing is on or off.')
-    if ((key === 'diff.tool' || key === 'merge.tool') && v && !/^[\w.-]+$/.test(v)) throw new GcFail('invalid', 'Use the tool’s name as Git knows it, like meld, kdiff3 or bc.')
-    await writeConfig(id, key, v)
-    forgetRepoConfig()
-    return null
-  })
+  handle(
+    'gitConfig.set',
+    z.object({ repoId: repoId.optional(), key: configKey, value: z.string().max(1000).nullable() }),
+    async ({ repoId: id, key, value }) => {
+      const v = value?.trim() ?? ''
+      if (/[\r\n]/.test(v) || v.startsWith('-')) throw new GcFail('invalid', 'That value can’t be used.')
+      if (key === 'commit.gpgsign' && v && v !== 'true' && v !== 'false') throw new GcFail('invalid', 'Signing is on or off.')
+      if ((key === 'diff.tool' || key === 'merge.tool') && v && !/^[\w.-]+$/.test(v))
+        throw new GcFail('invalid', 'Use the tool’s name as Git knows it, like meld, kdiff3 or bc.')
+      await writeConfig(id, key, v)
+      forgetRepoConfig()
+      return null
+    }
+  )
   handle('commit.template', z.object(R), ({ repoId }) => ops(repoId).commitTemplate())
-  handle('commit.recentMessages', z.object({ ...R, limit: z.number().int().min(1).max(100) }), ({ repoId, limit }) => ops(repoId).recentMessages(limit))
+  handle('commit.recentMessages', z.object({ ...R, limit: z.number().int().min(1).max(100) }), ({ repoId, limit }) =>
+    ops(repoId).recentMessages(limit)
+  )
 
   // ---------- other programs ----------
   const webTarget = z.discriminatedUnion('kind', [
@@ -971,28 +1346,45 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     await shell.openExternal(page.url)
     return page
   })
-  handle('shell.open', z.object({ ...R, target: z.enum(['folder', 'terminal', 'editor']), path: z.string().min(1).max(4096).optional(), worktree: z.string().min(1).max(4096).optional() }), async ({ repoId, target, path, worktree }) => {
-    const o = ops(repoId)
-    // Another worktree of this repository: only one that git lists, never any folder.
-    const other = worktree ? (await o.worktrees()).find((w) => samePath(w.path, worktree))?.path : undefined
-    if (worktree && !other) throw new GcFail('invalid', `${worktree} isn’t a worktree of this repository.`)
-    const root = other ?? o.repo.path
-    const file = path && !other ? join(root, o.safePath(path)) : root
-    if (target === 'folder') {
-      if (path && !other) shell.showItemInFolder(file)
-      else {
-        const err = await shell.openPath(root)
-        if (err) throw new GcFail('invalid', err)
+  handle(
+    'shell.open',
+    z.object({
+      ...R,
+      target: z.enum(['folder', 'terminal', 'editor']),
+      path: z.string().min(1).max(4096).optional(),
+      worktree: z.string().min(1).max(4096).optional()
+    }),
+    async ({ repoId, target, path, worktree }) => {
+      const o = ops(repoId)
+      // Another worktree of this repository: only one that git lists, never any folder.
+      const other = worktree ? (await o.worktrees()).find((w) => samePath(w.path, worktree))?.path : undefined
+      if (worktree && !other) throw new GcFail('invalid', `${worktree} isn’t a worktree of this repository.`)
+      const root = other ?? o.repo.path
+      const file = path && !other ? join(root, o.safePath(path)) : root
+      if (target === 'folder') {
+        if (path && !other) shell.showItemInFolder(file)
+        else {
+          const err = await shell.openPath(root)
+          if (err) throw new GcFail('invalid', err)
+        }
+        return null
       }
+      const all = prefs.getAll()
+      const template = String((target === 'terminal' ? all.terminalCommand : all.editorCommand) || defaultCommand(target))
+      await launch(template, { path: root, file })
       return null
     }
-    const all = prefs.getAll()
-    const template = String((target === 'terminal' ? all.terminalCommand : all.editorCommand) || defaultCommand(target))
-    await launch(template, { path: root, file })
-    return null
-  })
-  handle('file.externalDiff', z.object({ ...R, path: z.string().min(1).max(4096), staged: z.boolean() }), async ({ repoId, path, staged }) => (await ops(repoId).externalTool('diff', path, staged), null))
-  handle('file.externalMerge', z.object({ ...R, path: z.string().min(1).max(4096) }), async ({ repoId, path }) => (await ops(repoId).externalTool('merge', path, false), null))
+  )
+  handle(
+    'file.externalDiff',
+    z.object({ ...R, path: z.string().min(1).max(4096), staged: z.boolean() }),
+    async ({ repoId, path, staged }) => (await ops(repoId).externalTool('diff', path, staged), null)
+  )
+  handle(
+    'file.externalMerge',
+    z.object({ ...R, path: z.string().min(1).max(4096) }),
+    async ({ repoId, path }) => (await ops(repoId).externalTool('merge', path, false), null)
+  )
 
   // ---------- GitHub ----------
   const none = z.object({})
@@ -1007,12 +1399,16 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     return { user, canKeep: github.canKeep() }
   })
   handle('github.startSignIn', none, () => github.startSignIn())
-  handle('github.openDevicePage', z.object({ userCode: z.string().min(1).max(40), verificationUri: z.string().url().max(500) }), async ({ userCode, verificationUri }) => {
-    if (!/^https:\/\/github\.com\//.test(verificationUri) && process.env.GC_TEST !== '1') throw invalid('That isn’t GitHub’s page.')
-    clipboard.writeText(userCode)
-    await shell.openExternal(verificationUri)
-    return null
-  })
+  handle(
+    'github.openDevicePage',
+    z.object({ userCode: z.string().min(1).max(40), verificationUri: z.string().url().max(500) }),
+    async ({ userCode, verificationUri }) => {
+      if (!/^https:\/\/github\.com\//.test(verificationUri) && process.env.GC_TEST !== '1') throw invalid('That isn’t GitHub’s page.')
+      clipboard.writeText(userCode)
+      await shell.openExternal(verificationUri)
+      return null
+    }
+  )
   handle('github.waitSignIn', none, () => github.waitForApproval())
   handle('github.cancelSignIn', none, () => (github.cancelSignIn(), null))
   handle('github.useGhCli', none, () => github.useGhCli())
@@ -1041,21 +1437,29 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       return github.createPull(gh.repo, { head, base, title, body, draft })
     }
   )
-  handle('github.fetchPull', z.object({ ...R, number: z.number().int().min(1), head: z.string().min(1).max(255), fromFork: z.boolean() }), async ({ repoId, number, head, fromFork }) => {
-    const gh = await ops(repoId).githubRemote()
-    if (!gh) throw invalid('This repository has no remote on GitHub.')
-    return exclusive(repoId, () => ops(repoId).fetchPull(gh.remote, number, head, fromFork))
-  })
+  handle(
+    'github.fetchPull',
+    z.object({ ...R, number: z.number().int().min(1), head: z.string().min(1).max(255), fromFork: z.boolean() }),
+    async ({ repoId, number, head, fromFork }) => {
+      const gh = await ops(repoId).githubRemote()
+      if (!gh) throw invalid('This repository has no remote on GitHub.')
+      return exclusive(repoId, () => ops(repoId).fetchPull(gh.remote, number, head, fromFork))
+    }
+  )
 
   // ---------- SSH keys (Settings) ----------
   handle('ssh.keys', z.object({}), () => listKeys())
-  handle('ssh.generate', z.object({ name: z.string().min(1).max(64), comment: z.string().max(200), passphrase: z.string().max(200) }), ({ name, comment, passphrase }) =>
-    generateKey(name, comment, passphrase)
+  handle(
+    'ssh.generate',
+    z.object({ name: z.string().min(1).max(64), comment: z.string().max(200), passphrase: z.string().max(200) }),
+    ({ name, comment, passphrase }) => generateKey(name, comment, passphrase)
   )
   const keyName = z.string().min(1).max(64)
   handle('ssh.agent', z.object({}), () => agentState())
   handle('ssh.addToAgent', z.object({ name: keyName }), async ({ name }) => (await addToAgent(name, askpass.env()), null))
-  handle('ssh.test', z.object({ target: z.string().min(1).max(300), key: keyName.nullable() }), ({ target, key }) => testConnection(target, key))
+  handle('ssh.test', z.object({ target: z.string().min(1).max(300), key: keyName.nullable() }), ({ target, key }) =>
+    testConnection(target, key)
+  )
   // Copies the public key and opens the host's page for a new key, where it's pasted.
   handle('ssh.addToHost', z.object({ name: keyName, host: z.enum(['github', 'gitlab', 'bitbucket', 'azure']) }), async ({ name, host }) => {
     const key = listKeys().find((k) => k.name === name)
@@ -1068,12 +1472,32 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   // ---------- hide / show many; rewriting the current branch ----------
   handle(
     'refView.setMany',
-    z.object({ ...R, refs: z.array(z.string().regex(/^refs\/(heads|remotes|tags)\//).max(400)).max(5000), state: z.enum(['normal', 'hidden']) }),
+    z.object({
+      ...R,
+      refs: z
+        .array(
+          z
+            .string()
+            .regex(/^refs\/(heads|remotes|tags)\//)
+            .max(400)
+        )
+        .max(5000),
+      state: z.enum(['normal', 'hidden'])
+    }),
     ({ repoId, refs, state }) => refView.setMany(repoId, refs, state)
   )
   const rewriteDir = (id: string): string => join(tmpDir, `rewrite-${id}`)
-  handle('history.reword', z.object({ ...R, sha, message: z.string().min(1).max(100_000), noVerify: z.boolean().optional() }), ({ repoId, sha, message, noVerify }) =>
-    undoable(repoId, 'rebase', `Edit message of ${sha.slice(0, 7)}`, () => ops(repoId).reword(sha, message, rewriteDir(repoId), noVerify), (r) => r.result !== 'conflicts')
+  handle(
+    'history.reword',
+    z.object({ ...R, sha, message: z.string().min(1).max(100_000), noVerify: z.boolean().optional() }),
+    ({ repoId, sha, message, noVerify }) =>
+      undoable(
+        repoId,
+        'rebase',
+        `Edit message of ${sha.slice(0, 7)}`,
+        () => ops(repoId).reword(sha, message, rewriteDir(repoId), noVerify),
+        (r) => r.result !== 'conflicts'
+      )
   )
   const person = z.string().min(3).max(500)
   const authorChange = z.discriminatedUnion('kind', [
@@ -1081,16 +1505,46 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
     z.object({ kind: z.literal('set'), author: person }),
     z.object({ kind: z.literal('coAuthor'), author: person })
   ])
-  handle('history.authorship', z.object({ ...R, shas: z.array(sha).min(1).max(1000), change: authorChange }), ({ repoId, shas, change }) => {
-    const what = shas.length === 1 ? shas[0].slice(0, 7) : `${shas.length} commits`
-    const label = change.kind === 'reset' ? `Reset the author of ${what}` : change.kind === 'set' ? `Set the author of ${what}` : `Add a co-author to ${what}`
-    return undoable(repoId, 'rebase', label, () => ops(repoId).setAuthorship(shas, change, rewriteDir(repoId)), (r) => r.result !== 'conflicts')
-  })
-  handle('history.squash', z.object({ ...R, shas: z.array(sha).min(2).max(1000), message: z.string().min(1).max(100_000), noVerify: z.boolean().optional() }), ({ repoId, shas, message, noVerify }) =>
-    undoable(repoId, 'rebase', `Squash ${shas.length} commits`, () => ops(repoId).squash(shas, message, rewriteDir(repoId), noVerify), (r) => r.result !== 'conflicts')
+  handle(
+    'history.authorship',
+    z.object({ ...R, shas: z.array(sha).min(1).max(1000), change: authorChange }),
+    ({ repoId, shas, change }) => {
+      const what = shas.length === 1 ? shas[0].slice(0, 7) : `${shas.length} commits`
+      const label =
+        change.kind === 'reset'
+          ? `Reset the author of ${what}`
+          : change.kind === 'set'
+            ? `Set the author of ${what}`
+            : `Add a co-author to ${what}`
+      return undoable(
+        repoId,
+        'rebase',
+        label,
+        () => ops(repoId).setAuthorship(shas, change, rewriteDir(repoId)),
+        (r) => r.result !== 'conflicts'
+      )
+    }
+  )
+  handle(
+    'history.squash',
+    z.object({ ...R, shas: z.array(sha).min(2).max(1000), message: z.string().min(1).max(100_000), noVerify: z.boolean().optional() }),
+    ({ repoId, shas, message, noVerify }) =>
+      undoable(
+        repoId,
+        'rebase',
+        `Squash ${shas.length} commits`,
+        () => ops(repoId).squash(shas, message, rewriteDir(repoId), noVerify),
+        (r) => r.result !== 'conflicts'
+      )
   )
   handle('history.move', z.object({ ...R, sha, direction: z.enum(['up', 'down']) }), ({ repoId, sha, direction }) =>
-    undoable(repoId, 'rebase', `Move ${sha.slice(0, 7)} ${direction}`, () => ops(repoId).move(sha, direction, rewriteDir(repoId)), (r) => r.result !== 'conflicts')
+    undoable(
+      repoId,
+      'rebase',
+      `Move ${sha.slice(0, 7)} ${direction}`,
+      () => ops(repoId).move(sha, direction, rewriteDir(repoId)),
+      (r) => r.result !== 'conflicts'
+    )
   )
   // Undo puts the changes back staged: `stash` is the commit of them that went in, kept under an undo ref.
   handle('history.amendInto', z.object({ ...R, sha }), ({ repoId, sha }) =>
@@ -1112,7 +1566,15 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       sha,
       path: filePath,
       oldPath: filePath.optional(),
-      part: z.object({ hunk: z.number().int().min(0), header: z.string().max(1000), lines: z.array(z.number().int().min(0)).max(100_000).nullable(), full: z.boolean(), context }).nullable(),
+      part: z
+        .object({
+          hunk: z.number().int().min(0),
+          header: z.string().max(1000),
+          lines: z.array(z.number().int().min(0)).max(100_000).nullable(),
+          full: z.boolean(),
+          context
+        })
+        .nullable(),
       action: z.enum(['remove', 'split', 'stage']),
       message: z.string().max(100_000).optional()
     }),
@@ -1121,7 +1583,11 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
         const o = ops(repoId)
         const before = await undo.snapshot(o)
         const short = input.sha.slice(0, 7)
-        const label = { remove: `Remove changes from ${short}`, split: `Split changes out of ${short}`, stage: `Move changes out of ${short} to staged` }[input.action]
+        const label = {
+          remove: `Remove changes from ${short}`,
+          split: `Split changes out of ${short}`,
+          stage: `Move changes out of ${short} to staged`
+        }[input.action]
         const res = await o.patchOut(input, rewriteDir(repoId))
         if (res.result === 'conflicts') {
           undo.setPending(repoId, 'rebase', label, before)
@@ -1130,7 +1596,9 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
         const after = await undo.snapshot(o)
         if (res.staged) {
           // Undo needs what was staged: kept as a commit on top, under an undo ref.
-          const stash = (await o.git(['commit-tree', (await o.git(['write-tree'])).trim(), '-p', after.sha!, '-m', 'caboose: staged changes'])).trim()
+          const stash = (
+            await o.git(['commit-tree', (await o.git(['write-tree'])).trim(), '-p', after.sha!, '-m', 'caboose: staged changes'])
+          ).trim()
           await o.mut(['update-ref', `${UNDO_REFS}${uuid()}`, stash])
           undo.record(repoId, 'staged_rewrite', label, before, { ...after, stash })
         } else undo.record(repoId, 'rebase', label, before, after)
@@ -1138,8 +1606,21 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
       })
   )
   handle('history.fixupCommit', z.object({ ...R, sha, noVerify: z.boolean().optional() }), ({ repoId, sha, noVerify }) =>
-    undoable(repoId, 'commit', `Fixup commit for ${sha.slice(0, 7)}`, async () => (await ops(repoId).fixupCommit(sha, noVerify ?? false), null))
+    undoable(
+      repoId,
+      'commit',
+      `Fixup commit for ${sha.slice(0, 7)}`,
+      async () => (await ops(repoId).fixupCommit(sha, noVerify ?? false), null)
+    )
   )
-  handle('history.autosquash', z.object(R), ({ repoId }) => undoable(repoId, 'rebase', 'Squash fixup commits', () => ops(repoId).autosquash(), (r) => r.result !== 'conflicts'))
+  handle('history.autosquash', z.object(R), ({ repoId }) =>
+    undoable(
+      repoId,
+      'rebase',
+      'Squash fixup commits',
+      () => ops(repoId).autosquash(),
+      (r) => r.result !== 'conflicts'
+    )
+  )
   handle('history.fixupTarget', z.object(R), ({ repoId }) => ops(repoId).fixupTarget())
 }

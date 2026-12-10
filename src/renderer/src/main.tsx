@@ -18,7 +18,10 @@ if (params.get('test') === '1') {
   ;(window as unknown as { __gcAgePulls: (repoId: string) => void }).__gcAgePulls = (repoId) => patchRepo(repoId, { pullsAt: 0 })
   // Waits for a repository to show `branch` as checked out, and says whether the graph's rows came with it in the same
   // change (read again first) or stayed as they were (the branch shown first): an order, whatever the machine's speed.
-  ;(window as unknown as { __gcWhenHead: (repoId: string, branch: string) => Promise<{ withGraph: boolean }> }).__gcWhenHead = (repoId, branch) =>
+  ;(window as unknown as { __gcWhenHead: (repoId: string, branch: string) => Promise<{ withGraph: boolean }> }).__gcWhenHead = (
+    repoId,
+    branch
+  ) =>
     new Promise((resolve) => {
       const stop = useApp.subscribe((s, prev) => {
         const r = s.repos[repoId]

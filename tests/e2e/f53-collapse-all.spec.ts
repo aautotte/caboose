@@ -39,7 +39,10 @@ test.afterAll(async () => {
 test.afterEach(() => h.expectClean())
 
 const tree = (name: string) => h.page.getByRole('tree', { name })
-const folder = (section: string, name: string) => tree(section).getByRole('treeitem', { name: `${name} folder` }).first()
+const folder = (section: string, name: string) =>
+  tree(section)
+    .getByRole('treeitem', { name: `${name} folder` })
+    .first()
 const fold = async (item: string): Promise<void> => {
   await h.page.getByRole('button', { name: 'Collapse or expand' }).click()
   await h.page.getByRole('menuitem', { name: item }).click()
@@ -49,7 +52,8 @@ test('F53-H1: Collapse all folders folds every local and remote folder, nested o
   await expect(folder('Local branches', 'deep')).toHaveAttribute('aria-expanded', 'true')
   await fold('Collapse all folders')
   for (const f of ['feature', 'fix', 'deep']) await expect(folder('Local branches', f)).toHaveAttribute('aria-expanded', 'false')
-  for (const r of ['origin', 'mirror']) await expect(tree('Remotes').getByRole('treeitem', { name: r, exact: true })).toHaveAttribute('aria-expanded', 'false')
+  for (const r of ['origin', 'mirror'])
+    await expect(tree('Remotes').getByRole('treeitem', { name: r, exact: true })).toHaveAttribute('aria-expanded', 'false')
   await expect(tree('Local branches').getByRole('treeitem', { name: /^feature\/a/ })).toHaveCount(0)
   await expect(tree('Local branches').getByRole('treeitem', { name: /^main/ })).toBeVisible()
 

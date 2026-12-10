@@ -1,6 +1,34 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ClipboardPaste, Combine, Copy, Eraser, FileDiff, FilePlus2, Focus, FolderPlus, GitCompare, GitBranch, GitMerge, GitPullRequestArrow, ListFilter, ListOrdered, Pencil, Plus, RotateCcw, Search, Tag, Trash2, Undo, Upload, UserPen } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  ClipboardPaste,
+  Combine,
+  Copy,
+  Eraser,
+  FileDiff,
+  FilePlus2,
+  Focus,
+  FolderPlus,
+  GitCompare,
+  GitBranch,
+  GitMerge,
+  GitPullRequestArrow,
+  ListFilter,
+  ListOrdered,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Tag,
+  Trash2,
+  Undo,
+  Upload,
+  UserPen
+} from 'lucide-react'
 import type { CommitRow, GraphColumn, GraphColumnKey, PullRequest, Ref } from '../../../shared/types'
 import { Avatar, Badge, ContextMenu, DropdownMenu, EmptyState, IconButton, RefPill, Tooltip, type MenuEntry } from '@/ui'
 import { cn } from '@/ui/cn'
@@ -13,7 +41,16 @@ import { webEntry } from '@/shell/webMenu'
 import type { Edge, RowLayout } from './lanes'
 import { DropMenu, type DropTarget } from './DropMenu'
 import { FilterBar } from './FilterBar'
-import { compareEntry, createPullEntry, mergeEntries, pullEntry, pushEntry, rebaseOntoEntry, resetToRemoteEntry, tagMenu } from '@/shell/refMenus'
+import {
+  compareEntry,
+  createPullEntry,
+  mergeEntries,
+  pullEntry,
+  pushEntry,
+  rebaseOntoEntry,
+  resetToRemoteEntry,
+  tagMenu
+} from '@/shell/refMenus'
 
 const ROW = 28 // matches --gc-graph-row-h
 const HEADER = 26 // --gc-list-row-h, the sticky column header
@@ -56,7 +93,16 @@ const Lanes = memo(function Lanes({ layout, kind, isHead }: { layout: RowLayout;
       {kind === 'wip' ? (
         <circle cx={cx} cy={ROW / 2} r={NODE_R} fill="var(--gc-color-bg)" stroke={color} strokeWidth={2} strokeDasharray="2.5 2" />
       ) : kind === 'stash' ? (
-        <rect x={cx - NODE_R} y={ROW / 2 - NODE_R} width={NODE_R * 2} height={NODE_R * 2} rx={1.5} fill="var(--gc-color-bg)" stroke={color} strokeWidth={2} />
+        <rect
+          x={cx - NODE_R}
+          y={ROW / 2 - NODE_R}
+          width={NODE_R * 2}
+          height={NODE_R * 2}
+          rx={1.5}
+          fill="var(--gc-color-bg)"
+          stroke={color}
+          strokeWidth={2}
+        />
       ) : (
         <circle cx={cx} cy={ROW / 2} r={NODE_R} fill={color} />
       )}
@@ -89,7 +135,14 @@ function refsBySha(refs: Ref[]): Map<string, DisplayRef[]> {
   }
   for (const r of refs) {
     if (r.kind === 'remote' && !merged.has(r.name)) {
-      add(r.sha, { key: r.name, name: r.short, label: r.short.slice((r.remote?.length ?? 0) + 1), kind: 'remote', remote: r.remote, isHead: false })
+      add(r.sha, {
+        key: r.name,
+        name: r.short,
+        label: r.short.slice((r.remote?.length ?? 0) + 1),
+        kind: 'remote',
+        remote: r.remote,
+        isHead: false
+      })
     } else if (r.kind === 'tag') add(r.sha, { key: r.name, name: r.short, label: r.short, kind: 'tag', isHead: false })
   }
   for (const list of map.values()) list.sort((a, b) => Number(b.isHead) - Number(a.isHead))
@@ -102,7 +155,12 @@ const columnNames: Record<GraphColumnKey, string> = { author: 'Author', date: 'D
  * The user's visible columns, and the width the rows need for all of them with at least ~240px of message. When the
  * graph is wide or the window narrow, the history scrolls sideways rather than dropping columns.
  */
-function useColumns(ref: React.RefObject<HTMLDivElement | null>, graphW: number, columns: GraphColumn[], savedRefsW: number | null): { refsW: number; shown: GraphColumn[]; minW: number } {
+function useColumns(
+  ref: React.RefObject<HTMLDivElement | null>,
+  graphW: number,
+  columns: GraphColumn[],
+  savedRefsW: number | null
+): { refsW: number; shown: GraphColumn[]; minW: number } {
   const [w, setW] = useState(1000)
   useLayoutEffect(() => {
     const el = ref.current
@@ -185,18 +243,43 @@ function RightEdgeHandle({
 }
 
 /** The Graph column's header: its handle moves a lane at a time, and double-click fits the lanes again. */
-function GraphHeader({ width, lanesW, onResize, onDone }: { width: number; lanesW: number; onResize: (w: number) => void; onDone: (w: number | null) => void }): React.JSX.Element {
+function GraphHeader({
+  width,
+  lanesW,
+  onResize,
+  onDone
+}: {
+  width: number
+  lanesW: number
+  onResize: (w: number) => void
+  onDone: (w: number | null) => void
+}): React.JSX.Element {
   const clamp = (n: number): number => Math.max(3 * LANE + 8, Math.min(Math.max(lanesW, MAX_GRAPH_W), Math.round(n)))
   return (
     <span role="columnheader" className="relative shrink-0 px-1" style={{ width }}>
       Graph
-      <RightEdgeHandle label="Resize the Graph column (double-click to fit the lanes)" width={width} step={LANE} clamp={clamp} onResize={onResize} onDone={onDone} />
+      <RightEdgeHandle
+        label="Resize the Graph column (double-click to fit the lanes)"
+        width={width}
+        step={LANE}
+        clamp={clamp}
+        onResize={onResize}
+        onDone={onDone}
+      />
     </span>
   )
 }
 
 /** Drag (or arrow keys) on a column's left edge to change its width. */
-function ColumnHeader({ col, onResize, onDone }: { col: GraphColumn; onResize: (w: number) => void; onDone: () => void }): React.JSX.Element {
+function ColumnHeader({
+  col,
+  onResize,
+  onDone
+}: {
+  col: GraphColumn
+  onResize: (w: number) => void
+  onDone: () => void
+}): React.JSX.Element {
   const start = useRef<{ x: number; w: number } | null>(null)
   const clamp = (n: number): number => Math.max(48, Math.min(480, Math.round(n)))
   return (
@@ -315,7 +398,11 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
       (c): MenuEntry => ({
         type: 'item',
         label: `${c.visible ? 'Hide' : 'Show'} the ${columnNames[c.key]} column`,
-        onSelect: () => act.setColumns(repoId, columns.map((x) => (x.key === c.key ? { ...x, visible: !x.visible } : x)))
+        onSelect: () =>
+          act.setColumns(
+            repoId,
+            columns.map((x) => (x.key === c.key ? { ...x, visible: !x.visible } : x))
+          )
       })
     ),
     { type: 'separator' },
@@ -328,13 +415,21 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
       }
       return [
         ...(i > 0 ? [{ type: 'item' as const, label: `Move ${columnNames[c.key]} left`, onSelect: () => move(i - 1) }] : []),
-        ...(i < columns.length - 1 ? [{ type: 'item' as const, label: `Move ${columnNames[c.key]} right`, onSelect: () => move(i + 1) }] : [])
+        ...(i < columns.length - 1
+          ? [{ type: 'item' as const, label: `Move ${columnNames[c.key]} right`, onSelect: () => move(i + 1) }]
+          : [])
       ]
     }),
     { type: 'separator' },
     { type: 'item', label: 'Reset columns', onSelect: () => act.setColumns(repoId, DEFAULT_COLUMNS) }
   ]
-  const v = useVirtualizer({ count: rows.length, getScrollElement: () => parentRef.current, estimateSize: () => ROW, overscan: 20, scrollPaddingStart: HEADER })
+  const v = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => ROW,
+    overscan: 20,
+    scrollPaddingStart: HEADER
+  })
   const items = v.getVirtualItems()
 
   useEffect(() => {
@@ -408,8 +503,7 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
       moveHere()
       setExtent(null)
       act.select(repoId, selected)
-    }
-    else if (e.key === 'Home' && e.ctrlKey) move(-rows.length)
+    } else if (e.key === 'Home' && e.ctrlKey) move(-rows.length)
     else if (e.key === 'End' && e.ctrlKey) move(rows.length)
     else if (e.key === 'PageDown') move(20)
     else if (e.key === 'PageUp') move(-20)
@@ -420,7 +514,11 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
       <div className="flex min-h-0 flex-1 flex-col">
         <FilterBar repoId={repoId} />
         <div className="grid flex-1 place-items-center">
-          <EmptyState icon={ListFilter} title="No commits match" body="Nothing in the history changes that path by that author. Try a shorter path or name." />
+          <EmptyState
+            icon={ListFilter}
+            title="No commits match"
+            body="Nothing in the history changes that path by that author. Try a shorter path or name."
+          />
         </div>
       </div>
     )
@@ -454,11 +552,22 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
       >
         {/* The column header is the grid's first row, kept in view while the history scrolls. */}
         <ContextMenu items={headerMenu}>
-          <div role="row" aria-rowindex={1} aria-label="Columns (right-click to show or hide)" className="sticky top-0 z-(--gc-z-panel) flex h-(--gc-list-row-h) shrink-0 items-center border-b border-border bg-surface text-xs text-muted select-none" style={{ minWidth: cols.minW }}>
+          <div
+            role="row"
+            aria-rowindex={1}
+            aria-label="Columns (right-click to show or hide)"
+            className="sticky top-0 z-(--gc-z-panel) flex h-(--gc-list-row-h) shrink-0 items-center border-b border-border bg-surface text-xs text-muted select-none"
+            style={{ minWidth: cols.minW }}
+          >
             <span role="columnheader" className="relative flex shrink-0 items-center gap-1 px-2" style={{ width: cols.refsW }}>
               <span className="flex-1 truncate">Branch / tag</span>
               <Tooltip content={focusHead ? 'Show every branch again' : 'Show only this branch, what it tracks, and main'}>
-                <IconButton label="Focus on this branch" size="sm" pressed={focusHead} onClick={() => void act.setFocusHead(repoId, !focusHead)}>
+                <IconButton
+                  label="Focus on this branch"
+                  size="sm"
+                  pressed={focusHead}
+                  onClick={() => void act.setFocusHead(repoId, !focusHead)}
+                >
                   <Focus size={12} />
                 </IconButton>
               </Tooltip>
@@ -483,7 +592,9 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
                 act.setGraphWidth(repoId, w)
               }}
             />
-            <span role="columnheader" className="min-w-0 flex-1 px-2">Message</span>
+            <span role="columnheader" className="min-w-0 flex-1 px-2">
+              Message
+            </span>
             {cols.shown.map((c) => (
               <ColumnHeader key={c.key} col={c} onResize={(w) => resize(c.key, w)} onDone={commitDraft} />
             ))}
@@ -497,7 +608,9 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
             const isSel = multi.length ? multiSet.has(row.sha) : row.sha === selected
             const mark = bisectMarks?.get(row.sha)
             const dimmed =
-              (hitSet && row.kind === 'commit' && !hitSet.has(row.sha)) || (lit && !lit.has(row.sha)) || (inQuestion && row.kind === 'commit' && !mark && !inQuestion.has(row.sha))
+              (hitSet && row.kind === 'commit' && !hitSet.has(row.sha)) ||
+              (lit && !lit.has(row.sha)) ||
+              (inQuestion && row.kind === 'commit' && !mark && !inQuestion.has(row.sha))
             const isHead = row.kind === 'commit' && row.sha === refs?.head.sha
             const label =
               row.kind === 'wip'
@@ -506,7 +619,14 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
                   ? `Stash: ${row.summary}`
                   : `${row.summary}, by ${row.authorName}, ${relativeTime(row.authorTime)}${rowRefs.length ? `, on ${rowRefs.map((r) => r.name).join(' and ')}` : ''}${mark && bisect ? `, bisect: ${mark === 'first' ? `first ${bisect.terms.bad}` : mark === 'skip' ? 'skipped' : bisect.terms[mark]}` : ''}`
             return (
-              <ContextMenu key={row.sha} items={multi.length && multiSet.has(row.sha) ? multiMenu(repoId, multi, line, headBranch, filtered) : rowMenu(repoId, row, rowRefs, headBranch, refs?.head.sha ?? null, line, bySha, filtered)}>
+              <ContextMenu
+                key={row.sha}
+                items={
+                  multi.length && multiSet.has(row.sha)
+                    ? multiMenu(repoId, multi, line, headBranch, filtered)
+                    : rowMenu(repoId, row, rowRefs, headBranch, refs?.head.sha ?? null, line, bySha, filtered)
+                }
+              >
                 <div
                   role="row"
                   aria-rowindex={it.index + 2}
@@ -537,7 +657,14 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
                     onMouseLeave={() => setHoverSha(null)}
                   >
                     {rowRefs.slice(0, 1).map((r) => (
-                      <DraggableRef key={r.key} r={r} lane={lay?.color ?? 0} onDrop={(t) => setDrop(t)} repoId={repoId} pr={pulls?.state === 'ok' ? act.pullFor(repoId, r.name) : undefined} />
+                      <DraggableRef
+                        key={r.key}
+                        r={r}
+                        lane={lay?.color ?? 0}
+                        onDrop={(t) => setDrop(t)}
+                        repoId={repoId}
+                        pr={pulls?.state === 'ok' ? act.pullFor(repoId, r.name) : undefined}
+                      />
                     ))}
                     {rowRefs.length > 1 ? (
                       // Only the first branch gets a pill; the rest are one click away, with the same actions as the row menu.
@@ -545,15 +672,23 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
                         trigger={
                           <button
                             type="button"
-                            aria-label={`${rowRefs.length - 1} more on this commit: ${rowRefs.slice(1).map((r) => r.name).join(', ')}`}
-                            title={rowRefs.slice(1).map((r) => r.name).join(', ')}
+                            aria-label={`${rowRefs.length - 1} more on this commit: ${rowRefs
+                              .slice(1)
+                              .map((r) => r.name)
+                              .join(', ')}`}
+                            title={rowRefs
+                              .slice(1)
+                              .map((r) => r.name)
+                              .join(', ')}
                             onClick={(e) => e.stopPropagation()}
                             className="shrink-0 rounded-pill border border-border bg-surface-raised px-1.5 text-xs text-muted hover:bg-row-hover hover:text-text"
                           >
                             +{rowRefs.length - 1}
                           </button>
                         }
-                        items={rowMenu(repoId, row, rowRefs.slice(1), headBranch, refs?.head.sha ?? null, line, bySha, filtered).filter((e) => e.type === 'sub')}
+                        items={rowMenu(repoId, row, rowRefs.slice(1), headBranch, refs?.head.sha ?? null, line, bySha, filtered).filter(
+                          (e) => e.type === 'sub'
+                        )}
                       />
                     ) : null}
                   </div>
@@ -584,7 +719,12 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
                   </div>
                   {cols.shown.map((c) =>
                     c.key === 'author' ? (
-                      <div key="author" role="gridcell" className="flex shrink-0 items-center gap-1.5 overflow-hidden px-2" style={{ width: c.width }}>
+                      <div
+                        key="author"
+                        role="gridcell"
+                        className="flex shrink-0 items-center gap-1.5 overflow-hidden px-2"
+                        style={{ width: c.width }}
+                      >
                         {row.kind === 'commit' ? (
                           <>
                             <Avatar name={row.authorName} email={row.authorEmail} decorative />
@@ -593,11 +733,22 @@ export function GraphView({ repoId }: { repoId: string }): React.JSX.Element {
                         ) : null}
                       </div>
                     ) : c.key === 'date' ? (
-                      <div key="date" role="gridcell" className="shrink-0 truncate px-2 text-sm text-muted" style={{ width: c.width }} title={row.authorTime ? fullDate(row.authorTime) : undefined}>
+                      <div
+                        key="date"
+                        role="gridcell"
+                        className="shrink-0 truncate px-2 text-sm text-muted"
+                        style={{ width: c.width }}
+                        title={row.authorTime ? fullDate(row.authorTime) : undefined}
+                      >
                         {row.authorTime ? relativeTime(row.authorTime) : ''}
                       </div>
                     ) : (
-                      <div key="sha" role="gridcell" className="shrink-0 truncate px-2 font-mono text-xs text-muted" style={{ width: c.width }}>
+                      <div
+                        key="sha"
+                        role="gridcell"
+                        className="shrink-0 truncate px-2 font-mono text-xs text-muted"
+                        style={{ width: c.width }}
+                      >
                         {row.kind === 'commit' ? shortSha(row.sha) : ''}
                       </div>
                     )
@@ -634,7 +785,19 @@ function GraphSkeleton(): React.JSX.Element {
   )
 }
 
-function DraggableRef({ r, lane, onDrop, repoId, pr }: { r: DisplayRef; lane: number; onDrop: (t: DropTarget) => void; repoId: string; /** The pull request this branch is for. */ pr?: PullRequest }): React.JSX.Element {
+function DraggableRef({
+  r,
+  lane,
+  onDrop,
+  repoId,
+  pr
+}: {
+  r: DisplayRef
+  lane: number
+  onDrop: (t: DropTarget) => void
+  repoId: string /** The pull request this branch is for. */
+  pr?: PullRequest
+}): React.JSX.Element {
   const [over, setOver] = useState(false)
   const canDrag = r.kind !== 'tag'
   return (
@@ -654,7 +817,11 @@ function DraggableRef({ r, lane, onDrop, repoId, pr }: { r: DisplayRef; lane: nu
       // A remote branch's label checks it out: its local branch moves up to it, or (asking first) is reset to it.
       data-remote-label={r.kind === 'remote' ? '' : undefined}
       title={r.kind === 'remote' ? `Click to check out ${r.name}` : undefined}
-      onClick={r.kind === 'remote' ? (e) => e.detail === 1 && void act.fastForwardTo(repoId, r.name, { checkout: true, resetFirst: true }) : undefined}
+      onClick={
+        r.kind === 'remote'
+          ? (e) => e.detail === 1 && void act.fastForwardTo(repoId, r.name, { checkout: true, resetFirst: true })
+          : undefined
+      }
       onDrop={(e) => {
         setOver(false)
         const data = e.dataTransfer.getData('application/x-caboose-ref')
@@ -663,7 +830,11 @@ function DraggableRef({ r, lane, onDrop, repoId, pr }: { r: DisplayRef; lane: nu
         if (src.repoId !== repoId || src.name === r.name) return
         onDrop({ source: src.name, sourceKind: src.kind, target: r.name, targetKind: r.kind, x: e.clientX, y: e.clientY })
       }}
-      className={cn('inline-flex min-w-0 items-center rounded-sm', r.kind === 'remote' && 'cursor-pointer', over && 'outline-2 outline-dashed outline-accent')}
+      className={cn(
+        'inline-flex min-w-0 items-center rounded-sm',
+        r.kind === 'remote' && 'cursor-pointer',
+        over && 'outline-2 outline-dashed outline-accent'
+      )}
     >
       <RefPill name={r.label} kind={r.kind} remote={r.remote} lane={lane} current={r.isHead} />
       {pr ? (
@@ -677,10 +848,25 @@ function DraggableRef({ r, lane, onDrop, repoId, pr }: { r: DisplayRef; lane: nu
 
 export function stashMenu(repoId: string, sha: string, label: string): MenuEntry[] {
   return [
-    { type: 'item', label: 'Pop (apply and delete)', icon: <ArchiveRestore size={14} />, onSelect: () => void act.stashApply(repoId, sha, true) },
+    {
+      type: 'item',
+      label: 'Pop (apply and delete)',
+      icon: <ArchiveRestore size={14} />,
+      onSelect: () => void act.stashApply(repoId, sha, true)
+    },
     { type: 'item', label: 'Apply (keep the stash)', onSelect: () => void act.stashApply(repoId, sha, false) },
-    { type: 'item', label: 'Rename…', icon: <Pencil size={14} />, onSelect: () => act.openDialog({ kind: 'renameStash', repoId, sha, message: label.replace(/^On [^:]+: /, '') }) },
-    { type: 'item', label: 'Create a branch from this stash…', icon: <GitBranch size={14} />, onSelect: () => act.openDialog({ kind: 'stashBranch', repoId, sha, label: label.replace(/^On [^:]+: /, '') }) },
+    {
+      type: 'item',
+      label: 'Rename…',
+      icon: <Pencil size={14} />,
+      onSelect: () => act.openDialog({ kind: 'renameStash', repoId, sha, message: label.replace(/^On [^:]+: /, '') })
+    },
+    {
+      type: 'item',
+      label: 'Create a branch from this stash…',
+      icon: <GitBranch size={14} />,
+      onSelect: () => act.openDialog({ kind: 'stashBranch', repoId, sha, label: label.replace(/^On [^:]+: /, '') })
+    },
     { type: 'separator' },
     { type: 'item', label: 'Delete stash…', danger: true, icon: <Trash2 size={14} />, onSelect: () => act.stashDrop(repoId, sha, label) }
   ]
@@ -693,7 +879,8 @@ export function squashProblem(shas: string[], line: string[], parentsOf: (sha: s
   if (idx.some((v, i) => i > 0 && v !== idx[i - 1] + 1)) return 'Pick commits that sit next to each other.'
   if (shas.some((s) => (parentsOf(s)?.length ?? 1) > 1)) return 'Merge commits can’t be squashed here.'
   if (shas.some((s) => parentsOf(s)?.length === 0)) return 'The very first commit can’t be squashed into.'
-  if (line.slice(0, idx[0]).some((s) => (parentsOf(s)?.length ?? 1) > 1)) return 'There’s a merge commit after these on the branch, and squashing would flatten it.'
+  if (line.slice(0, idx[0]).some((s) => (parentsOf(s)?.length ?? 1) > 1))
+    return 'There’s a merge commit after these on the branch, and squashing would flatten it.'
   return null
 }
 
@@ -707,8 +894,18 @@ function authorMenu(repoId: string, shas: string[], why: string | null): MenuEnt
     items: [
       ...off,
       { type: 'item', label: 'Reset author to you', disabled: !!why, onSelect: () => act.setAuthorship(repoId, shas, { kind: 'reset' }) },
-      { type: 'item', label: 'Set author…', disabled: !!why, onSelect: () => act.openDialog({ kind: 'author', repoId, shas, mode: 'set' }) },
-      { type: 'item', label: 'Add co-author…', disabled: !!why, onSelect: () => act.openDialog({ kind: 'author', repoId, shas, mode: 'coAuthor' }) }
+      {
+        type: 'item',
+        label: 'Set author…',
+        disabled: !!why,
+        onSelect: () => act.openDialog({ kind: 'author', repoId, shas, mode: 'set' })
+      },
+      {
+        type: 'item',
+        label: 'Add co-author…',
+        disabled: !!why,
+        onSelect: () => act.openDialog({ kind: 'author', repoId, shas, mode: 'coAuthor' })
+      }
     ]
   }
 }
@@ -726,7 +923,12 @@ function authorProblem(shas: string[], line: string[], parentsOf: (sha: string) 
 
 /** Stands in for the commands that rewrite the branch while a filter hides commits on it. */
 const clearToEdit = (repoId: string, here: string): MenuEntry[] => [
-  { type: 'item', label: `Clear the filter to edit commits on ${here}`, icon: <ListFilter size={14} />, onSelect: () => act.setFilter(repoId, null) },
+  {
+    type: 'item',
+    label: `Clear the filter to edit commits on ${here}`,
+    icon: <ListFilter size={14} />,
+    onSelect: () => act.setFilter(repoId, null)
+  },
   { type: 'separator' }
 ]
 
@@ -739,14 +941,50 @@ function multiMenu(repoId: string, shas: string[], line: string[], headBranch: s
   const offLine = shas.every((s) => !line.includes(s))
   return [
     ...(filtered ? clearToEdit(repoId, here) : []),
-    { type: 'item', label: `Squash ${shas.length} commits into one…`, icon: <Combine size={14} />, disabled: !!squashProblem(shas, line, parentsOf), onSelect: () => void act.askSquash(repoId, shas) },
-    { type: 'item', label: `Rebase these ${shas.length} commits…`, icon: <ListOrdered size={14} />, disabled: !onLine, onSelect: () => act.rebaseRange(repoId, shas) },
-    { type: 'item', label: `Cherry-pick ${shas.length} commits onto ${here}`, icon: <GitPullRequestArrow size={14} />, disabled: !offLine, onSelect: () => void act.cherryPick(repoId, [...shas].reverse()) },
-    ...(shas.length === 2 ? [{ type: 'item' as const, label: 'Compare these two commits', icon: <GitCompare size={14} />, onSelect: () => act.compareCommits(repoId, shas) }] : []),
+    {
+      type: 'item',
+      label: `Squash ${shas.length} commits into one…`,
+      icon: <Combine size={14} />,
+      disabled: !!squashProblem(shas, line, parentsOf),
+      onSelect: () => void act.askSquash(repoId, shas)
+    },
+    {
+      type: 'item',
+      label: `Rebase these ${shas.length} commits…`,
+      icon: <ListOrdered size={14} />,
+      disabled: !onLine,
+      onSelect: () => act.rebaseRange(repoId, shas)
+    },
+    {
+      type: 'item',
+      label: `Cherry-pick ${shas.length} commits onto ${here}`,
+      icon: <GitPullRequestArrow size={14} />,
+      disabled: !offLine,
+      onSelect: () => void act.cherryPick(repoId, [...shas].reverse())
+    },
+    ...(shas.length === 2
+      ? [
+          {
+            type: 'item' as const,
+            label: 'Compare these two commits',
+            icon: <GitCompare size={14} />,
+            onSelect: () => act.compareCommits(repoId, shas)
+          }
+        ]
+      : []),
     ...(onLine ? [authorMenu(repoId, shas, authorProblem(shas, line, parentsOf))] : []),
     { type: 'separator' },
-    patchMenu(repoId, shas, shas.some((s) => (parentsOf(s)?.length ?? 0) > 1)),
-    { type: 'item', label: 'Copy commit SHAs', icon: <Copy size={14} />, onSelect: () => void navigator.clipboard.writeText(shas.join('\n')) },
+    patchMenu(
+      repoId,
+      shas,
+      shas.some((s) => (parentsOf(s)?.length ?? 0) > 1)
+    ),
+    {
+      type: 'item',
+      label: 'Copy commit SHAs',
+      icon: <Copy size={14} />,
+      onSelect: () => void navigator.clipboard.writeText(shas.join('\n'))
+    },
     { type: 'item', label: 'Clear the selection', shortcut: 'Esc', onSelect: () => act.select(repoId, shas[0]) }
   ]
 }
@@ -760,22 +998,60 @@ function patchMenu(repoId: string, shas: string[], merge: boolean): MenuEntry {
     items: merge
       ? [{ type: 'item', label: 'Merge commits can’t be made into patches', disabled: true }]
       : [
-          { type: 'item', label: shas.length === 1 ? 'Copy as patch' : `Copy ${shas.length} commits as patch`, onSelect: () => void act.copyCommitsPatch(repoId, shas) },
+          {
+            type: 'item',
+            label: shas.length === 1 ? 'Copy as patch' : `Copy ${shas.length} commits as patch`,
+            onSelect: () => void act.copyCommitsPatch(repoId, shas)
+          },
           { type: 'item', label: 'Save as patch file…', onSelect: () => void act.saveCommitsPatch(repoId, shas) }
         ]
   }
 }
 
-function rowMenu(repoId: string, row: CommitRow, refs: DisplayRef[], headBranch: string | null, headSha: string | null, line: string[], bySha: Map<string, CommitRow>, filtered: boolean): MenuEntry[] {
+function rowMenu(
+  repoId: string,
+  row: CommitRow,
+  refs: DisplayRef[],
+  headBranch: string | null,
+  headSha: string | null,
+  line: string[],
+  bySha: Map<string, CommitRow>,
+  filtered: boolean
+): MenuEntry[] {
   if (row.kind === 'wip') {
     return [
       { type: 'item', label: 'Stage all changes', onSelect: () => void act.stage(repoId, 'all') },
-      { type: 'item', label: 'Find the commit these changes belong to', icon: <Search size={14} />, onSelect: () => void act.findFixupTarget(repoId) },
+      {
+        type: 'item',
+        label: 'Find the commit these changes belong to',
+        icon: <Search size={14} />,
+        onSelect: () => void act.findFixupTarget(repoId)
+      },
       { type: 'item', label: 'Stash changes…', icon: <Archive size={14} />, onSelect: () => act.openDialog({ kind: 'stash', repoId }) },
-      { type: 'item', label: 'Copy all changes as patch', icon: <FileDiff size={14} />, onSelect: () => void act.copyChangesPatch(repoId, 'all') },
-      { type: 'item', label: 'Apply a patch…', icon: <ClipboardPaste size={14} />, onSelect: () => act.openDialog({ kind: 'applyPatch', repoId }) },
-      { type: 'item', label: 'Remove untracked files…', icon: <Eraser size={14} />, onSelect: () => act.openDialog({ kind: 'clean', repoId, untrackedOnly: true }) },
-      { type: 'item', label: 'Clean up the working tree…', icon: <Eraser size={14} />, onSelect: () => act.openDialog({ kind: 'clean', repoId }) },
+      {
+        type: 'item',
+        label: 'Copy all changes as patch',
+        icon: <FileDiff size={14} />,
+        onSelect: () => void act.copyChangesPatch(repoId, 'all')
+      },
+      {
+        type: 'item',
+        label: 'Apply a patch…',
+        icon: <ClipboardPaste size={14} />,
+        onSelect: () => act.openDialog({ kind: 'applyPatch', repoId })
+      },
+      {
+        type: 'item',
+        label: 'Remove untracked files…',
+        icon: <Eraser size={14} />,
+        onSelect: () => act.openDialog({ kind: 'clean', repoId, untrackedOnly: true })
+      },
+      {
+        type: 'item',
+        label: 'Clean up the working tree…',
+        icon: <Eraser size={14} />,
+        onSelect: () => act.openDialog({ kind: 'clean', repoId })
+      },
       { type: 'item', label: 'Discard all changes…', danger: true, icon: <Trash2 size={14} />, onSelect: () => act.discard(repoId, 'all') }
     ]
   }
@@ -784,10 +1060,21 @@ function rowMenu(repoId: string, row: CommitRow, refs: DisplayRef[], headBranch:
   const remotes = useApp.getState().repos[repoId]?.refs?.remotes ?? []
   for (const r of refs.filter((x) => x.kind !== 'tag')) {
     const items: MenuEntry[] = []
-    if (!r.isHead) items.push({ type: 'item', label: `Check out ${r.name}`, icon: <GitBranch size={14} />, onSelect: () => void act.checkout(repoId, r.name) })
+    if (!r.isHead)
+      items.push({
+        type: 'item',
+        label: `Check out ${r.name}`,
+        icon: <GitBranch size={14} />,
+        onSelect: () => void act.checkout(repoId, r.name)
+      })
     if (headBranch && !r.isHead) {
       items.push(...mergeEntries(repoId, r.name, headBranch, true))
-      items.push({ type: 'item', label: `Rebase ${headBranch} onto ${r.name}`, icon: <GitPullRequestArrow size={14} />, onSelect: () => void act.rebaseOnto(repoId, headBranch, r.name) })
+      items.push({
+        type: 'item',
+        label: `Rebase ${headBranch} onto ${r.name}`,
+        icon: <GitPullRequestArrow size={14} />,
+        onSelect: () => void act.rebaseOnto(repoId, headBranch, r.name)
+      })
       items.push(rebaseOntoEntry(repoId, headBranch, r.name))
       items.push(compareEntry(repoId, headBranch, r.name))
     }
@@ -797,44 +1084,118 @@ function rowMenu(repoId: string, row: CommitRow, refs: DisplayRef[], headBranch:
       if (reset) items.push(reset)
     }
     if (r.local) {
-      items.push(pullEntry(repoId, { name: r.name, isHead: r.isHead, upstream: r.local.upstream, upstreamGone: r.local.upstreamGone, worktree: r.local.worktree }))
+      items.push(
+        pullEntry(repoId, {
+          name: r.name,
+          isHead: r.isHead,
+          upstream: r.local.upstream,
+          upstreamGone: r.local.upstreamGone,
+          worktree: r.local.worktree
+        })
+      )
       items.push(pushEntry(repoId, { name: r.name, isHead: r.isHead, upstream: r.local.upstream }, remotes))
       const pr = createPullEntry(repoId, r.name)
       if (pr) items.push(pr)
       items.push({ type: 'item', label: 'Rename…', onSelect: () => act.openDialog({ kind: 'renameBranch', repoId, name: r.name }) })
-      items.push({ type: 'item', label: 'Delete…', danger: true, icon: <Trash2 size={14} />, disabled: r.isHead, onSelect: () => act.deleteBranch(repoId, r.name) })
+      items.push({
+        type: 'item',
+        label: 'Delete…',
+        danger: true,
+        icon: <Trash2 size={14} />,
+        disabled: r.isHead,
+        onSelect: () => act.deleteBranch(repoId, r.name)
+      })
     }
     if (r.kind === 'remote' || (r.local?.upstream && !r.local.upstreamGone)) items.push(webEntry(repoId, { branch: r.name }))
     const onRemote = act.remoteBranchOf(repoId, r.kind === 'remote' ? r.key : r.local?.upstream)
     if (onRemote) {
-      items.push({ type: 'item', label: `Delete ${onRemote.remote}/${onRemote.name}…`, danger: true, icon: <Trash2 size={14} />, onSelect: () => act.deleteRemoteBranch(repoId, onRemote.remote, onRemote.name) })
+      items.push({
+        type: 'item',
+        label: `Delete ${onRemote.remote}/${onRemote.name}…`,
+        danger: true,
+        icon: <Trash2 size={14} />,
+        onSelect: () => act.deleteRemoteBranch(repoId, onRemote.remote, onRemote.name)
+      })
     }
     // As in the branches panel and a tag's menu. The name as the submenu shows it: "origin/x" for a remote branch.
-    items.push({ type: 'separator' }, { type: 'item', label: 'Copy name', icon: <Copy size={14} />, onSelect: () => void navigator.clipboard.writeText(r.name) })
+    items.push(
+      { type: 'separator' },
+      { type: 'item', label: 'Copy name', icon: <Copy size={14} />, onSelect: () => void navigator.clipboard.writeText(r.name) }
+    )
     entries.push({ type: 'sub', label: r.name, icon: <GitBranch size={14} />, items })
   }
-  for (const r of refs.filter((x) => x.kind === 'tag')) entries.push({ type: 'sub', label: r.name, icon: <Tag size={14} />, items: tagMenu(repoId, r.name, remotes) })
+  for (const r of refs.filter((x) => x.kind === 'tag'))
+    entries.push({ type: 'sub', label: r.name, icon: <Tag size={14} />, items: tagMenu(repoId, r.name, remotes) })
   if (entries.length) entries.push({ type: 'separator' })
   const short = shortSha(row.sha)
   const here = headBranch ?? 'HEAD'
   const isHead = row.sha === headSha
   entries.push(
-    { type: 'item', label: 'Create branch here…', icon: <Plus size={14} />, shortcut: keyFor('new-branch'), onSelect: () => act.openDialog({ kind: 'createBranch', repoId, at: row.sha, atLabel: short }) },
-    { type: 'item', label: 'New worktree here…', icon: <FolderPlus size={14} />, onSelect: () => act.openDialog({ kind: 'addWorktree', repoId, at: row.sha, atLabel: short }) },
-    { type: 'item', label: 'Create tag here…', icon: <Tag size={14} />, onSelect: () => act.openDialog({ kind: 'createTag', repoId, at: row.sha, atLabel: short }) },
+    {
+      type: 'item',
+      label: 'Create branch here…',
+      icon: <Plus size={14} />,
+      shortcut: keyFor('new-branch'),
+      onSelect: () => act.openDialog({ kind: 'createBranch', repoId, at: row.sha, atLabel: short })
+    },
+    {
+      type: 'item',
+      label: 'New worktree here…',
+      icon: <FolderPlus size={14} />,
+      onSelect: () => act.openDialog({ kind: 'addWorktree', repoId, at: row.sha, atLabel: short })
+    },
+    {
+      type: 'item',
+      label: 'Create tag here…',
+      icon: <Tag size={14} />,
+      onSelect: () => act.openDialog({ kind: 'createTag', repoId, at: row.sha, atLabel: short })
+    },
     { type: 'item', label: 'Check out this commit (detached)', onSelect: () => void act.checkout(repoId, row.sha) },
     { type: 'separator' }
   )
   if (!isHead && headSha) {
     entries.push(
-      { type: 'item', label: `Cherry-pick onto ${here}`, icon: <GitPullRequestArrow size={14} />, onSelect: () => void act.cherryPick(repoId, [row.sha]) },
-      { type: 'item', label: `Pick several commits up to here…`, icon: <ListOrdered size={14} />, onSelect: () => act.setCenter(repoId, { kind: 'cherry', tip: row.sha, tipLabel: short }) },
-      { type: 'item', label: `Rewrite ${here} after this commit…`, icon: <ListOrdered size={14} />, onSelect: () => act.setCenter(repoId, { kind: 'rebase', onto: row.sha, ontoLabel: short }) },
+      {
+        type: 'item',
+        label: `Cherry-pick onto ${here}`,
+        icon: <GitPullRequestArrow size={14} />,
+        onSelect: () => void act.cherryPick(repoId, [row.sha])
+      },
+      {
+        type: 'item',
+        label: `Pick several commits up to here…`,
+        icon: <ListOrdered size={14} />,
+        onSelect: () => act.setCenter(repoId, { kind: 'cherry', tip: row.sha, tipLabel: short })
+      },
+      {
+        type: 'item',
+        label: `Rewrite ${here} after this commit…`,
+        icon: <ListOrdered size={14} />,
+        onSelect: () => act.setCenter(repoId, { kind: 'rebase', onto: row.sha, ontoLabel: short })
+      },
       ...(headBranch && line.includes(row.sha)
-        ? [{ type: 'item' as const, label: `Move ${here}’s commits after this onto…`, icon: <GitPullRequestArrow size={14} />, onSelect: () => act.openDialog({ kind: 'rebaseFrom', repoId, from: row.sha, fromLabel: short }) }]
+        ? [
+            {
+              type: 'item' as const,
+              label: `Move ${here}’s commits after this onto…`,
+              icon: <GitPullRequestArrow size={14} />,
+              onSelect: () => act.openDialog({ kind: 'rebaseFrom', repoId, from: row.sha, fromLabel: short })
+            }
+          ]
         : []),
-      { type: 'item', label: `Reset ${here} to this commit…`, icon: <RotateCcw size={14} />, onSelect: () => act.openDialog({ kind: 'reset', repoId, target: row.sha, targetLabel: short }) },
-      { type: 'item', label: `Compare with ${here}`, icon: <GitCompare size={14} />, onSelect: () => act.setCenter(repoId, { kind: 'compare', base: row.sha, target: headBranch ?? headSha, baseLabel: short, targetLabel: here }) }
+      {
+        type: 'item',
+        label: `Reset ${here} to this commit…`,
+        icon: <RotateCcw size={14} />,
+        onSelect: () => act.openDialog({ kind: 'reset', repoId, target: row.sha, targetLabel: short })
+      },
+      {
+        type: 'item',
+        label: `Compare with ${here}`,
+        icon: <GitCompare size={14} />,
+        onSelect: () =>
+          act.setCenter(repoId, { kind: 'compare', base: row.sha, target: headBranch ?? headSha, baseLabel: short, targetLabel: here })
+      }
     )
   }
   const at = line.indexOf(row.sha)
@@ -846,17 +1207,58 @@ function rowMenu(repoId: string, row: CommitRow, refs: DisplayRef[], headBranch:
     // A merge between this commit and the tip would be flattened by the rebase underneath, so none of these apply.
     const mergeAfter = line.slice(0, at).some((s) => isMerge(s))
     entries.push(
-      { type: 'item', label: 'Edit message…', icon: <Pencil size={14} />, disabled: row.parents.length > 1 || mergeAfter, onSelect: () => act.editMessage(repoId, row.sha) },
-      { type: 'item', label: 'Move commit up', icon: <ArrowUp size={14} />, disabled: !newer || mergeAfter || isMerge(row.sha), onSelect: () => act.moveCommit(repoId, row.sha, 'up') },
+      {
+        type: 'item',
+        label: 'Edit message…',
+        icon: <Pencil size={14} />,
+        disabled: row.parents.length > 1 || mergeAfter,
+        onSelect: () => act.editMessage(repoId, row.sha)
+      },
+      {
+        type: 'item',
+        label: 'Move commit up',
+        icon: <ArrowUp size={14} />,
+        disabled: !newer || mergeAfter || isMerge(row.sha),
+        onSelect: () => act.moveCommit(repoId, row.sha, 'up')
+      },
       // Moving below the first commit isn't possible: the older neighbour needs a parent too.
-      { type: 'item', label: 'Move commit down', icon: <ArrowDown size={14} />, disabled: !older || mergeAfter || isMerge(row.sha) || isMerge(older), onSelect: () => act.moveCommit(repoId, row.sha, 'down') },
-      authorMenu(repoId, [row.sha], authorProblem([row.sha], line, (s) => bySha.get(s)?.parents)),
+      {
+        type: 'item',
+        label: 'Move commit down',
+        icon: <ArrowDown size={14} />,
+        disabled: !older || mergeAfter || isMerge(row.sha) || isMerge(older),
+        onSelect: () => act.moveCommit(repoId, row.sha, 'down')
+      },
+      authorMenu(
+        repoId,
+        [row.sha],
+        authorProblem([row.sha], line, (s) => bySha.get(s)?.parents)
+      ),
       { type: 'separator' },
       // Not the very first commit: the rebase that folds them in starts from its parent.
-      { type: 'item', label: 'Amend staged changes into this commit', icon: <FilePlus2 size={14} />, disabled: !staged || mergeAfter || isMerge(row.sha) || !row.parents.length, onSelect: () => act.amendInto(repoId, row.sha) },
-      { type: 'item', label: 'Create fixup commit for this commit', icon: <Plus size={14} />, disabled: !staged, onSelect: () => void act.fixupCommit(repoId, row.sha) },
+      {
+        type: 'item',
+        label: 'Amend staged changes into this commit',
+        icon: <FilePlus2 size={14} />,
+        disabled: !staged || mergeAfter || isMerge(row.sha) || !row.parents.length,
+        onSelect: () => act.amendInto(repoId, row.sha)
+      },
+      {
+        type: 'item',
+        label: 'Create fixup commit for this commit',
+        icon: <Plus size={14} />,
+        disabled: !staged,
+        onSelect: () => void act.fixupCommit(repoId, row.sha)
+      },
       ...(line.some((s) => act.isFixup(bySha.get(s)?.summary ?? ''))
-        ? [{ type: 'item' as const, label: 'Squash fixup commits into their commits', icon: <Combine size={14} />, onSelect: () => act.autosquash(repoId) }]
+        ? [
+            {
+              type: 'item' as const,
+              label: 'Squash fixup commits into their commits',
+              icon: <Combine size={14} />,
+              onSelect: () => act.autosquash(repoId)
+            }
+          ]
         : []),
       { type: 'separator' }
     )
@@ -877,8 +1279,18 @@ function rowMenu(repoId: string, row: CommitRow, refs: DisplayRef[], headBranch:
     )
   }
   entries.push(
-    { type: 'item', label: 'Revert this commit', icon: <Undo size={14} />, onSelect: () => act.revert(repoId, row.sha, row.parents.length > 1) },
-    { type: 'item', label: `Show only commits by ${row.authorName}`, icon: <ListFilter size={14} />, onSelect: () => act.setFilter(repoId, { author: row.authorName }) },
+    {
+      type: 'item',
+      label: 'Revert this commit',
+      icon: <Undo size={14} />,
+      onSelect: () => act.revert(repoId, row.sha, row.parents.length > 1)
+    },
+    {
+      type: 'item',
+      label: `Show only commits by ${row.authorName}`,
+      icon: <ListFilter size={14} />,
+      onSelect: () => act.setFilter(repoId, { author: row.authorName })
+    },
     { type: 'separator' },
     ...(remotes.length ? [webEntry(repoId, { sha: row.sha })] : []),
     patchMenu(repoId, [row.sha], row.parents.length > 1),

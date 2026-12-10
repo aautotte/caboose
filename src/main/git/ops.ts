@@ -146,7 +146,11 @@ function patchProblem(out: string): string {
   const lines = out
     .split(/\r?\n/)
     .map((l) => l.replace(/^(error|fatal): /, '').trim())
-    .filter((l) => l && !/^(hint:|Patch failed at|Use 'git am|When you have resolved|If you prefer|To restore the original|The copy of the patch)/.test(l))
+    .filter(
+      (l) =>
+        l &&
+        !/^(hint:|Patch failed at|Use 'git am|When you have resolved|If you prefer|To restore the original|The copy of the patch)/.test(l)
+    )
   return lines.length ? `It doesn’t apply: ${lines.slice(0, 2).join('. ')}.`.replace(/\.\./g, '.') : 'It doesn’t apply here.'
 }
 
@@ -201,7 +205,13 @@ export class RepoOps {
 
   /** Runs git and hands back its output and exit code whatever they are, for reading git's own messages. */
   private raw(args: string[], opts: Partial<RunOptions> = {}): Promise<RunResult> {
-    return this.runner.run({ cwd: this.repo.path, repoId: this.repo.id, args, okCodes: Array.from({ length: 128 }, (_, i) => i + 1), ...opts })
+    return this.runner.run({
+      cwd: this.repo.path,
+      repoId: this.repo.id,
+      args,
+      okCodes: Array.from({ length: 128 }, (_, i) => i + 1),
+      ...opts
+    })
   }
 
   // ---------- validation ----------
@@ -254,7 +264,10 @@ export class RepoOps {
       })
     // Asked even where LFS isn't used yet: the file menus offer to start tracking with it.
     const installed = (await this.tryGit(['lfs', 'version'], { plain: true })) !== null
-    const on = installed && (!!(await this.tryGit(['config', '--get', 'filter.lfs.process']))?.trim() || !!(await this.tryGit(['config', '--get', 'filter.lfs.clean']))?.trim())
+    const on =
+      installed &&
+      (!!(await this.tryGit(['config', '--get', 'filter.lfs.process']))?.trim() ||
+        !!(await this.tryGit(['config', '--get', 'filter.lfs.clean']))?.trim())
     return { uses, installed, on, patterns: this.lfsPatterns() }
   }
 
@@ -347,10 +360,14 @@ export class RepoOps {
    */
   async submodules(): Promise<Submodule[]> {
     const links = new Map<string, string>()
-    for (const e of (await this.git(['ls-files', '-z', '-s'])).split('\0')) if (e.startsWith('160000 ')) links.set(e.slice(e.indexOf('\t') + 1), e.split(' ')[1])
+    for (const e of (await this.git(['ls-files', '-z', '-s'])).split('\0'))
+      if (e.startsWith('160000 ')) links.set(e.slice(e.indexOf('\t') + 1), e.split(' ')[1])
     if (!links.size) return []
     const staged = await this.tryGit(['cat-file', '-e', ':.gitmodules'])
-    const declared = await this.configEntries(staged !== null ? ['--blob', ':.gitmodules'] : ['--file', join(this.repo.path, '.gitmodules')], '^submodule\\.')
+    const declared = await this.configEntries(
+      staged !== null ? ['--blob', ':.gitmodules'] : ['--file', join(this.repo.path, '.gitmodules')],
+      '^submodule\\.'
+    )
     const local = await this.configEntries(['--local'], '^caboose-submodule\\.')
     const byName = new Map<string, { path?: string; url?: string }>()
     for (const d of declared) {
@@ -362,22 +379,24 @@ export class RepoOps {
     const nameOf = new Map([...byName].filter(([, s]) => s.path).map(([name, s]) => [s.path!, name]))
     const modes = new Map(local.filter((e) => e.key === 'mode').map((e) => [e.sub, e.value]))
     return Promise.all(
-      [...links].sort(([a], [b]) => a.localeCompare(b)).map(async ([path, expected]): Promise<Submodule> => {
-        const name = nameOf.get(path) ?? path
-        const setUp = existsSync(join(this.repo.path, path, '.git'))
-        const head = setUp ? (await this.tryGit(['-C', path, 'rev-parse', 'HEAD', '--abbrev-ref', 'HEAD']))?.split('\n') : undefined
-        const mode = modes.get(name)
-        return {
-          name,
-          path,
-          url: byName.get(name)?.url ?? null,
-          expected,
-          setUp: !!head?.[0],
-          current: head?.[0] || null,
-          branch: head?.[1] && head[1] !== 'HEAD' ? head[1] : null,
-          mode: mode === 'follow' || mode === 'manual' || mode === 'working' ? mode : null
-        }
-      })
+      [...links]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(async ([path, expected]): Promise<Submodule> => {
+          const name = nameOf.get(path) ?? path
+          const setUp = existsSync(join(this.repo.path, path, '.git'))
+          const head = setUp ? (await this.tryGit(['-C', path, 'rev-parse', 'HEAD', '--abbrev-ref', 'HEAD']))?.split('\n') : undefined
+          const mode = modes.get(name)
+          return {
+            name,
+            path,
+            url: byName.get(name)?.url ?? null,
+            expected,
+            setUp: !!head?.[0],
+            current: head?.[0] || null,
+            branch: head?.[1] && head[1] !== 'HEAD' ? head[1] : null,
+            mode: mode === 'follow' || mode === 'manual' || mode === 'working' ? mode : null
+          }
+        })
     )
   }
 
@@ -385,10 +404,25 @@ export class RepoOps {
    * Sets up submodules (all of them, or these paths) at the commits the repository expects. One submodule failing
    * doesn't stop the others; git reports them at the end.
    */
-  async submoduleSetup(paths: string[] | 'all', o: { shallow: boolean; nested: boolean; jobs: number }, opId: string, onProgress: RunOptions['onProgress']): Promise<void> {
+  async submoduleSetup(
+    paths: string[] | 'all',
+    o: { shallow: boolean; nested: boolean; jobs: number },
+    opId: string,
+    onProgress: RunOptions['onProgress']
+  ): Promise<void> {
     // Not queued: it can take minutes, and it only writes inside the submodules' folders, .git/modules and .git/config.
     await this.git(
-      ['submodule', 'update', '--init', '--progress', `--jobs=${o.jobs}`, ...(o.nested ? ['--recursive'] : []), ...(o.shallow ? ['--depth=1'] : []), '--', ...(paths === 'all' ? [] : this.safePaths(paths))],
+      [
+        'submodule',
+        'update',
+        '--init',
+        '--progress',
+        `--jobs=${o.jobs}`,
+        ...(o.nested ? ['--recursive'] : []),
+        ...(o.shallow ? ['--depth=1'] : []),
+        '--',
+        ...(paths === 'all' ? [] : this.safePaths(paths))
+      ],
       { opId, onProgress, timeoutMs: 3_600_000 }
     )
   }
@@ -403,10 +437,19 @@ export class RepoOps {
   }
 
   /** Moves set-up submodules to the commits the repository expects. */
-  async submoduleUpdate(paths: string[], o: { nested: boolean; jobs: number }, opId: string, onProgress: RunOptions['onProgress']): Promise<void> {
+  async submoduleUpdate(
+    paths: string[],
+    o: { nested: boolean; jobs: number },
+    opId: string,
+    onProgress: RunOptions['onProgress']
+  ): Promise<void> {
     const safe = this.safePaths(paths)
     await this.submodulesClean(safe)
-    await this.git(['submodule', 'update', '--progress', `--jobs=${o.jobs}`, ...(o.nested ? ['--recursive'] : []), '--', ...safe], { opId, onProgress, timeoutMs: 3_600_000 })
+    await this.git(['submodule', 'update', '--progress', `--jobs=${o.jobs}`, ...(o.nested ? ['--recursive'] : []), '--', ...safe], {
+      opId,
+      onProgress,
+      timeoutMs: 3_600_000
+    })
   }
 
   /** Empties submodules' folders (git keeps their data under .git/modules, so setting them up again is quick). */
@@ -433,22 +476,43 @@ export class RepoOps {
    * git submodule add: clones `url` into `path` and stages it with .gitmodules. Git keeps a removed submodule's
    * history under .git/modules, and won't clone over it: then the new one gets a name of its own (path-2, …).
    */
-  async submoduleAdd(input: { url: string; path: string; branch?: string }, opId: string, onProgress: RunOptions['onProgress']): Promise<string> {
+  async submoduleAdd(
+    input: { url: string; path: string; branch?: string },
+    opId: string,
+    onProgress: RunOptions['onProgress']
+  ): Promise<string> {
     const url = this.safeUrl(input.url)
     const path = this.safePath(input.path)
     if (input.branch) await this.safeBranchName(input.branch)
     const modules = join(resolve(this.repo.path, (await this.git(['rev-parse', '--git-common-dir'])).trim()), 'modules')
     const staged = await this.tryGit(['cat-file', '-e', ':.gitmodules'])
     const declared = new Set(
-      (await this.configEntries(staged !== null ? ['--blob', ':.gitmodules'] : ['--file', join(this.repo.path, '.gitmodules')], '^submodule\\..*\\.path$')).map((e) => e.sub)
+      (
+        await this.configEntries(
+          staged !== null ? ['--blob', ':.gitmodules'] : ['--file', join(this.repo.path, '.gitmodules')],
+          '^submodule\\..*\\.path$'
+        )
+      ).map((e) => e.sub)
     )
     let name = path
     for (let i = 2; existsSync(join(modules, name)) || declared.has(name); i++) name = `${path}-${i}`
-    await this.mut(['submodule', 'add', '--progress', ...(name !== path ? ['--name', name] : []), ...(input.branch ? ['-b', input.branch] : []), '--', url, path], {
-      opId,
-      onProgress,
-      timeoutMs: 3_600_000
-    })
+    await this.mut(
+      [
+        'submodule',
+        'add',
+        '--progress',
+        ...(name !== path ? ['--name', name] : []),
+        ...(input.branch ? ['-b', input.branch] : []),
+        '--',
+        url,
+        path
+      ],
+      {
+        opId,
+        onProgress,
+        timeoutMs: 3_600_000
+      }
+    )
     return path
   }
 
@@ -482,7 +546,17 @@ export class RepoOps {
 
   /** Submodule pointers that differ between two commits: moved, only in `to` (added), or only in `from` (removed). */
   private async pointerChanges(from: string, to: string): Promise<Array<{ path: string; from: string | null; to: string | null }>> {
-    const out = (await this.tryGit(['diff', '--raw', '--no-abbrev', '-z', '--no-renames', '--ignore-submodules=none', this.safeRev(from), this.safeRev(to)])) ?? ''
+    const out =
+      (await this.tryGit([
+        'diff',
+        '--raw',
+        '--no-abbrev',
+        '-z',
+        '--no-renames',
+        '--ignore-submodules=none',
+        this.safeRev(from),
+        this.safeRev(to)
+      ])) ?? ''
     const parts = out.split('\0')
     const found: Array<{ path: string; from: string | null; to: string | null }> = []
     for (let i = 0; i + 1 < parts.length; i += 2) {
@@ -518,7 +592,12 @@ export class RepoOps {
     opId: string,
     onProgress: RunOptions['onProgress']
   ): Promise<{ updated: string[]; restored: string[]; removed: string[]; skipped: Array<{ path: string; why: 'changes' | 'branch' }> }> {
-    const r = { updated: [] as string[], restored: [] as string[], removed: [] as string[], skipped: [] as Array<{ path: string; why: 'changes' | 'branch' }> }
+    const r = {
+      updated: [] as string[],
+      restored: [] as string[],
+      removed: [] as string[],
+      skipped: [] as Array<{ path: string; why: 'changes' | 'branch' }>
+    }
     // No submodule was ever set up here (git keeps each one's history under .git/modules): nothing to bring along.
     const modules = join(resolve(this.repo.path, (await this.git(['rev-parse', '--git-common-dir'])).trim()), 'modules')
     if (!existsSync(modules)) return r
@@ -527,7 +606,8 @@ export class RepoOps {
     // What the index records now. After a soft reset (undoing a commit) HEAD moved but the newer pointer is still
     // staged: then the submodule stays with the index, not the commit.
     const staged = new Map<string, string>()
-    for (const e of (await this.git(['ls-files', '-z', '-s'])).split('\0')) if (e.startsWith('160000 ')) staged.set(e.slice(e.indexOf('\t') + 1), e.split(' ')[1])
+    for (const e of (await this.git(['ls-files', '-z', '-s'])).split('\0'))
+      if (e.startsWith('160000 ')) staged.set(e.slice(e.indexOf('\t') + 1), e.split(' ')[1])
     const [namesTo, local] = await Promise.all([this.namesAt(to), this.configEntries(['--local'], '^caboose-submodule\\.')])
     const modeOf = (name: string): SubmoduleMode => {
       const m = local.find((e) => e.sub === name && e.key === 'mode')?.value
@@ -561,11 +641,23 @@ export class RepoOps {
     }
     const move = [...r.updated, ...r.restored]
     if (move.length) {
-      await this.git(['submodule', 'update', '--init', '--progress', `--jobs=${o.jobs}`, ...(o.nested ? ['--recursive'] : []), '--', ...this.safePaths(move)], {
-        opId,
-        onProgress,
-        timeoutMs: 3_600_000
-      })
+      await this.git(
+        [
+          'submodule',
+          'update',
+          '--init',
+          '--progress',
+          `--jobs=${o.jobs}`,
+          ...(o.nested ? ['--recursive'] : []),
+          '--',
+          ...this.safePaths(move)
+        ],
+        {
+          opId,
+          onProgress,
+          timeoutMs: 3_600_000
+        }
+      )
     }
     return r
   }
@@ -573,7 +665,8 @@ export class RepoOps {
   /** Before switching to `to`: set-up submodules with changes inside that the switch would move or take away. */
   async submodulesAtRisk(to: string): Promise<string[]> {
     const head = await this.headSha()
-    if (!head || !existsSync(join(resolve(this.repo.path, (await this.git(['rev-parse', '--git-common-dir'])).trim()), 'modules'))) return []
+    if (!head || !existsSync(join(resolve(this.repo.path, (await this.git(['rev-parse', '--git-common-dir'])).trim()), 'modules')))
+      return []
     const at: string[] = []
     for (const c of await this.pointerChanges(head, to)) {
       if (existsSync(join(this.repo.path, c.path, '.git')) && (await this.dirty(c.path))) at.push(c.path)
@@ -604,7 +697,11 @@ export class RepoOps {
     }
     const found: Array<{ path: string; count: number; canPush: boolean }> = []
     for (const [path, sha] of newest) {
-      if (!existsSync(join(this.repo.path, path, '.git')) || (await this.tryGit(['-C', path, 'cat-file', '-e', `${sha}^{commit}`])) === null) continue
+      if (
+        !existsSync(join(this.repo.path, path, '.git')) ||
+        (await this.tryGit(['-C', path, 'cat-file', '-e', `${sha}^{commit}`])) === null
+      )
+        continue
       const count = Number((await this.tryGit(['-C', path, 'rev-list', '--count', sha, '--not', '--remotes']))?.trim() ?? 0)
       if (!count) continue
       const onBranch = (await this.tryGit(['-C', path, 'rev-parse', '--abbrev-ref', 'HEAD']))?.trim()
@@ -630,10 +727,12 @@ export class RepoOps {
   /** Every working tree of this repository, the main one first. Bare entries can't be opened, so they're left out. */
   async worktrees(): Promise<Worktree[]> {
     const out = (await this.tryGit(['worktree', 'list', '--porcelain', '-z'])) ?? ''
-    return parseWorktrees(out)
-      .filter((w) => !w.bare)
-      // git writes C:/x on Windows; paths read as the system writes them.
-      .map(({ bare: _bare, ...w }) => ({ ...w, path: resolve(w.path), current: samePath(w.path, this.repo.path) }))
+    return (
+      parseWorktrees(out)
+        .filter((w) => !w.bare)
+        // git writes C:/x on Windows; paths read as the system writes them.
+        .map(({ bare: _bare, ...w }) => ({ ...w, path: resolve(w.path), current: samePath(w.path, this.repo.path) }))
+    )
   }
 
   /** A path from the renderer must be one of this repository's worktrees (never the one this tab shows, nor the main one, for removal). */
@@ -644,7 +743,10 @@ export class RepoOps {
   }
 
   /** git worktree add: an existing branch, a new branch from `at`, or `at` detached. Not queued: it can take a while, and it only writes the new folder and its own corner of .git. */
-  async worktreeAdd(input: { path: string; branch?: string; newBranch?: string; at?: string; track?: boolean }, opId: string): Promise<string> {
+  async worktreeAdd(
+    input: { path: string; branch?: string; newBranch?: string; at?: string; track?: boolean },
+    opId: string
+  ): Promise<string> {
     const path = resolve(input.path)
     if (!isAbsolute(input.path)) throw invalid('Choose a full folder path for the worktree.')
     if (existsSync(path) && readdirSync(path).length) throw invalid(`${path} already exists and isn’t empty. Choose another folder.`)
@@ -663,10 +765,17 @@ export class RepoOps {
     const w = await this.knownWorktree(path)
     if (w.main) throw invalid('The main worktree holds the repository itself, so it can’t be removed.')
     if (w.current) throw invalid('That’s the worktree this tab shows. Remove it from another tab.')
-    if (!w.missing && !force && ((await this.tryGit(['-C', w.path, 'status', '--porcelain'])) ?? '').trim()) return { removed: false, dirty: true }
+    if (!w.missing && !force && ((await this.tryGit(['-C', w.path, 'status', '--porcelain'])) ?? '').trim())
+      return { removed: false, dirty: true }
     beforeRemove(w.path)
     // A locked worktree needs two --force; asking to remove it is taken as meaning it.
-    await this.mut(['worktree', 'remove', ...(force || w.locked !== null ? ['--force'] : []), ...(w.locked !== null ? ['--force'] : []), w.path])
+    await this.mut([
+      'worktree',
+      'remove',
+      ...(force || w.locked !== null ? ['--force'] : []),
+      ...(w.locked !== null ? ['--force'] : []),
+      w.path
+    ])
     return { removed: true, dirty: false }
   }
 
@@ -713,14 +822,24 @@ export class RepoOps {
     return (await this.tryGit(['rev-parse', '-q', '--verify', 'HEAD^{commit}']))?.trim() || null
   }
 
-  async graph(skip: number, limit: number, stashes: Refs['stashes'], view: RefViewState = { hidden: [], soloed: [], pinned: null }, filter: GraphFilter = {}): Promise<GraphPage> {
+  async graph(
+    skip: number,
+    limit: number,
+    stashes: Refs['stashes'],
+    view: RefViewState = { hidden: [], soloed: [], pinned: null },
+    filter: GraphFilter = {}
+  ): Promise<GraphPage> {
     // Soloed branches replace "everything"; hidden ones are left out of it. HEAD always shows.
     // A remote's HEAD (origin/HEAD) is only an alias for one of its branches, so it never brings commits in itself:
     // otherwise hiding that branch would leave all its commits on screen. Likewise, while anything is hidden, tags
     // only label commits that shown branches bring in; a tag on a hidden branch's commit would keep it in view.
     // Those refs go to git on stdin, not the command line: hundreds of them would pass Windows' limit of about
     // 32,000 characters per command line, and git wouldn't start at all (an empty graph).
-    const revs = view.soloed.length ? [...view.soloed, 'HEAD'] : view.hidden.length ? [...(await this.shownRefs(view.hidden)), 'HEAD'] : null
+    const revs = view.soloed.length
+      ? [...view.soloed, 'HEAD']
+      : view.hidden.length
+        ? [...(await this.shownRefs(view.hidden)), 'HEAD']
+        : null
     let which = revs ? ['--stdin'] : [...SHOWN, 'HEAD']
     const stdin = revs ? `${revs.join('\n')}\n` : undefined
     // Typed in the filter bar: "." is the whole repository, and a path outside it changes in none of its commits.
@@ -731,7 +850,21 @@ export class RepoOps {
     const filtered = path.length > 0 || author.length > 0
     // --parents: with a path, git rewrites each commit's parents to the nearest commits that change it too.
     const log = (w: string[]): Promise<string | null> =>
-      this.tryGit(['log', '--topo-order', `--format=${LOG_FORMAT}`, ...(filtered ? ['--parents'] : []), ...author, ...w, `--skip=${skip}`, `--max-count=${limit + 1}`, '--', ...path], { stdin })
+      this.tryGit(
+        [
+          'log',
+          '--topo-order',
+          `--format=${LOG_FORMAT}`,
+          ...(filtered ? ['--parents'] : []),
+          ...author,
+          ...w,
+          `--skip=${skip}`,
+          `--max-count=${limit + 1}`,
+          '--',
+          ...path
+        ],
+        { stdin }
+      )
     let out = await log(which)
     // An unborn HEAD (no commit yet on the checked-out branch) isn't a revision: the branches alone. Tried after,
     // not checked first, so loading the graph runs no extra git command.
@@ -816,10 +949,15 @@ export class RepoOps {
   private async realParents(shas: string[]): Promise<Map<string, string[]>> {
     if (!shas.length) return new Map()
     const out = await this.git(['log', '--no-walk=unsorted', '--format=%H %P', '--stdin'], { stdin: `${shas.join('\n')}\n` })
-    return new Map(out.split('\n').filter(Boolean).map((line) => {
-      const [sha, ...parents] = line.trim().split(' ')
-      return [sha, parents.filter(Boolean)]
-    }))
+    return new Map(
+      out
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          const [sha, ...parents] = line.trim().split(' ')
+          return [sha, parents.filter(Boolean)]
+        })
+    )
   }
 
   refs(): Promise<Refs> {
@@ -873,7 +1011,13 @@ export class RepoOps {
       if (existsSync(join(dir, d))) {
         const step = Number(read(`${d}/msgnum`) ?? read(`${d}/next`) ?? 0)
         const total = Number(read(`${d}/end`) ?? read(`${d}/last`) ?? 0)
-        const state: OperationState = { kind: 'rebase', step, total, onto: read(`${d}/onto`), head: read(`${d}/head-name`)?.replace(/^refs\/heads\//, '') }
+        const state: OperationState = {
+          kind: 'rebase',
+          step,
+          total,
+          onto: read(`${d}/onto`),
+          head: read(`${d}/head-name`)?.replace(/^refs\/heads\//, '')
+        }
         // Stopped by an Edit step (git writes `amend` for those, not for conflicts), and nothing conflicts.
         const amend = read(`${d}/amend`)
         if (amend && /^[0-9a-f]{40}$/.test(amend) && !(await this.tryGit(['ls-files', '-u']))?.trim()) {
@@ -913,8 +1057,13 @@ export class RepoOps {
     }
     const start = read('BISECT_START')
     if (start === null) return null
-    const [badTerm = 'bad', goodTerm = 'good'] = (read('BISECT_TERMS') ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
-    const refs = ((await this.tryGit(['for-each-ref', '--format=%(refname) %(objectname)', 'refs/bisect/'])) ?? '').split('\n').filter(Boolean)
+    const [badTerm = 'bad', goodTerm = 'good'] = (read('BISECT_TERMS') ?? '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+    const refs = ((await this.tryGit(['for-each-ref', '--format=%(refname) %(objectname)', 'refs/bisect/'])) ?? '')
+      .split('\n')
+      .filter(Boolean)
     let bad: string | null = null
     const good: string[] = []
     const skipped: string[] = []
@@ -940,7 +1089,17 @@ export class RepoOps {
       steps = num('bisect_steps')
       left = num('bisect_all')
     }
-    return { start: start.replace(/^refs\/heads\//, ''), bad, good, skipped, candidates, steps, left, firstBad: found ? found[1] : null, terms: { good: goodTerm, bad: badTerm } }
+    return {
+      start: start.replace(/^refs\/heads\//, ''),
+      bad,
+      good,
+      skipped,
+      candidates,
+      steps,
+      left,
+      firstBad: found ? found[1] : null,
+      terms: { good: goodTerm, bad: badTerm }
+    }
   }
 
   /** Starts a bisect between a bad commit and a good one; git checks out the first one to test. */
@@ -976,10 +1135,15 @@ export class RepoOps {
    * One of your own commands (Settings › Your commands), as the arguments it was split into: no shell. Waits up to
    * an hour, lets you cancel it, and hands back what it printed whatever its exit code.
    */
-  async runCustom(args: string[], opId: string, onOutput: (line: string) => void): Promise<{ code: number; stdout: string; stderr: string }> {
+  async runCustom(
+    args: string[],
+    opId: string,
+    onOutput: (line: string) => void
+  ): Promise<{ code: number; stdout: string; stderr: string }> {
     if (!args.length) throw invalid('Give the command to run.')
     const r = await this.raw(args, { mutating: true, opId, onOutput, stdin: '', timeoutMs: 60 * 60_000 })
-    const cap = (t: string): string => (t.length > CUSTOM_OUTPUT ? `${t.slice(0, CUSTOM_OUTPUT)}\n… (cut short: it printed more than 1 MB)` : t)
+    const cap = (t: string): string =>
+      t.length > CUSTOM_OUTPUT ? `${t.slice(0, CUSTOM_OUTPUT)}\n… (cut short: it printed more than 1 MB)` : t
     return { code: r.code, stdout: cap(r.stdout), stderr: cap(r.stderr) }
   }
 
@@ -1018,7 +1182,10 @@ export class RepoOps {
       ? await this.git(['diff-tree', '-r', '-M', '-z', '--name-status', '--no-commit-id', parentList[0], full])
       : await this.git(['diff-tree', '-r', '-M', '-z', '--name-status', '--no-commit-id', '--root', full])
     const files = parseNameStatus(filesOut)
-    const lfs = await this.lfsPaths(files.map((f) => f.path), full)
+    const lfs = await this.lfsPaths(
+      files.map((f) => f.path),
+      full
+    )
     return {
       sha: full,
       parents: parentList,
@@ -1032,12 +1199,29 @@ export class RepoOps {
     }
   }
 
-  async diff(rawPath: string, rawOld: string | undefined, source: DiffSource, force = false, full = false, ignoreWs = false, context?: number): Promise<FileDiff> {
+  async diff(
+    rawPath: string,
+    rawOld: string | undefined,
+    source: DiffSource,
+    force = false,
+    full = false,
+    ignoreWs = false,
+    context?: number
+  ): Promise<FileDiff> {
     const path = this.safePath(rawPath)
     const old = rawOld ? this.safePath(rawOld) : undefined
     const specs = old && old !== path ? ['--', lit(old), lit(path)] : ['--', lit(path)]
     // --submodule=short whatever diff.submodule says: a submodule's diff is then its two commits, read below.
-    const base = ['--no-color', '--no-ext-diff', '--submodule=short', '-M', '--src-prefix=a/', '--dst-prefix=b/', ...unified(full, context), ...(ignoreWs ? ['-w'] : [])]
+    const base = [
+      '--no-color',
+      '--no-ext-diff',
+      '--submodule=short',
+      '-M',
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
+      ...unified(full, context),
+      ...(ignoreWs ? ['-w'] : [])
+    ]
     let out: string
     if (source.kind === 'worktree') {
       const tracked = (await this.git(['ls-files', '-z', '--', lit(path)])).length > 0
@@ -1073,7 +1257,8 @@ export class RepoOps {
     const old = rawOld ? this.safePath(rawOld) : path
     const mime = IMAGE_TYPES[path.split('.').pop()?.toLowerCase() ?? '']
     if (!mime) throw invalid(`Caboose can’t show ${path} as an image.`)
-    const side = (bytes: Buffer): ImageSide => (bytes.length > MAX_IMAGE_BYTES ? { size: bytes.length } : { size: bytes.length, data: bytes.toString('base64') })
+    const side = (bytes: Buffer): ImageSide =>
+      bytes.length > MAX_IMAGE_BYTES ? { size: bytes.length } : { size: bytes.length, data: bytes.toString('base64') }
     // A version that isn't there (a new file has no old one) is a failed read, not an error.
     const blob = async (spec: string): Promise<ImageSide | null> => {
       const r = await this.raw(['cat-file', 'blob', spec])
@@ -1196,7 +1381,9 @@ export class RepoOps {
     // Paths go on stdin: a long list would overflow the command line.
     const spec = paths === 'all' ? [] : ['--pathspec-from-file=-', '--pathspec-file-nul']
     const stdin = paths === 'all' ? undefined : this.safePaths(paths).map(lit).join('\0')
-    await this.mut(['stash', 'push', ignored ? '--all' : '--include-untracked', '-q', '-m', 'Caboose: discarded changes', ...spec], { stdin })
+    await this.mut(['stash', 'push', ignored ? '--all' : '--include-untracked', '-q', '-m', 'Caboose: discarded changes', ...spec], {
+      stdin
+    })
     const after = await this.tryGit(['rev-parse', '-q', '--verify', 'refs/stash'])
     if (!after || after === before) return null
     const sha = after.trim()
@@ -1266,7 +1453,11 @@ export class RepoOps {
    */
   async switchTo(args: string[], o: { opId?: string; onProgress?: RunOptions['onProgress']; workers?: string[] } = {}): Promise<void> {
     const workers = o.workers ?? (await this.checkoutWorkers())
-    await this.mut([...workers, 'switch', ...(o.onProgress ? ['--progress'] : []), ...args], { opId: o.opId, onProgress: o.onProgress, timeoutMs: SWITCH_TIMEOUT_MS })
+    await this.mut([...workers, 'switch', ...(o.onProgress ? ['--progress'] : []), ...args], {
+      opId: o.opId,
+      onProgress: o.onProgress,
+      timeoutMs: SWITCH_TIMEOUT_MS
+    })
   }
 
   async renameBranch(name: string, newName: string): Promise<void> {
@@ -1343,7 +1534,9 @@ export class RepoOps {
     } catch (e) {
       if (!(await this.tryGit(['ls-files', '-u']))?.trim()) throw e
       await back()
-      throw invalid(`${source} conflicts with this branch, so nothing changed. Merge it normally to sort the conflicts out, or rebase it first.`)
+      throw invalid(
+        `${source} conflicts with this branch, so nothing changed. Merge it normally to sort the conflicts out, or rebase it first.`
+      )
     }
     if ((await this.tryGit(['diff', '--cached', '--quiet'])) !== null) {
       await back()
@@ -1387,7 +1580,11 @@ export class RepoOps {
   async pull(mode: PullMode, opId: string, onProgress: RunOptions['onProgress'], autostash = false): Promise<OpResult> {
     const flag = mode === 'ff' ? ['--ff', '--no-rebase', '--no-edit'] : mode === 'ff-only' ? ['--ff-only'] : ['--rebase']
     try {
-      const out = await this.mut(['pull', '--progress', ...flag, ...(autostash ? ['--autostash'] : [])], { opId, onProgress, timeoutMs: 300_000 })
+      const out = await this.mut(['pull', '--progress', ...flag, ...(autostash ? ['--autostash'] : [])], {
+        opId,
+        onProgress,
+        timeoutMs: 300_000
+      })
       if (/autostash resulted in conflicts/i.test(out)) {
         return { result: 'ok', message: 'Your changes came back with conflicts. Sort them out in the files; they’re also kept in a stash.' }
       }
@@ -1413,7 +1610,11 @@ export class RepoOps {
    * that remote branch first. Refuses anything but a fast-forward. The checked-out branch moves with merge --ff-only
    * (so its files follow); one checked out in another worktree is left for that worktree.
    */
-  async fastForward(name: string, opts: { to?: string; fetch: boolean; create?: boolean; opId: string }, onProgress: RunOptions['onProgress']): Promise<OpResult> {
+  async fastForward(
+    name: string,
+    opts: { to?: string; fetch: boolean; create?: boolean; opId: string },
+    onProgress: RunOptions['onProgress']
+  ): Promise<OpResult> {
     this.safeRev(name)
     const target = opts.to ? this.safeRev(opts.to) : (await this.tryGit(['rev-parse', '--abbrev-ref', `${name}@{upstream}`]))?.trim()
     if (!target) throw invalid(`${name} doesn’t track a remote branch. Set its upstream first.`)
@@ -1422,7 +1623,11 @@ export class RepoOps {
       const remote = remotes.find((r) => target.startsWith(`${r}/`))
       if (remote) {
         const branch = target.slice(remote.length + 1)
-        await this.mut(['fetch', '--progress', remote, `+refs/heads/${branch}:refs/remotes/${remote}/${branch}`], { opId: opts.opId, onProgress, timeoutMs: 300_000 })
+        await this.mut(['fetch', '--progress', remote, `+refs/heads/${branch}:refs/remotes/${remote}/${branch}`], {
+          opId: opts.opId,
+          onProgress,
+          timeoutMs: 300_000
+        })
       }
     }
     const next = (await this.git(['rev-parse', '--verify', `${target}^{commit}`])).trim()
@@ -1436,7 +1641,11 @@ export class RepoOps {
     if (cur === next) return { result: 'nothing', message: `${name} is already up to date with ${target}.` }
     if ((await this.tryGit(['merge-base', '--is-ancestor', cur, next])) === null) {
       const ahead = Number((await this.git(['rev-list', '--count', `${next}..${cur}`])).trim())
-      return { result: 'rejected', ahead, message: `Can’t fast-forward ${name}: it has commits that ${target} doesn’t. Check it out to merge or rebase.` }
+      return {
+        result: 'rejected',
+        ahead,
+        message: `Can’t fast-forward ${name}: it has commits that ${target} doesn’t. Check it out to merge or rebase.`
+      }
     }
     const here = await this.status()
     if (here.branch === name) {
@@ -1462,12 +1671,18 @@ export class RepoOps {
     return { from, to: next }
   }
 
-  async push(opts: { opId: string; remote?: string; branch?: string; setUpstream?: boolean; force?: boolean }, onProgress: RunOptions['onProgress']): Promise<OpResult> {
+  async push(
+    opts: { opId: string; remote?: string; branch?: string; setUpstream?: boolean; force?: boolean },
+    onProgress: RunOptions['onProgress']
+  ): Promise<OpResult> {
     const st = await this.status()
     const branch = opts.branch ? this.safeRev(opts.branch) : st.branch
     if (!branch) throw invalid('You’re not on a branch (detached HEAD). Create a branch to push these commits.')
     // Another branch than the current one: its own upstream, e.g. origin/feature (empty when it tracks nothing).
-    const upstream = opts.branch && opts.branch !== st.branch ? (await this.tryGit(['rev-parse', '--abbrev-ref', `${branch}@{upstream}`]))?.trim() || null : st.upstream
+    const upstream =
+      opts.branch && opts.branch !== st.branch
+        ? (await this.tryGit(['rev-parse', '--abbrev-ref', `${branch}@{upstream}`]))?.trim() || null
+        : st.upstream
     if (!upstream && !opts.setUpstream) return { result: 'needsUpstream' }
     const { remotes } = await this.refs()
     const remote = opts.remote ? this.safeRev(opts.remote) : upstream ? remotes.find((r) => upstream.startsWith(r + '/')) : remotes[0]
@@ -1482,7 +1697,11 @@ export class RepoOps {
     } catch (e) {
       // --force-with-lease refuses when the remote moved since our last fetch: those commits were never seen here.
       if (opts.force && e instanceof GcFail && /stale info|\[rejected\]/i.test(e.detail ?? '')) {
-        return { result: 'stale', message: 'Someone pushed to this branch since your last fetch. Fetch to see their commits first; a force push only replaces commits you’ve seen.' }
+        return {
+          result: 'stale',
+          message:
+            'Someone pushed to this branch since your last fetch. Fetch to see their commits first; a force push only replaces commits you’ve seen.'
+        }
       }
       if (e instanceof GcFail && /\[rejected\]|non-fast-forward|fetch first|stale info/i.test(e.detail ?? '')) {
         return { result: 'rejected', message: 'The remote has commits you don’t have. Pull first, or force push to overwrite them.' }
@@ -1497,7 +1716,10 @@ export class RepoOps {
     const path = this.safePath(rawPath)
     // As bytes first: text that isn't UTF-8 can't go through the merge tool's strings and come back the same.
     const stage = (n: number): Promise<Buffer | null> =>
-      this.runner.run({ cwd: this.repo.path, repoId: this.repo.id, args: ['show', `:${n}:${path}`] }).then((r) => r.bytes, () => null)
+      this.runner.run({ cwd: this.repo.path, repoId: this.repo.id, args: ['show', `:${n}:${path}`] }).then(
+        (r) => r.bytes,
+        () => null
+      )
     const [baseB, oursB, theirsB, op] = await Promise.all([stage(1), stage(2), stage(3), this.opState()])
     const abs = join(this.repo.path, path)
     const mergedB = existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : Buffer.alloc(0)
@@ -1553,7 +1775,9 @@ export class RepoOps {
     return { files: [] }
   }
 
-  async forecast(p: { kind: 'merge'; into: string; from: string } | { kind: 'rebase'; branch: string; onto: string } | { kind: 'pull'; rebase: boolean }): Promise<ConflictForecast> {
+  async forecast(
+    p: { kind: 'merge'; into: string; from: string } | { kind: 'rebase'; branch: string; onto: string } | { kind: 'pull'; rebase: boolean }
+  ): Promise<ConflictForecast> {
     if (p.kind === 'merge') return { files: (await this.mergeTree(this.safeRev(p.into), this.safeRev(p.from))).files }
     if (p.kind === 'rebase') return this.rebaseForecast(this.safeRev(p.branch), this.safeRev(p.onto))
     // As of the last fetch: the remote branch as it was then.
@@ -1571,7 +1795,20 @@ export class RepoOps {
         writeFileSync(p, text)
         return p
       }
-      const args = ['merge-file', '-p', '--diff3', '-L', 'ours', '-L', 'base', '-L', 'theirs', f('ours', ours), f('base', base), f('theirs', theirs)]
+      const args = [
+        'merge-file',
+        '-p',
+        '--diff3',
+        '-L',
+        'ours',
+        '-L',
+        'base',
+        '-L',
+        'theirs',
+        f('ours', ours),
+        f('base', base),
+        f('theirs', theirs)
+      ]
       // Exit code = number of conflicts (capped at 127).
       const r = await this.runner.run({ cwd: dir, args, okCodes: Array.from({ length: 127 }, (_, i) => i + 1) })
       return r.stdout
@@ -1587,7 +1824,10 @@ export class RepoOps {
     // The merge tool's text is UTF-8: written over a file in another encoding, every character outside ASCII turned
     // into U+FFFD, not only in the conflicts. (Those files are offered as whole versions; this is the safety net.)
     const abs = join(this.repo.path, path)
-    if (existsSync(abs) && !isUtf8(readFileSync(abs))) throw invalid(`${path} isn’t UTF-8 text, so saving it from here would damage its characters. Keep one whole version, or use your merge tool.`)
+    if (existsSync(abs) && !isUtf8(readFileSync(abs)))
+      throw invalid(
+        `${path} isn’t UTF-8 text, so saving it from here would damage its characters. Keep one whole version, or use your merge tool.`
+      )
     writeFileSync(abs, content)
     await this.mut(['add', '--', lit(path)])
   }
@@ -1616,10 +1856,25 @@ export class RepoOps {
     const theirs = incoming ? (await this.tryGit(['rev-parse', '--verify', '-q', incoming]))?.trim() : undefined
     if (!theirs) return []
     const base = op.kind === 'merge' ? [] : [`--merge-base=${theirs}^`]
-    const options: Record<MergeAgainHow, string> = { 'ignore-space': 'ignore-space-change', patience: 'diff-algorithm=patience', histogram: 'diff-algorithm=histogram' }
+    const options: Record<MergeAgainHow, string> = {
+      'ignore-space': 'ignore-space-change',
+      patience: 'diff-algorithm=patience',
+      histogram: 'diff-algorithm=histogram'
+    }
     const out: MergeAgain[] = []
     for (const how of Object.keys(options) as MergeAgainHow[]) {
-      const args = ['-c', 'merge.conflictStyle=diff3', 'merge-tree', '--write-tree', '--no-messages', ...base, '-X', options[how], 'HEAD', theirs]
+      const args = [
+        '-c',
+        'merge.conflictStyle=diff3',
+        'merge-tree',
+        '--write-tree',
+        '--no-messages',
+        ...base,
+        '-X',
+        options[how],
+        'HEAD',
+        theirs
+      ]
       const r = await this.runner.run({ cwd: this.repo.path, repoId: this.repo.id, args, okCodes: [1] }).catch(() => null)
       const tree = r?.stdout.split('\n')[0].trim()
       const merged = tree ? await this.tryGit(['cat-file', '-p', `${tree}:${path}`]) : null
@@ -1633,7 +1888,10 @@ export class RepoOps {
    * Why each side has the lines it has: the commits on that side, since the two split, that changed them (git log
    * -L). Ours is HEAD; theirs is what's being merged, replayed or picked. Null where it can't be told.
    */
-  async conflictWhy(rawPath: string, ranges: Array<{ ours: [number, number] | null; theirs: [number, number] | null }>): Promise<Array<{ ours: ConflictWhy | null; theirs: ConflictWhy | null }>> {
+  async conflictWhy(
+    rawPath: string,
+    ranges: Array<{ ours: [number, number] | null; theirs: [number, number] | null }>
+  ): Promise<Array<{ ours: ConflictWhy | null; theirs: ConflictWhy | null }>> {
     const path = this.safePath(rawPath)
     const op = await this.opState()
     const incoming = { merge: 'MERGE_HEAD', rebase: 'REBASE_HEAD', cherry_pick: 'CHERRY_PICK_HEAD' }[op.kind as string]
@@ -1642,7 +1900,15 @@ export class RepoOps {
     if (!theirs || !base) return ranges.map(() => ({ ours: null, theirs: null }))
     const log = async (tip: string, r: [number, number] | null): Promise<ConflictWhy | null> => {
       if (!r) return null
-      const out = await this.tryGit(['log', '-s', '-n', '4', '--format=%H%x1f%s%x1f%an%x1f%at', `-L${r[0]},${r[1]}:${path}`, `${base}..${tip}`])
+      const out = await this.tryGit([
+        'log',
+        '-s',
+        '-n',
+        '4',
+        '--format=%H%x1f%s%x1f%an%x1f%at',
+        `-L${r[0]},${r[1]}:${path}`,
+        `${base}..${tip}`
+      ])
       if (out === null) return null
       const commits = out
         .split('\n')
@@ -1713,15 +1979,28 @@ export class RepoOps {
   // ---------- partial staging and ignore ----------
 
   /** Stages, unstages or discards one hunk or some of its lines. Returns the patch applied (for undo). */
-  async applyPartial(input: { path: string; source: 'worktree' | 'index'; hunk: number; header: string; lines: number[] | null; action: 'stage' | 'unstage' | 'discard'; full: boolean; context?: number }): Promise<string> {
+  async applyPartial(input: {
+    path: string
+    source: 'worktree' | 'index'
+    hunk: number
+    header: string
+    lines: number[] | null
+    action: 'stage' | 'unstage' | 'discard'
+    full: boolean
+    context?: number
+  }): Promise<string> {
     const path = this.safePath(input.path)
-    if ((input.action === 'unstage') !== (input.source === 'index')) throw invalid('Stage and discard work on unstaged changes; unstage works on staged ones.')
+    if ((input.action === 'unstage') !== (input.source === 'index'))
+      throw invalid('Stage and discard work on unstaged changes; unstage works on staged ones.')
     const untracked = input.source === 'worktree' && (await this.git(['ls-files', '-z', '--', lit(path)])).length === 0
-    if (untracked && input.action === 'discard') throw invalid('This file is new, so there’s no earlier version to go back to. Discard the whole file instead.')
+    if (untracked && input.action === 'discard')
+      throw invalid('This file is new, so there’s no earlier version to go back to. Discard the whole file instead.')
     // A new file needs an (empty) index entry before part of it can be staged.
     if (untracked) await this.mut(['add', '-N', '--', lit(path)])
     const base = ['--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ...unified(input.full, input.context)]
-    const raw = await this.git(input.source === 'index' ? ['diff', '--cached', ...base, '--', lit(path)] : ['diff', ...base, '--', lit(path)])
+    const raw = await this.git(
+      input.source === 'index' ? ['diff', '--cached', ...base, '--', lit(path)] : ['diff', ...base, '--', lit(path)]
+    )
     const undoIntent = async (): Promise<void> => {
       if (untracked) await this.mut(['rm', '--cached', '-q', '--', lit(path)])
     }
@@ -1788,7 +2067,9 @@ export class RepoOps {
   /** Stops tracking these files (they stay on disk), whatever is staged for them. */
   async untrack(paths: string[]): Promise<void> {
     if (!paths.length) return
-    const spec = this.safePaths(paths).map((p) => `:(literal)${p}\0`).join('')
+    const spec = this.safePaths(paths)
+      .map((p) => `:(literal)${p}\0`)
+      .join('')
     await this.mut(['rm', '--cached', '-f', '-q', '--ignore-unmatch', '--pathspec-from-file=-', '--pathspec-file-nul'], { stdin: spec })
   }
 
@@ -1854,7 +2135,13 @@ export class RepoOps {
     const base = ['--no-color', '--no-ext-diff', '--binary', '-M', '--src-prefix=a/', '--dst-prefix=b/']
     // Before the first commit, "all" is everything against an empty tree.
     const head = (await this.headSha()) ?? EMPTY_TREE
-    let out = await this.git(scope === 'staged' ? ['diff', '--cached', ...base, ...spec] : scope === 'all' ? ['diff', ...base, head, ...spec] : ['diff', ...base, ...spec])
+    let out = await this.git(
+      scope === 'staged'
+        ? ['diff', '--cached', ...base, ...spec]
+        : scope === 'all'
+          ? ['diff', ...base, head, ...spec]
+          : ['diff', ...base, ...spec]
+    )
     if (scope !== 'staged') {
       const untracked = (await this.git(['ls-files', '-z', '--others', '--exclude-standard', ...spec])).split('\0').filter(Boolean)
       for (const p of untracked) out += await this.git(['diff', ...base, '--no-index', '--', '/dev/null', p], { okCodes: [1] })
@@ -1899,12 +2186,18 @@ export class RepoOps {
           })
     if (!files.length) return { files, commits, problem: 'This isn’t a patch git can read.' }
     if (target === 'commits') {
-      if (!commits.length) return { files, commits, problem: 'This patch has no commits in it, only changes. Apply it to your working files instead.' }
+      if (!commits.length)
+        return { files, commits, problem: 'This patch has no commits in it, only changes. Apply it to your working files instead.' }
       const op = await this.opState()
       if (op.kind !== 'none') return { files, commits, problem: `Finish or abort the ${op.kind.replace('_', '-')} first.` }
       if (await this.headSha()) {
         const staged = await this.raw(['diff', '--cached', '--quiet'])
-        if (staged.code) return { files, commits, problem: 'Commit or unstage your staged changes first: the patch’s commits are made from a clean index.' }
+        if (staged.code)
+          return {
+            files,
+            commits,
+            problem: 'Commit or unstage your staged changes first: the patch’s commits are made from a clean index.'
+          }
       }
     }
     const check = await this.raw(['apply', '--check', ...(target === 'worktree' ? [] : ['--index']), '-'], { stdin: text })
@@ -1934,7 +2227,9 @@ export class RepoOps {
 
   /** Takes an applied patch back out (undo), or puts it in again (redo). */
   async reapplyPatch(text: string, cached: boolean, reverse: boolean): Promise<void> {
-    await this.mut(['apply', ...(cached ? ['--index'] : []), ...(reverse ? ['--reverse'] : []), '--whitespace=nowarn', '-'], { stdin: text })
+    await this.mut(['apply', ...(cached ? ['--index'] : []), ...(reverse ? ['--reverse'] : []), '--whitespace=nowarn', '-'], {
+      stdin: text
+    })
   }
 
   // ---------- stash ----------
@@ -1965,7 +2260,11 @@ export class RepoOps {
     if (paths) args.push('--pathspec-from-file=-', '--pathspec-file-nul')
     await this.mut(args, paths ? { stdin: this.safePaths(paths).join('\0'), extraEnv: { GIT_LITERAL_PATHSPECS: '1' } } : undefined)
     const after = await this.tryGit(['rev-parse', '-q', '--verify', 'refs/stash'])
-    if (!after || after === before) return { result: 'nothing', message: paths ? 'Those files have no changes to stash.' : stagedOnly ? 'Nothing staged to stash.' : 'No changes to stash.' }
+    if (!after || after === before)
+      return {
+        result: 'nothing',
+        message: paths ? 'Those files have no changes to stash.' : stagedOnly ? 'Nothing staged to stash.' : 'No changes to stash.'
+      }
     if (paths) await this.narrowStash(after.trim(), this.safePaths(paths))
     return { result: 'ok' }
   }
@@ -1997,9 +2296,13 @@ export class RepoOps {
     try {
       const message = (await this.git(['log', '-1', '--format=%gs', '-g', 'refs/stash'])).trim()
       const subject = (sha: string): Promise<string> => this.git(['log', '-1', '--format=%B', sha])
-      const newIndex = (await this.git(['commit-tree', '--no-gpg-sign', await treeOf(index), '-p', head], { stdin: await subject(index) })).trim()
+      const newIndex = (
+        await this.git(['commit-tree', '--no-gpg-sign', await treeOf(index), '-p', head], { stdin: await subject(index) })
+      ).trim()
       const parents = ['-p', head, '-p', newIndex, ...(untracked ? ['-p', untracked] : [])]
-      const narrowed = (await this.git(['commit-tree', '--no-gpg-sign', await treeOf(stash), ...parents], { stdin: await subject(stash) })).trim()
+      const narrowed = (
+        await this.git(['commit-tree', '--no-gpg-sign', await treeOf(stash), ...parents], { stdin: await subject(stash) })
+      ).trim()
       await this.stashStore(narrowed, message)
       await this.mut(['stash', 'drop', '-q', 'stash@{1}'])
     } finally {
@@ -2013,20 +2316,33 @@ export class RepoOps {
    * the lines applied, in a temporary index. That needs the file's index to match HEAD, so a file with staged
    * changes, or a new one, is stashed whole instead.
    */
-  async stashLines(input: { path: string; hunk: number; header: string; lines: number[] | null; full: boolean; context?: number; message: string }): Promise<OpResult> {
+  async stashLines(input: {
+    path: string
+    hunk: number
+    header: string
+    lines: number[] | null
+    full: boolean
+    context?: number
+    message: string
+  }): Promise<OpResult> {
     const path = this.safePath(input.path)
     const head = (await this.headSha()) ?? null
     if (!head) throw invalid('There’s no commit yet to stash against. Make the first commit, then stash.')
-    if ((await this.git(['ls-files', '-z', '--', lit(path)])).length === 0) throw invalid('This file is new, so only all of it can be stashed. Stash the whole file from its menu.')
+    if ((await this.git(['ls-files', '-z', '--', lit(path)])).length === 0)
+      throw invalid('This file is new, so only all of it can be stashed. Stash the whole file from its menu.')
     if ((await this.tryGit(['diff', '--cached', '--quiet', '--no-ext-diff', 'HEAD', '--', lit(path)])) === null)
-      throw invalid('Part of this file is staged, so only all of it can be stashed. Unstage it first, or stash the whole file from its menu.')
+      throw invalid(
+        'Part of this file is staged, so only all of it can be stashed. Unstage it first, or stash the whole file from its menu.'
+      )
     // The same diff the window shows, so the hunk and its lines are the ones picked.
     const base = ['--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ...unified(input.full, input.context)]
     const raw = await this.git(['diff', ...base, '--', lit(path)])
-    if (/^(new file mode|rename from|Binary files|GIT binary patch)/m.test(raw)) throw invalid('New, renamed and binary files can only be stashed as a whole.')
+    if (/^(new file mode|rename from|Binary files|GIT binary patch)/m.test(raw))
+      throw invalid('New, renamed and binary files can only be stashed as a whole.')
     const forward = buildPartialPatch(raw, input.hunk, input.lines, false)
     const reverse = buildPartialPatch(raw, input.hunk, input.lines, true)
-    if (!forward || !reverse || forward.header !== input.header) throw new GcFail('changed_outside', 'This file changed since it was shown. Look at it again, then retry.')
+    if (!forward || !reverse || forward.header !== input.header)
+      throw new GcFail('changed_outside', 'This file changed since it was shown. Look at it again, then retry.')
 
     // The stash's files: HEAD plus the lines, in an index of its own so the real one isn't touched.
     const dir = mkdtempSync(join(tmpdir(), 'caboose-stash-'))
@@ -2044,7 +2360,9 @@ export class RepoOps {
     const subject = (await this.git(['log', '-1', '--format=%h %s', head])).trim()
     const name = input.message.trim() ? `On ${branch}: ${input.message.trim()}` : `WIP on ${branch}: ${subject}`
     const headTree = (await this.git(['rev-parse', `${head}^{tree}`])).trim()
-    const index = (await this.git(['commit-tree', '--no-gpg-sign', headTree, '-p', head], { stdin: `index on ${branch}: ${subject}\n` })).trim()
+    const index = (
+      await this.git(['commit-tree', '--no-gpg-sign', headTree, '-p', head], { stdin: `index on ${branch}: ${subject}\n` })
+    ).trim()
     const stash = (await this.git(['commit-tree', '--no-gpg-sign', tree, '-p', head, '-p', index], { stdin: name + '\n' })).trim()
     await this.stashStore(stash, name)
     // Out of the file, as Discard does. If that fails, the stash goes again: nothing has changed.
@@ -2076,7 +2394,9 @@ export class RepoOps {
       // stashing some lines of a file. A stash of unstaged changes only can be merged into the files one by one instead.
       if (e instanceof GcFail && /would be overwritten/.test(e.detail ?? '')) {
         if (!(await this.applyStashOnto(sha)))
-          throw invalid('The stash changes files you’ve changed since, in the same places or with staged changes. Commit or stash those changes first, then try again.')
+          throw invalid(
+            'The stash changes files you’ve changed since, in the same places or with staged changes. Commit or stash those changes first, then try again.'
+          )
         if (pop) await this.mut(['stash', 'drop', '-q', `stash@{${index}}`])
         return { result: 'ok' }
       }
@@ -2087,7 +2407,8 @@ export class RepoOps {
       // --index fails when the staged part no longer applies cleanly ("conflicts in index. Try without --index."):
       // retry without restoring the index. Not on any message that says "index": "could not write index" (another
       // process held the lock) retried this way and dropped the staged part for nothing.
-      if (e instanceof GcFail && /conflicts in index|could not restore untracked/i.test(e.detail ?? '')) await this.mut(['stash', 'apply', '-q', sha])
+      if (e instanceof GcFail && /conflicts in index|could not restore untracked/i.test(e.detail ?? ''))
+        await this.mut(['stash', 'apply', '-q', sha])
       else throw e
     }
     if (pop) await this.mut(['stash', 'drop', '-q', `stash@{${index}}`])
@@ -2271,7 +2592,14 @@ export class RepoOps {
     const stats = new Map<string, RebaseRow['stat']>()
     // A few hundred commits at a time keep the command line short.
     for (let i = 0; i < rows.length; i += 200) {
-      const out = await this.git(['log', '--no-walk=unsorted', '--format=%x1e%H', '--shortstat', ...rows.slice(i, i + 200).map((r) => r.sha), '--'])
+      const out = await this.git([
+        'log',
+        '--no-walk=unsorted',
+        '--format=%x1e%H',
+        '--shortstat',
+        ...rows.slice(i, i + 200).map((r) => r.sha),
+        '--'
+      ])
       for (const part of out.split(RS)) {
         const [sha, ...rest] = part.trim().split('\n')
         if (!sha) continue
@@ -2352,7 +2680,14 @@ export class RepoOps {
    * pre-commit and commit-msg on a reword) unless `noVerify`, as for a commit; one that refuses stops it all, and the
    * branch is put back as it was.
    */
-  async rebaseInteractive(onto: string, plan: Step[], tmpDir: string, noVerify = false, autostash = false, updateRefs = false): Promise<OpResult> {
+  async rebaseInteractive(
+    onto: string,
+    plan: Step[],
+    tmpDir: string,
+    noVerify = false,
+    autostash = false,
+    updateRefs = false
+  ): Promise<OpResult> {
     this.safeRev(onto)
     const preview = await this.rebasePreview(onto)
     if (preview.merges) throw invalid('This range has merge commits. Interactive rebase here would flatten them, so it isn’t offered.')
@@ -2375,7 +2710,10 @@ export class RepoOps {
       if (s.action === 'reword') {
         const msgFile = join(tmpDir, `msg-${i}.txt`)
         writeFileSync(msgFile, (s.message ?? '').trim() + '\n')
-        lines.push(`pick ${s.sha}`, `exec git commit --amend --only -q ${noVerify ? '--no-verify ' : ''}--cleanup=whitespace -F ${shq(msgFile)}`)
+        lines.push(
+          `pick ${s.sha}`,
+          `exec git commit --amend --only -q ${noVerify ? '--no-verify ' : ''}--cleanup=whitespace -F ${shq(msgFile)}`
+        )
       } else lines.push(`${s.action} ${s.sha}`)
       for (const c of s.exec ?? []) lines.push(`exec ${c}`)
       for (const b of stacked) if (b.sha === s.sha) lines.push(`update-ref refs/heads/${b.name}`)
@@ -2383,7 +2721,10 @@ export class RepoOps {
     const todo = join(tmpDir, 'todo.txt')
     writeFileSync(todo, lines.join('\n') + '\n')
     try {
-      await this.mut(['rebase', '-i', ...(noVerify ? ['--no-verify'] : []), ...(autostash ? ['--autostash'] : []), onto], { extraEnv: { GIT_SEQUENCE_EDITOR: `cp ${shq(todo)}`, GIT_EDITOR: 'true' }, timeoutMs: 300_000 })
+      await this.mut(['rebase', '-i', ...(noVerify ? ['--no-verify'] : []), ...(autostash ? ['--autostash'] : []), onto], {
+        extraEnv: { GIT_SEQUENCE_EDITOR: `cp ${shq(todo)}`, GIT_EDITOR: 'true' },
+        timeoutMs: 300_000
+      })
       // An Edit step stops the rebase without failing.
       return (await this.opState()).kind === 'rebase' ? { result: 'paused' } : { result: 'ok' }
     } catch (e) {
@@ -2392,7 +2733,13 @@ export class RepoOps {
       const said = detail
         .split('\n')
         .map((l) => l.trim())
-        .filter((l) => l && !/^(Executing:|warning:|error:|hint:|fatal:|You can fix|git rebase|Stopped at|Rebasing|Execution failed|The pre-rebase hook refused)/i.test(l))
+        .filter(
+          (l) =>
+            l &&
+            !/^(Executing:|warning:|error:|hint:|fatal:|You can fix|git rebase|Stopped at|Rebasing|Execution failed|The pre-rebase hook refused)/i.test(
+              l
+            )
+        )
         .slice(0, 3)
         .join(' ')
       const quote = said ? ` It said: “${said}”` : ''
@@ -2431,9 +2778,16 @@ export class RepoOps {
   }
 
   /** Replays everything after `onto` with a plan made from the commits (oldest first). */
-  private async rewrite(onto: string, tmpDir: string, build: (rows: RebaseRow[]) => Step[], noVerify = false, autostash = false): Promise<OpResult> {
+  private async rewrite(
+    onto: string,
+    tmpDir: string,
+    build: (rows: RebaseRow[]) => Step[],
+    noVerify = false,
+    autostash = false
+  ): Promise<OpResult> {
     const preview = await this.rebasePreview(onto)
-    if (preview.merges) throw invalid('There are merge commits after this one on the branch, so this can’t be rewritten without flattening them.')
+    if (preview.merges)
+      throw invalid('There are merge commits after this one on the branch, so this can’t be rewritten without flattening them.')
     return this.rebaseInteractive(onto, build(preview.rows), tmpDir, noVerify, autostash)
   }
 
@@ -2443,7 +2797,8 @@ export class RepoOps {
     if (!full || !(await this.headLine()).includes(full)) throw invalid('That commit isn’t on the current branch’s own line of history.')
     const onto = await this.parentOf(full)
     if (!onto) throw invalid('The very first commit can’t be changed here.')
-    if ((await this.rebasePreview(onto)).merges) throw invalid('There are merge commits after this one on the branch, so it can’t be changed without flattening them.')
+    if ((await this.rebasePreview(onto)).merges)
+      throw invalid('There are merge commits after this one on the branch, so it can’t be changed without flattening them.')
     if ((await this.opState()).kind !== 'none') throw invalid('Finish or abort the operation in progress first.')
     return { full, onto }
   }
@@ -2463,11 +2818,19 @@ export class RepoOps {
    * it out of the commit and `git apply` puts it back on top of what's left. Needs a clean working copy.
    */
   async patchOut(
-    input: { sha: string; path: string; oldPath?: string; part: { hunk: number; header: string; lines: number[] | null; full: boolean; context?: number } | null; action: 'remove' | 'split' | 'stage'; message?: string },
+    input: {
+      sha: string
+      path: string
+      oldPath?: string
+      part: { hunk: number; header: string; lines: number[] | null; full: boolean; context?: number } | null
+      action: 'remove' | 'split' | 'stage'
+      message?: string
+    },
     tmpDir: string
   ): Promise<OpResult & { staged?: boolean }> {
     const { full, onto } = await this.rewritable(input.sha)
-    if (await this.hasTrackedChanges()) throw invalid('Commit or stash your changes first: taking changes out of a commit needs a clean working copy.')
+    if (await this.hasTrackedChanges())
+      throw invalid('Commit or stash your changes first: taking changes out of a commit needs a clean working copy.')
     const message = input.message?.trim()
     if (input.action === 'split' && !message) throw invalid('Add a summary for the new commit.')
     const path = this.safePath(input.path)
@@ -2480,9 +2843,11 @@ export class RepoOps {
       if (!patch.trim()) throw invalid(`This commit doesn’t change ${path}.`)
     } else {
       const raw = await this.git(['diff', ...base, ...unified(input.part.full, input.part.context), onto, full, ...specs])
-      if (/^(rename from|Binary files|GIT binary patch)/m.test(raw)) throw invalid('Renamed and binary files can only be taken out as a whole.')
+      if (/^(rename from|Binary files|GIT binary patch)/m.test(raw))
+        throw invalid('Renamed and binary files can only be taken out as a whole.')
       const built = buildPartialPatch(raw, input.part.hunk, input.part.lines, true)
-      if (!built || built.header !== input.part.header) throw new GcFail('changed_outside', 'This commit changed since it was shown. Look at it again, then retry.')
+      if (!built || built.header !== input.part.header)
+        throw new GcFail('changed_outside', 'This commit changed since it was shown. Look at it again, then retry.')
       patch = built.patch
     }
     // Not in tmpDir: the rebase empties that.
@@ -2494,25 +2859,34 @@ export class RepoOps {
     const shq = (p: string): string => "'" + p.split('\\').join('/').split("'").join("'\\''") + "'"
     // On the index only, which holds git's own bytes (line-ending conversion would trip an apply to the files);
     // the files follow with a reset, safe mid-rebase where nothing else is changed.
-    const exec = [`git apply --cached -R --whitespace=nowarn ${shq(patchFile)} && git commit --amend -q --no-edit --no-verify --allow-empty && git reset -q --hard`]
+    const exec = [
+      `git apply --cached -R --whitespace=nowarn ${shq(patchFile)} && git commit --amend -q --no-edit --no-verify --allow-empty && git reset -q --hard`
+    ]
     if (input.action === 'split') {
       const msgFile = join(dir, 'message.txt')
       writeFileSync(msgFile, message + '\n')
-      exec.push(`git apply --cached --whitespace=nowarn ${shq(patchFile)} && git commit -q --no-verify --cleanup=whitespace -F ${shq(msgFile)} && git reset -q --hard`)
+      exec.push(
+        `git apply --cached --whitespace=nowarn ${shq(patchFile)} && git commit -q --no-verify --cleanup=whitespace -F ${shq(msgFile)} && git reset -q --hard`
+      )
     }
     try {
-      const result = await this.rewrite(onto, tmpDir, (rows) => rows.map((r) => (r.sha === full ? { sha: r.sha, action: 'pick', exec } : { sha: r.sha, action: 'pick' })))
+      const result = await this.rewrite(onto, tmpDir, (rows) =>
+        rows.map((r) => (r.sha === full ? { sha: r.sha, action: 'pick', exec } : { sha: r.sha, action: 'pick' }))
+      )
       if (result.result === 'conflicts' && input.action === 'stage') {
         // The commits after it build on those lines: staging them on top wouldn't make sense. Put it all back.
         await this.mut(['rebase', '--abort'])
-        throw invalid('The commits after this one change the same lines, so they can’t be moved out to the staged changes. Nothing changed.')
+        throw invalid(
+          'The commits after this one change the same lines, so they can’t be moved out to the staged changes. Nothing changed.'
+        )
       }
       if (result.result !== 'ok' || input.action !== 'stage') return result
       // Back on top, staged: into the index (if the later commits moved the lines, a three-way apply may still place
       // them), then the files from the index. Nothing else is changed, so overwriting them is safe.
       const paths = [...new Set([path, ...(old ? [old] : [])])]
       const applied =
-        (await this.tryGit(['apply', '--cached', '--whitespace=nowarn', patchFile])) !== null || (await this.tryGit(['apply', '--cached', '--3way', '--whitespace=nowarn', patchFile])) !== null
+        (await this.tryGit(['apply', '--cached', '--whitespace=nowarn', patchFile])) !== null ||
+        (await this.tryGit(['apply', '--cached', '--3way', '--whitespace=nowarn', patchFile])) !== null
       if (!applied) {
         await this.tryGit(['reset', '-q', '--', ...paths.map(lit)])
         return { ...result, staged: false }
@@ -2548,7 +2922,14 @@ export class RepoOps {
         (rows) =>
           rows
             .filter((r) => r.sha !== temp)
-            .flatMap((r): RebaseStep[] => (r.sha === full ? [{ sha: r.sha, action: 'pick' }, { sha: temp, action: 'fixup' }] : [{ sha: r.sha, action: 'pick' }])),
+            .flatMap((r): RebaseStep[] =>
+              r.sha === full
+                ? [
+                    { sha: r.sha, action: 'pick' },
+                    { sha: temp, action: 'fixup' }
+                  ]
+                : [{ sha: r.sha, action: 'pick' }]
+            ),
         false,
         true
       )
@@ -2602,10 +2983,14 @@ export class RepoOps {
     const oldest = targets.reduce((a, b) => (line.indexOf(a) < line.indexOf(b) ? a : b))
     const onto = await this.parentOf(oldest)
     if (!onto) throw invalid('A fixup for the very first commit can’t be squashed here.')
-    if ((await this.rebasePreview(onto)).merges) throw invalid('There are merge commits after those commits on the branch, so they can’t be squashed without flattening them.')
+    if ((await this.rebasePreview(onto)).merges)
+      throw invalid('There are merge commits after those commits on the branch, so they can’t be squashed without flattening them.')
     if ((await this.opState()).kind !== 'none') throw invalid('Finish or abort the operation in progress first.')
     try {
-      await this.mut(['rebase', '-i', '--autosquash', '--autostash', onto], { extraEnv: { GIT_SEQUENCE_EDITOR: 'true', GIT_EDITOR: 'true' }, timeoutMs: 300_000 })
+      await this.mut(['rebase', '-i', '--autosquash', '--autostash', onto], {
+        extraEnv: { GIT_SEQUENCE_EDITOR: 'true', GIT_EDITOR: 'true' },
+        timeoutMs: 300_000
+      })
       return { result: 'ok' }
     } catch (e) {
       if ((await this.opState()).kind === 'rebase') return { result: 'conflicts' }
@@ -2622,7 +3007,18 @@ export class RepoOps {
   async fixupTarget(): Promise<{ shas: string[]; summaries: Record<string, string>; addOnly: boolean }> {
     const staged = await this.hasStaged()
     // Names as they are (café.md, not "caf\303\251.md"): blame was given the quoted one and found nothing.
-    const raw = await this.git(['-c', 'core.quotePath=false', 'diff', ...(staged ? ['--cached'] : []), '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/'])
+    const raw = await this.git([
+      '-c',
+      'core.quotePath=false',
+      'diff',
+      ...(staged ? ['--cached'] : []),
+      '-U0',
+      '--no-color',
+      '--no-ext-diff',
+      '--no-renames',
+      '--src-prefix=a/',
+      '--dst-prefix=b/'
+    ])
     const shas = new Set<string>()
     const summaries: Record<string, string> = {}
     let addOnly = false
@@ -2663,7 +3059,12 @@ export class RepoOps {
     if (!(await this.headLine()).includes(full)) throw invalid('That commit isn’t on the current branch’s own line of history.')
     const onto = await this.parentOf(full)
     if (!onto) throw invalid('The very first commit can’t be reworded here.')
-    return this.rewrite(onto, tmpDir, (rows) => rows.map((r) => (r.sha === full ? { sha: r.sha, action: 'reword', message: m } : { sha: r.sha, action: 'pick' })), noVerify)
+    return this.rewrite(
+      onto,
+      tmpDir,
+      (rows) => rows.map((r) => (r.sha === full ? { sha: r.sha, action: 'reword', message: m } : { sha: r.sha, action: 'pick' })),
+      noVerify
+    )
   }
 
   /**
@@ -2674,7 +3075,8 @@ export class RepoOps {
    */
   async setAuthorship(shas: string[], change: AuthorChange, tmpDir: string): Promise<OpResult> {
     if (change.kind !== 'reset' && !PERSON.test(change.author.trim())) throw invalid('Write it as Name <email>.')
-    if (change.kind === 'reset' && (await this.tryGit(['var', 'GIT_AUTHOR_IDENT'])) === null) throw invalid('Set your name and email in Settings first.')
+    if (change.kind === 'reset' && (await this.tryGit(['var', 'GIT_AUTHOR_IDENT'])) === null)
+      throw invalid('Set your name and email in Settings first.')
     const amend = ['commit', '--amend', '--only', '--no-edit', '--no-verify', '--allow-empty', '-q']
     if (change.kind === 'reset') amend.push('--reset-author')
     else if (change.kind === 'set') amend.push(`--author=${change.author.trim()}`)
@@ -2695,7 +3097,9 @@ export class RepoOps {
     if (!onto) throw invalid('The very first commit can’t be changed here.')
     const chosen = new Set(full)
     const exec = `git ${amend.map(shq).join(' ')}`
-    return this.rewrite(onto, tmpDir, (rows) => rows.map((r) => ({ sha: r.sha, action: 'pick', ...(chosen.has(r.sha) ? { exec: [exec] } : {}) })))
+    return this.rewrite(onto, tmpDir, (rows) =>
+      rows.map((r) => ({ sha: r.sha, action: 'pick', ...(chosen.has(r.sha) ? { exec: [exec] } : {}) }))
+    )
   }
 
   /** Squashes commits that sit next to each other on the current branch into one, with the given message. */
@@ -2715,7 +3119,14 @@ export class RepoOps {
     return this.rewrite(
       onto,
       tmpDir,
-      (rows) => rows.map((r) => (r.sha === first ? { sha: r.sha, action: 'reword', message: m } : chosen.has(r.sha) ? { sha: r.sha, action: 'fixup' } : { sha: r.sha, action: 'pick' })),
+      (rows) =>
+        rows.map((r) =>
+          r.sha === first
+            ? { sha: r.sha, action: 'reword', message: m }
+            : chosen.has(r.sha)
+              ? { sha: r.sha, action: 'fixup' }
+              : { sha: r.sha, action: 'pick' }
+        ),
       noVerify
     )
   }
@@ -2777,7 +3188,10 @@ export class RepoOps {
         await this.mut(['merge', '--ff-only', '-q', 'FETCH_HEAD'])
       } else await this.mut(['fetch', '--no-tags', remote, `refs/pull/${n}/head:refs/heads/${local}`], { timeoutMs: 300_000 })
     } catch (e) {
-      if (e instanceof GcFail && /non-fast-forward|rejected|Not possible to fast-forward/i.test(e.detail ?? '')) throw invalid(`${local} has commits of its own that the pull request doesn’t. Rename or delete ${local} to check the pull request out fresh.`)
+      if (e instanceof GcFail && /non-fast-forward|rejected|Not possible to fast-forward/i.test(e.detail ?? ''))
+        throw invalid(
+          `${local} has commits of its own that the pull request doesn’t. Rename or delete ${local} to check the pull request out fresh.`
+        )
       throw e
     }
     return { ref: local, fork: true }
@@ -2793,8 +3207,14 @@ export class RepoOps {
     await this.safeBranchName(base)
     const up = (await this.tryGit(['rev-parse', '--abbrev-ref', `${branch}@{upstream}`]))?.trim() ?? ''
     const there = up.startsWith(`${remote}/`) && !!(await this.tryGit(['rev-parse', '-q', '--verify', `refs/remotes/${up}`]))
-    const push = !there ? 'none' : Number((await this.git(['rev-list', '--count', `refs/remotes/${up}..refs/heads/${branch}`])).trim()) > 0 ? 'ahead' : 'pushed'
-    const baseRef = (await this.tryGit(['rev-parse', '-q', '--verify', `refs/remotes/${remote}/${base}`])) ? `refs/remotes/${remote}/${base}` : `refs/heads/${base}`
+    const push = !there
+      ? 'none'
+      : Number((await this.git(['rev-list', '--count', `refs/remotes/${up}..refs/heads/${branch}`])).trim()) > 0
+        ? 'ahead'
+        : 'pushed'
+    const baseRef = (await this.tryGit(['rev-parse', '-q', '--verify', `refs/remotes/${remote}/${base}`]))
+      ? `refs/remotes/${remote}/${base}`
+      : `refs/heads/${base}`
     const log = (await this.tryGit(['log', '--no-merges', '--reverse', '--format=%s%x1f%b%x1e', `${baseRef}..refs/heads/${branch}`])) ?? ''
     const commits = log
       .split('\x1e')
@@ -2938,7 +3358,9 @@ export class RepoOps {
       remote = (up && split(up)?.remote) || (names.includes('origin') ? 'origin' : remotes[0].name)
       if (t.kind === 'commit') {
         this.safeRev(t.sha)
-        const there = (await this.tryGit(['for-each-ref', '--count=1', '--format=%(refname)', `--contains=${t.sha}`, `refs/remotes/${remote}/`]))?.trim()
+        const there = (
+          await this.tryGit(['for-each-ref', '--count=1', '--format=%(refname)', `--contains=${t.sha}`, `refs/remotes/${remote}/`])
+        )?.trim()
         if (!there) throw invalid(`${t.sha.slice(0, 7)} isn’t on ${remote} yet, so it has no page there. Push it first.`)
       }
     }
@@ -2958,7 +3380,13 @@ export class RepoOps {
 
   /** Deletes undo safety refs that no undo entry points at any more (entries are capped at 100 per repo). */
   async pruneUndoRefs(keep: Set<string>): Promise<number> {
-    const out = await this.git(['for-each-ref', '--format=%(refname) %(objectname)', UNDO_REFS, 'refs/mergatroid/undo/', 'refs/gitclone/undo/'])
+    const out = await this.git([
+      'for-each-ref',
+      '--format=%(refname) %(objectname)',
+      UNDO_REFS,
+      'refs/mergatroid/undo/',
+      'refs/gitclone/undo/'
+    ])
     let n = 0
     for (const line of out.split('\n').filter(Boolean)) {
       const [name, sha] = line.split(' ')
@@ -3005,9 +3433,14 @@ export class RepoOps {
   /** Runs the user's configured diff or merge tool (git difftool / mergetool). Waits until it closes. */
   async externalTool(kind: 'diff' | 'merge', rawPath: string, staged: boolean): Promise<void> {
     const path = this.safePath(rawPath)
-    const tool = (await this.tryGit(['config', '--get', kind === 'diff' ? 'diff.tool' : 'merge.tool']))?.trim() || (await this.tryGit(['config', '--get', 'merge.tool']))?.trim()
+    const tool =
+      (await this.tryGit(['config', '--get', kind === 'diff' ? 'diff.tool' : 'merge.tool']))?.trim() ||
+      (await this.tryGit(['config', '--get', 'merge.tool']))?.trim()
     if (!tool) throw invalid(`No external ${kind} tool is set. Choose one in Settings, under External tools.`)
-    const args = kind === 'diff' ? ['difftool', '--no-prompt', ...(staged ? ['--cached'] : []), '--', lit(path)] : ['mergetool', '--no-prompt', '--', lit(path)]
+    const args =
+      kind === 'diff'
+        ? ['difftool', '--no-prompt', ...(staged ? ['--cached'] : []), '--', lit(path)]
+        : ['mergetool', '--no-prompt', '--', lit(path)]
     // Not queued as a repo change: the tool can stay open for hours while the user keeps working.
     await this.git(args, { timeoutMs: 8 * 3600_000 })
   }
@@ -3016,7 +3449,18 @@ export class RepoOps {
 
   async fileHistory(rawPath: string, limit: number): Promise<FileHistoryEntry[]> {
     const path = this.safePath(rawPath)
-    const out = await this.git(['log', '--follow', '-M', `--format=${HISTORY_FORMAT}`, '--name-status', '-z', `-n${limit}`, 'HEAD', '--', lit(path)])
+    const out = await this.git([
+      'log',
+      '--follow',
+      '-M',
+      `--format=${HISTORY_FORMAT}`,
+      '--name-status',
+      '-z',
+      `-n${limit}`,
+      'HEAD',
+      '--',
+      lit(path)
+    ])
     const rows = parseFileHistory(out)
     // Merge commits list no files; they keep the name from the commit after them.
     let last = path
@@ -3051,7 +3495,10 @@ export class RepoOps {
     if (sinceSplit && !mergeBase) throw invalid('These two have no commit in common, so there’s no point where they split.')
     const from = sinceSplit ? mergeBase! : base
     const files = parseNameStatus(await this.git(['diff-tree', '-r', '-M', '-z', '--name-status', '--no-commit-id', from, target]))
-    const lfs = await this.lfsPaths(files.map((f) => f.path), target)
+    const lfs = await this.lfsPaths(
+      files.map((f) => f.path),
+      target
+    )
     const [counts, targetOnly, baseOnly] = await Promise.all([
       this.git(['rev-list', '--left-right', '--count', `${base}...${target}`]),
       this.rangeRows(['-n200', `${base}..${target}`]),
@@ -3078,7 +3525,8 @@ export class RepoOps {
    * app's own undo refs don't count): the reflog is then the only way back to it.
    */
   async reflog(limit: number): Promise<ReflogEntry[]> {
-    const out = (await this.tryGit(['log', '-g', '--date=unix', `-n${limit}`, `--format=%H${US}%gd${US}%gs${US}%s${US}%an${RS}`, 'HEAD', '--'])) ?? ''
+    const out =
+      (await this.tryGit(['log', '-g', '--date=unix', `-n${limit}`, `--format=%H${US}%gd${US}%gs${US}%s${US}%an${RS}`, 'HEAD', '--'])) ?? ''
     const rows = out
       .split(RS)
       .map((r) => r.replace(/^\n/, ''))
@@ -3090,7 +3538,9 @@ export class RepoOps {
     if (!rows.length) return rows
     const shas = [...new Set(rows.map((r) => r.sha))]
     const unreachable = new Set(
-      ((await this.tryGit(['rev-list', '--no-walk', '--stdin', '--not', ...EXCLUDE_OWN, '--all'], { stdin: shas.join('\n') + '\n' })) ?? '').split('\n').filter(Boolean)
+      ((await this.tryGit(['rev-list', '--no-walk', '--stdin', '--not', ...EXCLUDE_OWN, '--all'], { stdin: shas.join('\n') + '\n' })) ?? '')
+        .split('\n')
+        .filter(Boolean)
     )
     return rows.map((r) => (unreachable.has(r.sha) ? { ...r, lost: true } : r))
   }
@@ -3106,9 +3556,18 @@ export class RepoOps {
  * `untracked` when they're files git doesn't track (git's "untracked working tree files would be overwritten").
  */
 export function blockingFiles(detail: string): { what: string; count: number; untracked: boolean } | null {
-  if (!/would be overwritten by (merge|checkout)|cannot pull with rebase|commit your changes or stash them|You have unstaged changes/i.test(detail)) return null
+  if (
+    !/would be overwritten by (merge|checkout)|cannot pull with rebase|commit your changes or stash them|You have unstaged changes/i.test(
+      detail
+    )
+  )
+    return null
   const files = [...detail.matchAll(/^\t(.+)$/gm)].map((m) => m[1].trim())
-  const what = files.length ? (files.length > 5 ? `${files.slice(0, 5).join(', ')} and ${files.length - 5} more` : files.join(', ')) : 'Some files'
+  const what = files.length
+    ? files.length > 5
+      ? `${files.slice(0, 5).join(', ')} and ${files.length - 5} more`
+      : files.join(', ')
+    : 'Some files'
   return { what, count: files.length, untracked: /untracked working tree files? would be/i.test(detail) }
 }
 
@@ -3120,7 +3579,15 @@ export function inTheWay(b: { what: string; count: number; untracked: boolean },
     : `${b.what} ${one ? 'has' : 'have'} uncommitted changes ${by} would overwrite.`
 }
 
-const SIG: Record<string, CommitSignature['status']> = { G: 'good', U: 'untrusted', B: 'bad', E: 'unknown', X: 'expired', Y: 'expired', R: 'revoked' }
+const SIG: Record<string, CommitSignature['status']> = {
+  G: 'good',
+  U: 'untrusted',
+  B: 'bad',
+  E: 'unknown',
+  X: 'expired',
+  Y: 'expired',
+  R: 'revoked'
+}
 
 /** `%G?` `%GS` `%GK`; N (no signature) gives null. */
 export function parseSignature(code: string, signer: string, key: string): CommitSignature | null {

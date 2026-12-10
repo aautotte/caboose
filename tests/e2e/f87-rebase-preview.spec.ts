@@ -54,7 +54,9 @@ test('F87-H2: the focused row’s commit shows in the details panel, read only, 
 test('F87-H3: a file opens under the list, the plan stays; another commit or Esc closes it, then Esc closes the view', async () => {
   await step('Rename things').getByText('Rename things').click()
   await step('Rename things').getByRole('radio', { name: 'Drop' }).click()
-  await files().getByRole('option', { name: /apple\.txt/ }).click()
+  await files()
+    .getByRole('option', { name: /apple\.txt/ })
+    .click()
   const diff = view().getByRole('region', { name: 'Changes in apple.txt' })
   await expect(diff.getByRole('row').filter({ hasText: '2' }).first()).toBeVisible()
   await expect(diff).toContainText('two')
@@ -64,7 +66,9 @@ test('F87-H3: a file opens under the list, the plan stays; another commit or Esc
   // Another commit: its own files, the diff closes.
   await step('Tidy').getByText('Tidy').click()
   await expect(diff).toHaveCount(0)
-  await files().getByRole('option', { name: /banana\.txt/ }).click()
+  await files()
+    .getByRole('option', { name: /banana\.txt/ })
+    .click()
   await expect(view().getByRole('region', { name: 'Changes in banana.txt' })).toContainText('Banana')
   await h.page.keyboard.press('Escape')
   await expect(view().getByRole('region', { name: 'Changes in banana.txt' })).toHaveCount(0)

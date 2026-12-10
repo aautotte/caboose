@@ -25,7 +25,8 @@ function lcs<T>(a: T[], b: T[], eq: (x: T, y: T) => boolean = (x, y) => x === y)
   const m = b.length
   if ((n + 1) * (m + 1) > MAX_CELLS) return null
   const len: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0))
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) len[i][j] = eq(a[i], b[j]) ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1])
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--) len[i][j] = eq(a[i], b[j]) ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1])
   const out: Array<[number, number]> = []
   let i = 0
   let j = 0
@@ -68,13 +69,20 @@ const ordered = (ls: string[]): boolean => ls.every((l, i) => i === 0 || key(ls[
  * Both sides only added lines at the same place. A sorted list (the lines around agree) gets them merged in order,
  * otherwise yours come first. A line both added is kept once.
  */
-function bothAdded(mine: string[], other: string[], before: string | undefined, after: string | undefined): { lines: string[]; sorted: boolean } {
+function bothAdded(
+  mine: string[],
+  other: string[],
+  before: string | undefined,
+  after: string | undefined
+): { lines: string[]; sorted: boolean } {
   const extra = other.filter((l) => !mine.includes(l))
   const all = [...mine, ...extra]
   const around = [before, after].filter((l): l is string => l !== undefined && l.trim() !== '')
   const merged = [...all].sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0))
   const listy = all.length > 1 && all.every((l) => l.trim() !== '') && ordered(mine) && ordered(other)
-  const fits = (before === undefined || before.trim() === '' || key(before) <= key(merged[0])) && (after === undefined || after.trim() === '' || key(merged[merged.length - 1]) <= key(after))
+  const fits =
+    (before === undefined || before.trim() === '' || key(before) <= key(merged[0])) &&
+    (after === undefined || after.trim() === '' || key(merged[merged.length - 1]) <= key(after))
   if (listy && fits && (around.length > 0 || merged.length > 2)) return { lines: merged, sorted: true }
   return { lines: all, sorted: false }
 }
@@ -83,12 +91,20 @@ function bothAdded(mine: string[], other: string[], before: string | undefined, 
  * The two sides' changes to the base, applied together, when they don't touch the same lines: git calls changes on
  * lines next to each other a conflict too. Null when they overlap.
  */
-function combine(base: string[], ours: string[], theirs: string[], before?: string, after?: string): { lines: string[]; why: string } | null {
+function combine(
+  base: string[],
+  ours: string[],
+  theirs: string[],
+  before?: string,
+  after?: string
+): { lines: string[]; why: string } | null {
   const a = editsOf(base, ours)
   const b = editsOf(base, theirs)
   if (!a || !b) return null
   type Tagged = Edit & { side: 'ours' | 'theirs' }
-  const all: Tagged[] = [...a.map((e) => ({ ...e, side: 'ours' as const })), ...b.map((e) => ({ ...e, side: 'theirs' as const }))].sort((x, y) => x.start - y.start || x.end - y.end)
+  const all: Tagged[] = [...a.map((e) => ({ ...e, side: 'ours' as const })), ...b.map((e) => ({ ...e, side: 'theirs' as const }))].sort(
+    (x, y) => x.start - y.start || x.end - y.end
+  )
   const out: string[] = []
   let at = 0
   let sorted = false
@@ -117,13 +133,15 @@ function combine(base: string[], ours: string[], theirs: string[], before?: stri
       continue
     }
     // Touching the other side's change, or inside it: which comes first isn't clear.
-    if (next && (next.start < e.end || next.start === e.start || (next.start === e.end && (e.start === e.end || next.start === next.end)))) return null
+    if (next && (next.start < e.end || next.start === e.start || (next.start === e.end && (e.start === e.end || next.start === next.end))))
+      return null
     out.push(...e.lines)
     at = e.end
   }
   out.push(...base.slice(at))
   if (sorted) return { lines: out, why: 'Both sides added lines to a sorted list: they all go in, in order.' }
-  if (added && a.length === 1 && b.length === 1) return { lines: out, why: 'Both sides only added lines here: they all go in, yours first.' }
+  if (added && a.length === 1 && b.length === 1)
+    return { lines: out, why: 'Both sides only added lines here: they all go in, yours first.' }
   return { lines: out, why: 'The two sides changed different lines, next to each other: both changes go in.' }
 }
 
@@ -132,7 +150,12 @@ function combine(base: string[], ours: string[], theirs: string[], before?: stri
  * not known; empty when both added the lines). `before` / `after`: the lines just outside the conflict.
  */
 export function suggest(ours: string[], theirs: string[], base: string[] | null, before?: string, after?: string): Suggestion | null {
-  const keep = (side: 'ours' | 'theirs', why: string): Suggestion => ({ pick: [side], lines: side === 'ours' ? ours : theirs, what: side === 'ours' ? 'keep yours' : 'keep theirs', why })
+  const keep = (side: 'ours' | 'theirs', why: string): Suggestion => ({
+    pick: [side],
+    lines: side === 'ours' ? ours : theirs,
+    what: side === 'ours' ? 'keep yours' : 'keep theirs',
+    why
+  })
   if (same(ours, theirs)) return { pick: ['ours'], lines: ours, what: 'keep it once', why: 'Both sides made the same change.' }
   if (same(squeeze(ours), squeeze(theirs))) {
     // The side that changed the spacing on purpose, if the other left it as it was.
@@ -148,7 +171,12 @@ export function suggest(ours: string[], theirs: string[], base: string[] | null,
   if (!c) return null
   if (same(c.lines, theirs)) return keep('theirs', 'Theirs already has your change, and more.')
   if (same(c.lines, ours)) return keep('ours', 'Yours already has their change, and more.')
-  return { pick: null, lines: c.lines, what: c.why.startsWith('Both sides added lines to a sorted') ? 'keep both, sorted' : 'keep both', why: c.why }
+  return {
+    pick: null,
+    lines: c.lines,
+    what: c.why.startsWith('Both sides added lines to a sorted') ? 'keep both, sorted' : 'keep both',
+    why: c.why
+  }
 }
 
 /** One line's text in pieces, `true` for the words that changed. */

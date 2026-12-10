@@ -29,7 +29,17 @@ function headline(c: SubmoduleChange): string {
  * A submodule's diff: instead of git's two "Subproject commit" lines, which way it moves and the commits in between,
  * read in the submodule's own history. Moving back gets a warning and the way out.
  */
-export function SubmoduleDiff({ repoId, path, change: c, source }: { repoId: string; path: string; change: SubmoduleChange; source: DiffSource }): React.JSX.Element {
+export function SubmoduleDiff({
+  repoId,
+  path,
+  change: c,
+  source
+}: {
+  repoId: string
+  path: string
+  change: SubmoduleChange
+  source: DiffSource
+}): React.JSX.Element {
   const setUp = useRepo(repoId, (r) => r.submodules?.list.find((m) => m.path === path)?.setUp ?? false)
   const running = useRepo(repoId, (r) => !!r.subOp)
   const more = (c.direction === 'back' ? c.behind : c.ahead) - c.commits.length
@@ -44,14 +54,23 @@ export function SubmoduleDiff({ repoId, path, change: c, source }: { repoId: str
               {shortSha(c.old)} → {shortSha(c.new)}
             </p>
           ) : null}
-          {c.reason === 'not set up' ? <p className="text-sm text-muted">The submodule isn’t set up here, so its commits can’t be listed.</p> : null}
-          {c.reason === 'missing commits' ? <p className="text-sm text-muted">This copy of the submodule doesn’t have both commits yet, so they can’t be compared. Fetch inside it to see them.</p> : null}
+          {c.reason === 'not set up' ? (
+            <p className="text-sm text-muted">The submodule isn’t set up here, so its commits can’t be listed.</p>
+          ) : null}
+          {c.reason === 'missing commits' ? (
+            <p className="text-sm text-muted">
+              This copy of the submodule doesn’t have both commits yet, so they can’t be compared. Fetch inside it to see them.
+            </p>
+          ) : null}
           {c.dirty ? <p className="text-sm text-muted">It also has changes inside that aren’t committed there.</p> : null}
         </div>
       </div>
 
       {c.direction === 'back' && source.kind !== 'commit' ? (
-        <div role="alert" className="flex flex-col gap-2 rounded-md border border-l-(length:--gc-stripe-w) border-border border-l-warning bg-surface-raised p-3">
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-md border border-l-(length:--gc-stripe-w) border-border border-l-warning bg-surface-raised p-3"
+        >
           <p className="flex items-start gap-2 text-base text-text">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warning" aria-hidden />
             {source.kind === 'worktree'

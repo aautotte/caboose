@@ -44,7 +44,10 @@ async function ok<T>(channel: string, input: Record<string, unknown>): Promise<T
 test('F102-H1 the diff of [id]/page.tsx is its own, not another file the name matches as a pattern', async () => {
   edit(I, 'i page\nchanged\n')
   edit(ID, 'id page\nmine\n')
-  const d = await ok<{ path: string; hunks: Array<{ lines: Array<{ text: string }> }> }>('diff.get', { path: ID, source: { kind: 'worktree' } })
+  const d = await ok<{ path: string; hunks: Array<{ lines: Array<{ text: string }> }> }>('diff.get', {
+    path: ID,
+    source: { kind: 'worktree' }
+  })
   const text = d.hunks.flatMap((x) => x.lines.map((l) => l.text)).join('\n')
   expect(text).toContain('mine')
   expect(text).not.toContain('changed')

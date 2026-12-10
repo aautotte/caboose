@@ -112,9 +112,7 @@ export class GitRunner extends EventEmitter {
     const logId = uuid()
     const started = now()
     this.db
-      .prepare(
-        "INSERT INTO activity_log (id, repo_id, op_id, argv, status, started_at, created_at) VALUES (?, ?, ?, ?, 'running', ?, ?)"
-      )
+      .prepare("INSERT INTO activity_log (id, repo_id, op_id, argv, status, started_at, created_at) VALUES (?, ?, ?, ?, 'running', ?, ?)")
       .run(logId, opts.repoId ?? null, opId, JSON.stringify(['git', ...opts.args]), started, started)
 
     // Only commands that change the repo count as busy: the watcher holds its events while they run and refreshes
@@ -241,9 +239,7 @@ function killTree(child: ChildProcess): void {
     child.kill()
     return
   }
-  spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () =>
-    child.kill()
-  )
+  spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => child.kill())
 }
 
 /** Turns git's stderr into a short sentence for the toast, keeping the raw text as detail. */
@@ -260,7 +256,11 @@ function gitError(args: string[], stderr: string, code: number): GcFail {
   if (clash) {
     const [, kind, there, wanted] = clash
     const [one, many] = NOUN[kind as keyof typeof NOUN]
-    return new GcFail('git', `Can’t create ${one} “${wanted}” while “${there}” exists: one name can’t be both a ${one} and a folder of ${many}. Pick another name, or rename or delete “${there}” first.`, text)
+    return new GcFail(
+      'git',
+      `Can’t create ${one} “${wanted}” while “${there}” exists: one name can’t be both a ${one} and a folder of ${many}. Pick another name, or rename or delete “${there}” first.`,
+      text
+    )
   }
   if (LOCKED.test(text)) {
     return new GcFail('busy', 'Another Git process is running in this repository. Try again in a moment.', text)

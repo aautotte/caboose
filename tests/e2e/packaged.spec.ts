@@ -53,7 +53,10 @@ test('PKG-H2: committing works in the packaged app', async () => {
   await openWip(h.page)
   await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
   await h.page.getByLabel('Commit summary').fill('From the packaged app')
-  await h.page.getByRole('form', { name: 'Commit' }).getByRole('button', { name: /^Commit/ }).click()
+  await h.page
+    .getByRole('form', { name: 'Commit' })
+    .getByRole('button', { name: /^Commit/ })
+    .click()
   await expect.poll(() => h.git(repo, 'log', '-1', '--format=%s')).toBe('From the packaged app')
 })
 
@@ -65,7 +68,7 @@ test('PKG-H3: the credential prompt reaches the window from the packaged app', a
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   try {
     h.git(repo, 'remote', 'add', 'locked', `http://127.0.0.1:${(server.address() as AddressInfo).port}/locked.git`)
-    const id = (await invoke<{ open: Array<{ id: string }> }>(h.page, 'repo.list', {}))
+    const id = await invoke<{ open: Array<{ id: string }> }>(h.page, 'repo.list', {})
     const repoId = id.ok ? id.value.open[0].id : ''
     const fetching = invoke(h.page, 'remote.fetch', { repoId, opId: crypto.randomUUID() })
     await expect(dialog(h.page).getByRole('heading', { name: 'Sign in to the remote' })).toBeVisible({ timeout: 30_000 })

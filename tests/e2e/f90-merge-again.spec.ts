@@ -8,7 +8,8 @@ import { axe, dialog, gitIn, launch, makeRepo, seed, writeAndCommit, type Harnes
 
 let h: Harness
 const repo = join(seed, 'again')
-const code = (indent: string, a: string): string => ['def f():', `${indent}a = ${a}`, `${indent}b = 2`, `${indent}return a + b`, ''].join('\n')
+const code = (indent: string, a: string): string =>
+  ['def f():', `${indent}a = ${a}`, `${indent}b = 2`, `${indent}return a + b`, ''].join('\n')
 
 test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
@@ -29,7 +30,10 @@ test.beforeAll(async () => {
   })
   await h.page.getByRole('tab', { name: 'again', exact: true }).click()
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /f\.py/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /f\.py/ })
+    .click()
   await tool().waitFor()
 })
 test.afterAll(() => h.close())
@@ -86,7 +90,10 @@ test('F90-H4: during a rebase too: the commit being replayed, merged again again
   // Done outside Caboose: it looks again when its window comes back to the front.
   await h.page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /f\.py/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /f\.py/ })
+    .click()
   await tool().getByRole('button', { name: 'Merge again' }).click()
   await h.page.getByRole('menuitem', { name: 'Ignoring changes in spacing: no conflicts left' }).click()
   await expect(result()).toHaveValue(/^# side\n/)

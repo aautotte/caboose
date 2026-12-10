@@ -3,7 +3,22 @@ import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { commitRow, demo, dialog, gitIn, grid, launch, makeRepo, menu, openWip, seed, subMenu, toGraph, writeAndCommit, type Harness } from './harness'
+import {
+  commitRow,
+  demo,
+  dialog,
+  gitIn,
+  grid,
+  launch,
+  makeRepo,
+  menu,
+  openWip,
+  seed,
+  subMenu,
+  toGraph,
+  writeAndCommit,
+  type Harness
+} from './harness'
 
 let h: Harness
 let big = ''
@@ -145,8 +160,15 @@ test('F17-H1 amend the last commit’s message and content', async () => {
   await h.page.getByRole('checkbox', { name: 'Amend last commit' }).click()
   await expect(h.page.getByLabel('Commit summary')).toHaveValue('Print the real temperature in the CLI')
   await h.page.getByLabel('Commit summary').fill('Print the live temperature in the CLI')
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /README\.md/ }).getByTitle('Stage').click({ force: true })
-  await h.page.getByRole('form', { name: 'Commit' }).getByRole('button', { name: /^Amend last commit/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /README\.md/ })
+    .getByTitle('Stage')
+    .click({ force: true })
+  await h.page
+    .getByRole('form', { name: 'Commit' })
+    .getByRole('button', { name: /^Amend last commit/ })
+    .click()
   await expect.poll(() => subject()).toBe('Print the live temperature in the CLI')
   expect(h.git(demo, 'rev-parse', 'HEAD~1')).toBe(parent)
 })
@@ -222,10 +244,15 @@ test('F21-E3 set a branch’s upstream', async () => {
 test('F21-E4 with hundreds of remote branches, the last one can still be picked as upstream', async () => {
   const names = Array.from({ length: 300 }, (_, i) => `refs/remotes/origin/many/b-${String(i).padStart(3, '0')}`)
   const sha = h.git(demo, 'rev-parse', 'main').trim()
-  const refs = (cmd: (n: string) => string): void => void execFileSync('git', ['update-ref', '--stdin'], { cwd: demo, env: h.env, input: names.map(cmd).join('\n') + '\n' })
+  const refs = (cmd: (n: string) => string): void =>
+    void execFileSync('git', ['update-ref', '--stdin'], { cwd: demo, env: h.env, input: names.map(cmd).join('\n') + '\n' })
   refs((n) => `create ${n} ${sha}`)
   try {
-    await expect.poll(() => h.page.evaluate(() => JSON.stringify((window as unknown as { __gcState: () => unknown }).__gcState()).includes('origin/many/b-299'))).toBe(true)
+    await expect
+      .poll(() =>
+        h.page.evaluate(() => JSON.stringify((window as unknown as { __gcState: () => unknown }).__gcState()).includes('origin/many/b-299'))
+      )
+      .toBe(true)
     await menu(h.page, h.page.getByRole('treeitem', { name: /^no-upstream/ }), 'Change upstream…')
     await dialog(h.page).getByRole('combobox', { name: 'Remote branch' }).click()
     // The list fits in the window and scrolls: it used to run off the bottom, and what was below couldn't be reached.
@@ -253,7 +280,12 @@ test('F21-E4 with hundreds of remote branches, the last one can still be picked 
 test('F22-E2 ignore a tracked file and stop tracking it (the file stays on disk)', async () => {
   writeFileSync(join(demo, 'README.md'), readFileSync(join(demo, 'README.md'), 'utf8') + '\nLocal notes.\n')
   await openWip(h.page)
-  await subMenu(h.page, h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /README\.md/ }), 'Ignore', 'This file (README.md)')
+  await subMenu(
+    h.page,
+    h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /README\.md/ }),
+    'Ignore',
+    'This file (README.md)'
+  )
   await expect.poll(() => readFileSync(join(demo, '.gitignore'), 'utf8')).toContain('/README.md')
   await expect.poll(h.gitOr(demo, 'ls-files', '--', 'README.md')).toBe('')
   expect(existsSync(join(demo, 'README.md'))).toBe(true)
@@ -262,7 +294,12 @@ test('F22-E2 ignore a tracked file and stop tracking it (the file stays on disk)
 test('F22-E3 ignore every file with an extension', async () => {
   writeFileSync(join(demo, 'debug.log'), 'noise\n')
   await openWip(h.page)
-  await subMenu(h.page, h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /debug\.log/ }), 'Ignore', 'All *.log files')
+  await subMenu(
+    h.page,
+    h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /debug\.log/ }),
+    'Ignore',
+    'All *.log files'
+  )
   await expect.poll(() => readFileSync(join(demo, '.gitignore'), 'utf8')).toContain('*.log')
   expect(h.git(demo, 'status', '--porcelain')).not.toContain('debug.log')
 })
@@ -273,7 +310,11 @@ test('F23-H1 hide a branch (local and remote copy) from the graph, then show it 
   await toGraph(h.page)
   const row = commitRow(h.page, 'Time out slow API calls after 5 seconds')
   await expect(row).toHaveCount(1)
-  await menu(h.page, h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: /^fix\/timeout/ }), 'Hide from the graph')
+  await menu(
+    h.page,
+    h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: /^fix\/timeout/ }),
+    'Hide from the graph'
+  )
   await menu(h.page, h.page.getByRole('group', { name: 'origin' }).getByRole('treeitem', { name: 'fix/timeout' }), 'Hide from the graph')
   await expect(row).toHaveCount(0)
   await expect(h.page.getByText('2 hidden from the graph')).toBeVisible()
@@ -296,7 +337,8 @@ test('L-1 at the smallest window size everything still fits without sideways scr
 
 async function openRepoTab(path: string): Promise<void> {
   const r = await h.page.evaluate(
-    (p) => (window as unknown as { gc: { invoke: (c: string, i: unknown) => Promise<{ ok: boolean }> } }).gc.invoke('repo.open', { path: p }),
+    (p) =>
+      (window as unknown as { gc: { invoke: (c: string, i: unknown) => Promise<{ ok: boolean }> } }).gc.invoke('repo.open', { path: p }),
     path
   )
   expect(r.ok).toBe(true)

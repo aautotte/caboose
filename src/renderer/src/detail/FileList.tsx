@@ -27,7 +27,9 @@ const letterToStatus: Record<string, FileStatus> = {
 }
 export const toStatus = (letter: string): FileStatus => letterToStatus[letter] ?? 'modified'
 
-type Line = { kind: 'dir'; path: string; name: string; depth: number; open: boolean; files: FileItem[] } | { kind: 'file'; f: FileItem; depth: number }
+type Line =
+  | { kind: 'dir'; path: string; name: string; depth: number; open: boolean; files: FileItem[] }
+  | { kind: 'file'; f: FileItem; depth: number }
 type DirLine = Extract<Line, { kind: 'dir' }>
 
 const INDENT = 12
@@ -81,7 +83,9 @@ export function FileList({
   const [marks, setMarks] = useState<string[]>([])
   const anchor = useRef<string | null>(null)
   const els = useRef(new Map<string, HTMLDivElement>())
-  const sorted = [...files].sort((a, b) => Number(b.status === 'conflicted') - Number(a.status === 'conflicted') || a.path.localeCompare(b.path))
+  const sorted = [...files].sort(
+    (a, b) => Number(b.status === 'conflicted') - Number(a.status === 'conflicted') || a.path.localeCompare(b.path)
+  )
   const lines: Line[] = tree ? treeLines(sorted, collapsed) : sorted.map((f) => ({ kind: 'file', f, depth: 0 }))
   // Only files on screen count, so folding a folder can't leave a hidden file in the pick.
   const order = lines.flatMap((l) => (l.kind === 'file' ? [l.f] : []))
@@ -177,7 +181,11 @@ export function FileList({
   const folderMenu = (d: DirLine): MenuEntry[] => [
     ...(dirMenu ? [...dirMenu(d.files, d.path), { type: 'separator' as const }] : []),
     { type: 'item', label: d.open ? 'Collapse' : 'Expand', onSelect: () => fold(d.path) },
-    { type: 'item', label: 'Collapse all', onSelect: () => setCollapsed(new Set(treeLines(sorted, new Set()).flatMap((l) => (l.kind === 'dir' ? [l.path] : [])))) },
+    {
+      type: 'item',
+      label: 'Collapse all',
+      onSelect: () => setCollapsed(new Set(treeLines(sorted, new Set()).flatMap((l) => (l.kind === 'dir' ? [l.path] : []))))
+    },
     { type: 'item', label: 'Expand all', onSelect: () => setCollapsed(new Set()) }
   ]
   const ref = (l: Line) => (el: HTMLDivElement | null) => void (el ? els.current.set(keyOf(l), el) : els.current.delete(keyOf(l)))
@@ -194,7 +202,12 @@ export function FileList({
         </h3>
         {tools}
         <Tooltip content={tree ? 'Show as a flat list' : 'Show as a tree'}>
-          <IconButton label={tree ? 'Show as a flat list' : 'Show as a tree'} size="sm" pressed={tree} onClick={() => setPrefs({ fileTree: !tree })}>
+          <IconButton
+            label={tree ? 'Show as a flat list' : 'Show as a tree'}
+            size="sm"
+            pressed={tree}
+            onClick={() => setPrefs({ fileTree: !tree })}
+          >
             {tree ? <ListTree size={14} /> : <List size={14} />}
           </IconButton>
         </Tooltip>
@@ -208,7 +221,12 @@ export function FileList({
       {files.length === 0 ? (
         <p className="px-3 pb-3 text-sm text-muted">{emptyText}</p>
       ) : (
-        <div role={tree ? 'tree' : 'listbox'} aria-label={title} aria-multiselectable={multi || undefined} className="min-h-0 overflow-y-auto pb-2">
+        <div
+          role={tree ? 'tree' : 'listbox'}
+          aria-label={title}
+          aria-multiselectable={multi || undefined}
+          className="min-h-0 overflow-y-auto pb-2"
+        >
           {lines.map((l, i) =>
             l.kind === 'dir' ? (
               <DirRow
@@ -287,7 +305,10 @@ function Row({
           {!tree && dir ? <span className="truncate text-sm text-muted">{dir}</span> : null}
         </span>
         {f.submodule ? (
-          <span title="A submodule: its diff shows the commits it moves by" className="shrink-0 rounded-sm border border-border px-1 text-xs text-muted">
+          <span
+            title="A submodule: its diff shows the commits it moves by"
+            className="shrink-0 rounded-sm border border-border px-1 text-xs text-muted"
+          >
             submodule
           </span>
         ) : null}

@@ -38,7 +38,11 @@ const pathField = () => bar().getByRole('textbox', { name: 'Path' })
 const authorField = () => bar().getByRole('combobox', { name: 'Author' })
 // The summaries the graph shows, top to bottom.
 const shown = async (): Promise<string> =>
-  (await grid(h.page).getByRole('row').evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label') ?? '')))
+  (
+    await grid(h.page)
+      .getByRole('row')
+      .evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label') ?? ''))
+  )
     .filter((l) => !l.startsWith('Columns'))
     .map((l) => l.split(', by ')[0])
     .join('\n')
@@ -55,7 +59,12 @@ test('F74-H1: a path shows only the commits that change it, as git log does; lin
   expect(await shown()).toBe('Side docs\nDocs one\nBase')
   await expect(bar().getByRole('status')).toHaveText('3 commits')
   // Docs one is drawn straight down to Base; its real parent (Code one) is what menus and the details use.
-  const page = await invoke<GraphPage>(h.page, 'graph.load', { repoId: await repoId(h.page, repo), skip: 0, limit: 50, filter: { path: 'docs/' } })
+  const page = await invoke<GraphPage>(h.page, 'graph.load', {
+    repoId: await repoId(h.page, repo),
+    skip: 0,
+    limit: 50,
+    filter: { path: 'docs/' }
+  })
   if (!page.ok) throw new Error(page.error.message)
   const docsOne = page.value.commits.find((c) => c.summary === 'Docs one')!
   expect(docsOne.drawn).toEqual([sha('Base')])
@@ -67,7 +76,12 @@ test('F74-H2: an author, in any case, joins each of their commits to their next 
   await authorField().fill('pat')
   await expect.poll(shown).toBe(gitLog('-i', '--author=pat'))
   expect(await shown()).toBe('Side code\nDocs one\nBase')
-  const page = await invoke<GraphPage>(h.page, 'graph.load', { repoId: await repoId(h.page, repo), skip: 0, limit: 50, filter: { author: 'pat' } })
+  const page = await invoke<GraphPage>(h.page, 'graph.load', {
+    repoId: await repoId(h.page, repo),
+    skip: 0,
+    limit: 50,
+    filter: { author: 'pat' }
+  })
   if (!page.ok) throw new Error(page.error.message)
   const drawn = Object.fromEntries(page.value.commits.map((c) => [c.summary, c.drawn]))
   expect(drawn).toEqual({ 'Side code': [sha('Docs one')], 'Docs one': [sha('Base')], Base: [] })
@@ -106,7 +120,11 @@ test('F74-H4: Show only commits by … from a commit; rewriting waits until the 
 
 test('F74-H5: a changed file’s menu filters by that file; Esc in the bar shows everything again', async () => {
   await commitRow(h.page, 'Docs one').click()
-  await menu(h.page, h.page.getByRole('listbox', { name: 'Changed files' }).getByRole('option', { name: /guide\.md/ }), 'Show only commits that change it')
+  await menu(
+    h.page,
+    h.page.getByRole('listbox', { name: 'Changed files' }).getByRole('option', { name: /guide\.md/ }),
+    'Show only commits that change it'
+  )
   await expect(pathField()).toHaveValue('docs/guide.md')
   await expect.poll(shown).toBe('Docs one\nBase')
   // The selected commit is still shown and selected; the keys move along the filtered rows.

@@ -59,7 +59,12 @@ test('F77-H2: picking another over a message you wrote can be put back', async (
 
 test('F77-H3: Co-author lists the people in the history and adds a trailer after a blank line, once', async () => {
   await commitForm().getByRole('button', { name: 'Add a co-author' }).click()
-  await expect(h.page.getByRole('menu').getByRole('menuitem')).toHaveText(['Pat <pat@example.com>', 'Lee <lee@example.com>', 'Kim <kim@example.com>', 'Someone else…'])
+  await expect(h.page.getByRole('menu').getByRole('menuitem')).toHaveText([
+    'Pat <pat@example.com>',
+    'Lee <lee@example.com>',
+    'Kim <kim@example.com>',
+    'Someone else…'
+  ])
   await h.page.getByRole('menuitem', { name: 'Kim <kim@example.com>' }).click()
   await expect(description()).toHaveValue('My own words.\n\nCo-authored-by: Kim <kim@example.com>')
   // Kim is on it now, so not offered again; Lee joins the same trailers.
@@ -85,7 +90,9 @@ const long = 'This change keeps the parsed config around, so that every later re
 
 test('F77-H5: Wrap wraps paragraphs and list items at 72, keeps code and trailers, and is off once it’s done', async () => {
   const code = '    const config = parse(readFileSync(path, "utf8")) // a long line of code that stays long'
-  await description().fill(`${long}\n\n- a list item that also runs long enough to need a second line to fit it in\n\n${code}\n\nCo-authored-by: Kim <kim@example.com>`)
+  await description().fill(
+    `${long}\n\n- a list item that also runs long enough to need a second line to fit it in\n\n${code}\n\nCo-authored-by: Kim <kim@example.com>`
+  )
   const wrap = commitForm().getByRole('button', { name: 'Wrap the description at 72 characters' })
   await wrap.click()
   await expect(description()).toHaveValue(
@@ -110,9 +117,13 @@ test('F77-H6: with the setting on, the description is wrapped as it’s committe
   await openWip(h.page)
   await summary().fill('Keep the parsed config')
   await description().fill(long)
-  await commitForm().getByRole('button', { name: /^Commit 1 file/ }).click()
+  await commitForm()
+    .getByRole('button', { name: /^Commit 1 file/ })
+    .click()
   await expect.poll(() => h.git(repo, 'log', '-1', '--format=%s')).toBe('Keep the parsed config')
-  expect(lastMessage()).toBe('Keep the parsed config\n\nThis change keeps the parsed config around, so that every later read is\na lookup instead of a parse.')
+  expect(lastMessage()).toBe(
+    'Keep the parsed config\n\nThis change keeps the parsed config around, so that every later read is\na lookup instead of a parse.'
+  )
   writeFileSync(join(repo, 'a.txt'), 'a, again\n')
   await openWip(h.page)
   await commitForm().getByRole('button', { name: 'Use a recent message' }).click()

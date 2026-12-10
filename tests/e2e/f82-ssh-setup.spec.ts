@@ -20,7 +20,10 @@ test.beforeAll(async () => {
     setup: (env) => {
       makeRepo(env, 'sshset', [['Base', { 'a.txt': 'a\n' }]])
       mkdirSync(join(home, '.ssh'), { recursive: true })
-      execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-f', join(home, '.ssh', 'id_e2e'), '-N', '', '-C', 'e2e key'], { env, stdio: 'ignore' })
+      execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-f', join(home, '.ssh', 'id_e2e'), '-N', '', '-C', 'e2e key'], {
+        env,
+        stdio: 'ignore'
+      })
     }
   })
   await h.page.getByRole('tab', { name: 'sshset', exact: true }).click()

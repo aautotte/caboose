@@ -51,7 +51,8 @@ async function ranSince(t: number, id: string): Promise<string[][]> {
   }
 }
 const statusReads = (ran: string[][]): number => ran.filter((a) => a.includes('status')).length
-const changed = async (id: string): Promise<string[]> => ((await appState<State>(h.page)).repos[id]?.status?.changes ?? []).map((c) => c.path)
+const changed = async (id: string): Promise<string[]> =>
+  ((await appState<State>(h.page)).repos[id]?.status?.changes ?? []).map((c) => c.path)
 
 test('F100-H1 a commit and an edit in a tab not on screen read nothing until it is shown, then show at once', async () => {
   await ranSince(Date.now(), hiddenId)

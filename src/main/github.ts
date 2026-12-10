@@ -22,7 +22,11 @@ const fail = (message: string, detail?: string): GcFail => new GcFail('git', mes
 async function post(url: string, body: Record<string, string>): Promise<Record<string, unknown>> {
   let res: Response
   try {
-    res = await net.fetch(url, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    res = await net.fetch(url, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
   } catch (e) {
     throw fail('Couldn’t reach GitHub. Check your connection, then try again.', (e as Error).message)
   }
@@ -90,10 +94,20 @@ export class GitHub {
   async startSignIn(): Promise<DeviceCode> {
     const r = await post(`${WEB}/login/device/code`, { client_id: CLIENT_ID, scope: SCOPE })
     if (typeof r.device_code !== 'string' || typeof r.user_code !== 'string') {
-      throw fail(r.error === 'device_flow_disabled' ? 'Signing in this way is turned off for Caboose on GitHub.' : 'GitHub didn’t give a sign-in code.', JSON.stringify(r))
+      throw fail(
+        r.error === 'device_flow_disabled'
+          ? 'Signing in this way is turned off for Caboose on GitHub.'
+          : 'GitHub didn’t give a sign-in code.',
+        JSON.stringify(r)
+      )
     }
     const expires = Number(r.expires_in) || 900
-    this.pending = { device: r.device_code, interval: Math.max(1, Number(r.interval) || 5), until: Date.now() + expires * 1000, cancelled: false }
+    this.pending = {
+      device: r.device_code,
+      interval: Math.max(1, Number(r.interval) || 5),
+      until: Date.now() + expires * 1000,
+      cancelled: false
+    }
     return { userCode: r.user_code, verificationUri: String(r.verification_uri ?? `${WEB}/login/device`), expiresIn: expires }
   }
 
@@ -105,7 +119,11 @@ export class GitHub {
       await new Promise((r) => setTimeout(r, p.interval * 1000))
       if (p.cancelled || this.pending !== p) throw invalid('Signing in was cancelled.')
       if (Date.now() > p.until) throw invalid('The code ran out before it was approved. Start again for a new one.')
-      const r = await post(`${WEB}/login/oauth/access_token`, { client_id: CLIENT_ID, device_code: p.device, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' })
+      const r = await post(`${WEB}/login/oauth/access_token`, {
+        client_id: CLIENT_ID,
+        device_code: p.device,
+        grant_type: 'urn:ietf:params:oauth:grant-type:device_code'
+      })
       if (typeof r.access_token === 'string') {
         this.pending = null
         this.save(r.access_token)
@@ -189,7 +207,8 @@ export class GitHub {
     const nodes = r.data?.repository?.pullRequests.nodes
     const defaultBranch = r.data?.repository?.defaultBranchRef?.name ?? 'main'
     if (!nodes) {
-      if (r.errors?.some((e) => e.type === 'NOT_FOUND')) throw invalid(`GitHub doesn’t show you ${repo}: it doesn’t exist, or it’s private and this sign-in can’t see it.`)
+      if (r.errors?.some((e) => e.type === 'NOT_FOUND'))
+        throw invalid(`GitHub doesn’t show you ${repo}: it doesn’t exist, or it’s private and this sign-in can’t see it.`)
       throw fail(`GitHub didn’t list the pull requests: ${r.errors?.[0]?.message ?? 'no reason given'}`)
     }
     const pulls = nodes.map((n): PullRequest => {
@@ -205,8 +224,22 @@ export class GitHub {
         headSha: n.headRefOid,
         base: n.baseRefName,
         fromFork: n.isCrossRepository,
-        checks: state === 'SUCCESS' ? 'success' : state === 'FAILURE' || state === 'ERROR' ? 'failure' : state === 'PENDING' || state === 'EXPECTED' ? 'pending' : null,
-        review: n.reviewDecision === 'APPROVED' ? 'approved' : n.reviewDecision === 'CHANGES_REQUESTED' ? 'changes' : n.reviewDecision === 'REVIEW_REQUIRED' ? 'required' : null
+        checks:
+          state === 'SUCCESS'
+            ? 'success'
+            : state === 'FAILURE' || state === 'ERROR'
+              ? 'failure'
+              : state === 'PENDING' || state === 'EXPECTED'
+                ? 'pending'
+                : null,
+        review:
+          n.reviewDecision === 'APPROVED'
+            ? 'approved'
+            : n.reviewDecision === 'CHANGES_REQUESTED'
+              ? 'changes'
+              : n.reviewDecision === 'REVIEW_REQUIRED'
+                ? 'required'
+                : null
       }
     })
     return { pulls, defaultBranch }
@@ -218,7 +251,12 @@ export class GitHub {
     try {
       res = await net.fetch(`${API}${path}`, {
         method,
-        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(body ? { 'Content-Type': 'application/json' } : {})
+        },
         body: body ? JSON.stringify(body) : undefined
       })
     } catch (e) {
@@ -241,7 +279,12 @@ export class GitHub {
       // "Validation Failed" alone says little: GitHub puts what was wrong in errors, like "A pull request already exists for acme:x."
       const why = j.errors?.map((e) => e.message ?? (e.field ? `${e.field} is ${e.code ?? 'invalid'}` : '')).filter(Boolean) ?? []
       if (res.status === 422) throw invalid(`GitHub turned it down: ${why.length ? why.join(' ') : (message ?? 'no reason given')}`)
-      throw fail(res.status === 403 ? `GitHub refused: ${message ?? 'no reason given'}. An organization may need to approve Caboose first.` : `GitHub answered HTTP ${res.status}${message ? `: ${message}` : ''}.`, text.slice(0, 500))
+      throw fail(
+        res.status === 403
+          ? `GitHub refused: ${message ?? 'no reason given'}. An organization may need to approve Caboose first.`
+          : `GitHub answered HTTP ${res.status}${message ? `: ${message}` : ''}.`,
+        text.slice(0, 500)
+      )
     }
     return JSON.parse(text)
   }
@@ -299,6 +342,8 @@ interface RestPull {
 
 /** owner/name of a github.com repository, from a remote URL (https, ssh or git@github.com:owner/name). */
 export function githubRepo(url: string): string | null {
-  const m = /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i.exec(url.trim())
+  const m = /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i.exec(
+    url.trim()
+  )
   return m ? `${m[1]}/${m[2]}` : null
 }

@@ -21,14 +21,17 @@ const env = {
   GIT_CONFIG_GLOBAL: gitconfig,
   GNUPGHOME: gnupg
 }
-const git = (...args: string[]): string => execFileSync('git', args, { cwd: demo, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-const gitOr = (...args: string[]) => (): string => {
-  try {
-    return git(...args)
-  } catch {
-    return ''
+const git = (...args: string[]): string =>
+  execFileSync('git', args, { cwd: demo, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+const gitOr =
+  (...args: string[]) =>
+  (): string => {
+    try {
+      return git(...args)
+    } catch {
+      return ''
+    }
   }
-}
 /** Git for Windows' own tools (gpg, rm) live in usr/bin next to git. */
 function gitTool(name: string): string {
   if (process.platform !== 'win32') return name
@@ -126,7 +129,9 @@ test('hide a column, and the choice is saved for the repo', async () => {
   const saved = await page.evaluate(async () => {
     const gc = (window as unknown as { gc: { invoke: (c: string, i: unknown) => Promise<unknown> } }).gc
     const list = (await gc.invoke('repo.list', {})) as { value: { open: Array<{ id: string }> } }
-    const res = (await gc.invoke('graph.getColumns', { repoId: list.value.open[0].id })) as { value: Array<{ key: string; visible: boolean }> }
+    const res = (await gc.invoke('graph.getColumns', { repoId: list.value.open[0].id })) as {
+      value: Array<{ key: string; visible: boolean }>
+    }
     return res.value
   })
   expect(saved.find((c) => c.key === 'author')?.visible).toBe(false)
@@ -138,7 +143,10 @@ test('pin a branch to the left of the graph', async () => {
   // A commit dot's horizontal position tells which lane it is in; lane 0 is the leftmost.
   const dotX = (summary: string) => commitRow(summary).locator('svg circle').last().getAttribute('cx')
   const lane0 = '8' // half of --gc-lane-w
-  await menu(page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: /feature\/cache/ }), 'Pin to the left of the graph')
+  await menu(
+    page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: /feature\/cache/ }),
+    'Pin to the left of the graph'
+  )
   await expect(page.getByRole('tree', { name: 'Local branches' }).getByLabel('Pinned to the left')).toHaveCount(1)
   await expect.poll(() => dotX('Use the cache before calling the API')).toBe(lane0)
   expect(await dotX('Cache forecasts in memory')).toBe(lane0)
@@ -164,7 +172,11 @@ test('a commit template fills an empty message', async () => {
 
 test('sign commits with a GPG key from Settings', async () => {
   execFileSync(gitTool('mkdir'), ['-p', gnupg], { env })
-  execFileSync(gitTool('gpg'), ['--batch', '--passphrase', '', '--quick-gen-key', 'E2E Signer <signer@example.com>', 'ed25519', 'sign', 'never'], { env, stdio: 'ignore' })
+  execFileSync(
+    gitTool('gpg'),
+    ['--batch', '--passphrase', '', '--quick-gen-key', 'E2E Signer <signer@example.com>', 'ed25519', 'sign', 'never'],
+    { env, stdio: 'ignore' }
+  )
   const fpr = execFileSync(gitTool('gpg'), ['--list-secret-keys', '--with-colons'], { env, encoding: 'utf8' })
     .split('\n')
     .find((l) => l.startsWith('fpr'))!
@@ -222,7 +234,16 @@ test('open a file in the external diff tool', async () => {
   const marker = join(home, 'difftool-ran')
   const node = process.execPath.split('\\').join('/')
   execFileSync('git', ['config', '--global', 'diff.tool', 'e2e'], { env })
-  execFileSync('git', ['config', '--global', 'difftool.e2e.cmd', `"${node}" -e "require('fs').writeFileSync(process.argv[1], process.argv[2])" "${marker.split('\\').join('/')}" "$MERGED"`], { env })
+  execFileSync(
+    'git',
+    [
+      'config',
+      '--global',
+      'difftool.e2e.cmd',
+      `"${node}" -e "require('fs').writeFileSync(process.argv[1], process.argv[2])" "${marker.split('\\').join('/')}" "$MERGED"`
+    ],
+    { env }
+  )
   await page.getByRole('row', { name: /Uncommitted changes/ }).click()
   await menu(page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /README\.md/ }), 'Open in diff tool')
   await expect.poll(() => existsSync(marker)).toBe(true)

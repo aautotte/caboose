@@ -1,4 +1,15 @@
-import { Archive, Boxes, Cloud, FolderGit2, GitBranch, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Tag } from 'lucide-react'
+import {
+  Archive,
+  Boxes,
+  Cloud,
+  FolderGit2,
+  GitBranch,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Tag
+} from 'lucide-react'
 import { IconButton, Tooltip } from '@/ui'
 import { setPrefs, useRepo } from '@/store'
 import { useKey } from '@/lib/keys'
@@ -59,7 +70,10 @@ export function LeftRail({ repoId }: { repoId: string }): React.JSX.Element {
     if (title) requestAnimationFrame(() => document.getElementById(leftSectionId(title))?.scrollIntoView({ block: 'start' }))
   }
   return (
-    <nav aria-label="Branches and tags (collapsed)" className="flex w-(--gc-rail-w) shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2">
+    <nav
+      aria-label="Branches and tags (collapsed)"
+      className="flex w-(--gc-rail-w) shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-2"
+    >
       <Tooltip content="Expand the branches panel" shortcut={key} side="right">
         <IconButton label="Expand the branches panel" size="sm" onClick={() => open()}>
           <PanelLeftOpen size={14} />
@@ -81,7 +95,10 @@ export function LeftRail({ repoId }: { repoId: string }): React.JSX.Element {
 export function DetailRail(): React.JSX.Element {
   const key = useKey('toggle-detail')
   return (
-    <section aria-label="Details (collapsed)" className="flex w-(--gc-rail-w) shrink-0 flex-col items-center border-l border-border bg-surface py-2">
+    <section
+      aria-label="Details (collapsed)"
+      className="flex w-(--gc-rail-w) shrink-0 flex-col items-center border-l border-border bg-surface py-2"
+    >
       <Tooltip content="Expand the details panel" shortcut={key} side="left">
         <IconButton label="Expand the details panel" size="sm" onClick={() => collapseDetails(false)}>
           <PanelRightOpen size={14} />

@@ -35,7 +35,8 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const local = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const local = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 const remoteRow = (name: string) => h.page.getByRole('group', { name: 'origin' }).getByRole('treeitem', { name, exact: true })
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
 const head = (): string => h.git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
@@ -207,7 +208,9 @@ test('F49-H7: on the checked-out branch, Reset main to origin/main… offers sof
   await h.page.getByRole('menuitem', { name: 'Reset main to origin/main…' }).click()
   await expect(dialog(h.page)).toContainText('Reset main to origin/main')
   await expect(dialog(h.page).getByRole('radio')).toHaveCount(3)
-  await dialog(h.page).getByRole('radio', { name: /^Discard changes/ }).check()
+  await dialog(h.page)
+    .getByRole('radio', { name: /^Discard changes/ })
+    .check()
   await dialog(h.page).getByRole('button', { name: 'Reset' }).click()
   await expect.poll(() => sha(repo, 'main')).toBe(sha(repo, 'origin/main'))
   await expect.poll(() => h.gitOr(repo, 'status', '--porcelain')()).toBe('')

@@ -35,7 +35,10 @@ export function StatusBar({ repoId }: { repoId: string }): React.JSX.Element {
       ) : status?.branch ? (
         <span>Not on any remote yet</span>
       ) : null}
-      <button onClick={() => void act.fetchAll(repoId)} className={fetchFailed ? 'flex items-center gap-1 text-warning hover:underline' : 'hover:text-text hover:underline'}>
+      <button
+        onClick={() => void act.fetchAll(repoId)}
+        className={fetchFailed ? 'flex items-center gap-1 text-warning hover:underline' : 'hover:text-text hover:underline'}
+      >
         {fetchFailed ? <AlertTriangle size={12} aria-hidden /> : null}
         {fetchFailed ? 'Fetch failed. Retry' : lastFetch ? `Fetched ${ago(lastFetch)}` : 'Fetch now'}
       </button>

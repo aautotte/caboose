@@ -2,7 +2,19 @@
 
 export const gitignoreTemplates: Record<string, string> = {
   node: ['node_modules/', 'dist/', 'build/', '.env', '.env.*', '!.env.example', 'npm-debug.log*', '.DS_Store', ''].join('\n'),
-  python: ['__pycache__/', '*.py[cod]', '.venv/', 'venv/', '.env', 'dist/', 'build/', '*.egg-info/', '.pytest_cache/', '.DS_Store', ''].join('\n'),
+  python: [
+    '__pycache__/',
+    '*.py[cod]',
+    '.venv/',
+    'venv/',
+    '.env',
+    'dist/',
+    'build/',
+    '*.egg-info/',
+    '.pytest_cache/',
+    '.DS_Store',
+    ''
+  ].join('\n'),
   dotnet: ['bin/', 'obj/', '*.user', '.vs/', '*.suo', 'TestResults/', ''].join('\n'),
   general: ['.env', '.DS_Store', 'Thumbs.db', '*.log', ''].join('\n')
 }

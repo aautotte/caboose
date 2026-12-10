@@ -166,7 +166,12 @@ test.describe('profiles and diff controls', () => {
     await expect(diff.getByText(/Whitespace changes are hidden/)).toBeVisible()
     // The re-indented line drops out of the changes; the real edit stays.
     const changed = async (ignoreWs: boolean): Promise<string[]> => {
-      const r = await invoke<{ hunks: Array<{ lines: Array<{ type: string; text: string }> }> }>(h.page, 'diff.get', { repoId: id, path: 'a.txt', source: { kind: 'worktree' }, ignoreWs })
+      const r = await invoke<{ hunks: Array<{ lines: Array<{ type: string; text: string }> }> }>(h.page, 'diff.get', {
+        repoId: id,
+        path: 'a.txt',
+        source: { kind: 'worktree' },
+        ignoreWs
+      })
       return r.ok ? r.value.hunks.flatMap((x) => x.lines.filter((l) => l.type !== 'ctx').map((l) => `${l.type} ${l.text}`)) : []
     }
     expect((await changed(false)).length).toBe(4)
@@ -221,13 +226,18 @@ test.describe('graphics fallback', () => {
       const before = await invoke<{ enabled: boolean }>(g.page, 'gpu.get', {})
       // A virtual display (xvfb on a Linux runner) draws in software even with acceleration on: nothing to fall back from.
       const compositing = await g.electronApp.evaluate(({ app }) => String(app.getGPUFeatureStatus().gpu_compositing))
-      test.skip(!before.ok || !before.value.enabled || !compositing.startsWith('enabled'), 'no graphics acceleration on this machine to fall back from')
+      test.skip(
+        !before.ok || !before.value.enabled || !compositing.startsWith('enabled'),
+        'no graphics acceleration on this machine to fall back from'
+      )
       // Chromium's own debug page makes the GPU process crash on purpose.
       await g.electronApp.evaluate(({ BrowserWindow }) => {
         const w = new BrowserWindow({ show: false })
         void w.loadURL('chrome://gpucrash').catch(() => {})
       })
-      await expect.poll(() => (existsSync(gpuFile()) ? readFileSync(gpuFile(), 'utf8') : ''), { timeout: 15_000 }).toContain('"reason":"crash"')
+      await expect
+        .poll(() => (existsSync(gpuFile()) ? readFileSync(gpuFile(), 'utf8') : ''), { timeout: 15_000 })
+        .toContain('"reason":"crash"')
     } finally {
       await g.close()
     }
