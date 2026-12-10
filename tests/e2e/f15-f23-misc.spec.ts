@@ -219,6 +219,35 @@ test('F21-E3 set a branch’s upstream', async () => {
   await expect.poll(h.gitOr(demo, 'rev-parse', '--abbrev-ref', 'no-upstream@{upstream}')).toBe('origin/main')
 })
 
+test('F21-E4 with hundreds of remote branches, the last one can still be picked as upstream', async () => {
+  const names = Array.from({ length: 300 }, (_, i) => `refs/remotes/origin/many/b-${String(i).padStart(3, '0')}`)
+  const sha = h.git(demo, 'rev-parse', 'main').trim()
+  const refs = (cmd: (n: string) => string): void => void execFileSync('git', ['update-ref', '--stdin'], { cwd: demo, env: h.env, input: names.map(cmd).join('\n') + '\n' })
+  refs((n) => `create ${n} ${sha}`)
+  try {
+    await expect.poll(() => h.page.evaluate(() => JSON.stringify((window as unknown as { __gcState: () => unknown }).__gcState()).includes('origin/many/b-299'))).toBe(true)
+    await menu(h.page, h.page.getByRole('treeitem', { name: /^no-upstream/ }), 'Change upstream…')
+    await dialog(h.page).getByRole('combobox', { name: 'Remote branch' }).click()
+    // The list fits in the window and scrolls: it used to run off the bottom, and what was below couldn't be reached.
+    // (Measured again until it holds: Radix draws the list off-screen first, until it's placed under the field.)
+    const list = h.page.getByRole('listbox')
+    await expect(h.page.getByRole('option', { name: 'origin/main' })).toBeInViewport()
+    const height = await h.page.evaluate(() => innerHeight)
+    await expect
+      .poll(async () => {
+        const box = await list.boundingBox()
+        return box !== null && box.y >= 0 && box.y + box.height <= height
+      })
+      .toBe(true)
+    await h.page.getByRole('option', { name: 'origin/many/b-299' }).click()
+    await dialog(h.page).getByRole('button', { name: 'Set upstream' }).click()
+    await expect.poll(h.gitOr(demo, 'rev-parse', '--abbrev-ref', 'no-upstream@{upstream}')).toBe('origin/many/b-299')
+  } finally {
+    h.git(demo, 'branch', '--set-upstream-to=origin/main', 'no-upstream')
+    refs((n) => `delete ${n}`)
+  }
+})
+
 // ---------- F22 ----------
 
 test('F22-E2 ignore a tracked file and stop tracking it (the file stays on disk)', async () => {

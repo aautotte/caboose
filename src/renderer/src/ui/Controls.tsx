@@ -1,5 +1,5 @@
 import { Checkbox as RCheckbox, Switch as RSwitch, Select as RSelect, ToggleGroup } from 'radix-ui'
-import { Check, ChevronDown, Minus } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Minus } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { cn } from './cn'
 
@@ -111,8 +111,14 @@ export function Select({
         <RSelect.Content
           position="popper"
           sideOffset={4}
-          className="z-(--gc-z-dropdown) min-w-(--radix-select-trigger-width) rounded-md border border-border bg-surface-raised p-1 shadow-pop"
+          // No taller than the window has room for, scrolling past that: a long list (hundreds of remote branches)
+          // ran off the bottom of the window, and what was below the edge couldn't be reached at all.
+          className="z-(--gc-z-dropdown) max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-border bg-surface-raised p-1 shadow-pop"
         >
+          {/* Radix hides the list's scrollbar: these arrows say there's more above or below, and scroll to it. */}
+          <RSelect.ScrollUpButton aria-hidden className="flex h-5 cursor-default items-center justify-center text-muted">
+            <ChevronUp size={14} />
+          </RSelect.ScrollUpButton>
           <RSelect.Viewport>
             {options.map((o) => (
               <RSelect.Item
@@ -127,6 +133,9 @@ export function Select({
               </RSelect.Item>
             ))}
           </RSelect.Viewport>
+          <RSelect.ScrollDownButton aria-hidden className="flex h-5 cursor-default items-center justify-center text-muted">
+            <ChevronDown size={14} />
+          </RSelect.ScrollDownButton>
         </RSelect.Content>
       </RSelect.Portal>
     </RSelect.Root>
