@@ -39,7 +39,9 @@ export function RunCommandDialog({ d }: { d: Extract<D, { kind: 'runCommand' }> 
     })
     try {
       const r = await call('custom.run', { repoId: d.repoId, args: filled.args, opId })
-      setRun((cur) => cur && { ...cur, done: { code: r.code, output: [r.stdout.trimEnd(), r.stderr.trimEnd()].filter(Boolean).join('\n') } })
+      setRun(
+        (cur) => cur && { ...cur, done: { code: r.code, output: [r.stdout.trimEnd(), r.stderr.trimEnd()].filter(Boolean).join('\n') } }
+      )
     } catch (e) {
       setRun((cur) => cur && { ...cur, done: { error: (e as Error).message } })
     } finally {
@@ -107,7 +109,14 @@ export function RunCommandDialog({ d }: { d: Extract<D, { kind: 'runCommand' }> 
         >
           {parsed.prompts.map((p, i) => (
             <Field key={p.label} label={p.label}>
-              {(f) => <TextInput {...f} autoFocus={i === 0} value={answers[p.label] ?? ''} onChange={(e) => setAnswers({ ...answers, [p.label]: e.target.value })} />}
+              {(f) => (
+                <TextInput
+                  {...f}
+                  autoFocus={i === 0}
+                  value={answers[p.label] ?? ''}
+                  onChange={(e) => setAnswers({ ...answers, [p.label]: e.target.value })}
+                />
+              )}
             </Field>
           ))}
           {'args' in filled ? (
@@ -122,7 +131,12 @@ export function RunCommandDialog({ d }: { d: Extract<D, { kind: 'runCommand' }> 
         </form>
       ) : (
         <>
-          <p role="status" className={'error' in (done ?? {}) || (done && 'code' in done && done.code !== 0) ? 'text-base text-danger' : 'text-base text-muted'}>
+          <p
+            role="status"
+            className={
+              'error' in (done ?? {}) || (done && 'code' in done && done.code !== 0) ? 'text-base text-danger' : 'text-base text-muted'
+            }
+          >
             {status}
           </p>
           <pre
@@ -138,7 +152,8 @@ export function RunCommandDialog({ d }: { d: Extract<D, { kind: 'runCommand' }> 
   )
 }
 
-const PLACEHOLDER_HELP = 'Leave out “git”. {commit}, {branch} and {file} are what you run it on, {head} the checked-out branch; {?Question} asks as it runs, {?Question=answer} with an answer filled in.'
+const PLACEHOLDER_HELP =
+  'Leave out “git”. {commit}, {branch} and {file} are what you run it on, {head} the checked-out branch; {?Question} asks as it runs, {?Question=answer} with an answer filled in.'
 
 /** Write one of your commands, or change one (Settings › Your commands). */
 export function EditCommandDialog({ d }: { d: Extract<D, { kind: 'editCommand' }> }): React.JSX.Element {
@@ -152,7 +167,13 @@ export function EditCommandDialog({ d }: { d: Extract<D, { kind: 'editCommand' }
   const ok = !!name.trim() && !!command.trim() && !parsed.problem
   const save = (): void => {
     if (!ok) return
-    const cmd: CustomCommand = { id: was?.id ?? crypto.randomUUID().slice(0, 8), name: name.trim(), command: command.trim().replace(/^git\s+/, ''), output, confirm }
+    const cmd: CustomCommand = {
+      id: was?.id ?? crypto.randomUUID().slice(0, 8),
+      name: name.trim(),
+      command: command.trim().replace(/^git\s+/, ''),
+      output,
+      confirm
+    }
     act.saveCustomCommand(cmd)
     close()
   }
@@ -181,7 +202,16 @@ export function EditCommandDialog({ d }: { d: Extract<D, { kind: 'editCommand' }
           {(f) => <TextInput {...f} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Short log" />}
         </Field>
         <Field label="Git command" help={PLACEHOLDER_HELP} error={problem ?? undefined}>
-          {(f) => <TextInput {...f} value={command} onChange={(e) => setCommand(e.target.value)} placeholder="log --oneline -n {?How many=20}" className="font-mono" spellCheck={false} />}
+          {(f) => (
+            <TextInput
+              {...f}
+              value={command}
+              onChange={(e) => setCommand(e.target.value)}
+              placeholder="log --oneline -n {?How many=20}"
+              className="font-mono"
+              spellCheck={false}
+            />
+          )}
         </Field>
         {command.trim() && !parsed.problem ? (
           <p role="status" className="text-sm text-muted">

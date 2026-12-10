@@ -30,7 +30,9 @@ test.beforeAll(async () => {
     }
   })
   await h.page.getByRole('tab', { name: 'lfs' }).click()
-  await grid(h.page).getByRole('row', { name: /^Track \.bin files with LFS/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Track \.bin files with LFS/ })
+    .waitFor()
 })
 test.afterAll(async () => {
   await h.close()
@@ -64,7 +66,10 @@ test('F45-H2: Push sends the large file’s content to the remote, not just the 
 
 test('F45-H3: cloning from the app brings the large files whole', async () => {
   await h.page.getByRole('tab', { name: 'Repositories' }).click()
-  await h.page.getByRole('button', { name: /^Clone/ }).first().click()
+  await h.page
+    .getByRole('button', { name: /^Clone/ })
+    .first()
+    .click()
   await dialog(h.page).getByLabel('Repository URL').fill(origin)
   await dialog(h.page).getByLabel('Put it in').fill(seed)
   await dialog(h.page).getByLabel('Folder name').fill('lfs-cloned')
@@ -102,7 +107,9 @@ test('F45-H6: changed LFS files carry an LFS badge, and their diff says how the 
 test('F45-H7: in a commit, an added LFS file has the badge, and its diff gives its size', async () => {
   h.git(repo, 'checkout', '--', 'first.bin', 'a.txt')
   await toGraph(h.page)
-  await grid(h.page).getByRole('row', { name: /^Add a second large file/ }).click()
+  await grid(h.page)
+    .getByRole('row', { name: /^Add a second large file/ })
+    .click()
   const files = h.page.getByRole('listbox', { name: 'Changed files' })
   await expect(files.getByRole('option', { name: /second\.bin/ })).toContainText('LFS')
   await files.getByRole('option', { name: /second\.bin/ }).click()

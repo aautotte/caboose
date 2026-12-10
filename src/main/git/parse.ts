@@ -1,5 +1,22 @@
 // Pure parsers for git's machine-readable output. No I/O here, so they can be unit tested.
-import type { Blame, BlameCommit, BlameLine, Change, CommitRow, DiffLine, FileChange, FileDiff, FileHistoryEntry, Hunk, LfsPointer, Person, Ref, StatusCode, Stash, Worktree } from '../../shared/types'
+import type {
+  Blame,
+  BlameCommit,
+  BlameLine,
+  Change,
+  CommitRow,
+  DiffLine,
+  FileChange,
+  FileDiff,
+  FileHistoryEntry,
+  Hunk,
+  LfsPointer,
+  Person,
+  Ref,
+  StatusCode,
+  Stash,
+  Worktree
+} from '../../shared/types'
 
 export const US = '\x1f' // unit separator between fields
 export const RS = '\x1e' // record separator between commits
@@ -31,7 +48,10 @@ function decodeHeader(s: string): string {
     const bytes =
       enc.toLowerCase() === 'b'
         ? Buffer.from(text, 'base64')
-        : Buffer.from(text.replace(/_/g, ' ').replace(/=([0-9A-Fa-f]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16))), 'latin1')
+        : Buffer.from(
+            text.replace(/_/g, ' ').replace(/=([0-9A-Fa-f]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16))),
+            'latin1'
+          )
     return new TextDecoder(/^utf-?8$/i.test(charset) ? 'utf-8' : 'latin1').decode(bytes)
   })
 }
@@ -48,7 +68,12 @@ export function parseMailbox(text: string): { subject: string; author: string }[
         const m = new RegExp(`^${name}: (.*(?:\\r?\\n[ \\t].*)*)`, 'm').exec(head)
         return m ? decodeHeader(m[1].replace(/\r?\n[ \t]/g, ' ')).trim() : ''
       }
-      return { subject: field('Subject').replace(/^\[PATCH[^\]]*\]\s*/, ''), author: field('From').replace(/\s*<[^>]*>$/, '').replace(/^"(.*)"$/, '$1') }
+      return {
+        subject: field('Subject').replace(/^\[PATCH[^\]]*\]\s*/, ''),
+        author: field('From')
+          .replace(/\s*<[^>]*>$/, '')
+          .replace(/^"(.*)"$/, '$1')
+      }
     })
 }
 
@@ -291,7 +316,8 @@ const SUBPROJECT = /^Subproject commit ([0-9a-f]{40,64})(-dirty)?$/
 export function submodulePointers(hunks: Hunk[]): { old: string | null; new: string | null; dirty: boolean } | null {
   const lines = hunks.flatMap((h) => h.lines)
   if (!lines.length || !lines.every((l) => SUBPROJECT.test(l.text))) return null
-  const side = (keep: DiffLine['type']): RegExpExecArray | null => lines.filter((l) => l.type === 'ctx' || l.type === keep).map((l) => SUBPROJECT.exec(l.text))[0] ?? null
+  const side = (keep: DiffLine['type']): RegExpExecArray | null =>
+    lines.filter((l) => l.type === 'ctx' || l.type === keep).map((l) => SUBPROJECT.exec(l.text))[0] ?? null
   const old = side('del')
   const now = side('add')
   return { old: old?.[1] ?? null, new: now?.[1] ?? null, dirty: !!now?.[2] }
@@ -323,7 +349,10 @@ export function parseFileHistory(out: string): FileHistoryEntry[] {
     if (!rec) continue
     const parts = rec.split('\0')
     const [sha, parents, authorName, authorEmail, at, summary] = parts[0].split(US)
-    const rest = parts.slice(1).map((p) => p.replace(/^\n/, '')).filter((p, i, a) => p !== '' || i < a.length - 1)
+    const rest = parts
+      .slice(1)
+      .map((p) => p.replace(/^\n/, ''))
+      .filter((p, i, a) => p !== '' || i < a.length - 1)
     const status = rest[0] ?? ''
     const letter = status[0] ?? 'M'
     const two = letter === 'R' || letter === 'C'

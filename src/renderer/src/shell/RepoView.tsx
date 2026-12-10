@@ -60,69 +60,103 @@ export function RepoView({ repoId }: { repoId: string }): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <main aria-label={tab?.alias ?? tab?.name ?? 'Repository'} className="flex min-h-0 flex-1 flex-col">
-      <Toolbar repoId={repoId} />
-      <LfsNotice repoId={repoId} />
-      <BisectBar repoId={repoId} />
-      <div className="flex min-h-0 flex-1">
-        {wideDiff ? null : leftCollapsed ? (
-          <LeftRail repoId={repoId} />
-        ) : (
-          <>
-            <LeftPanel repoId={repoId} width={leftWidth} />
-            <Splitter label="Resize the branches panel" value={leftWidth} min={180} max={480} defaultValue={240} onChange={(v) => setPrefs({ leftWidth: v })} />
-          </>
-        )}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {center.kind === 'graph' ? (
-            <GraphView repoId={repoId} />
-          ) : center.kind === 'diff' ? (
-            <DiffView repoId={repoId} path={center.path} oldPath={center.oldPath} source={center.source} />
-          ) : center.kind === 'merge' ? (
-            <MergeTool repoId={repoId} path={center.path} />
-          ) : center.kind === 'log' ? (
-            <ActivityLog repoId={repoId} />
-          ) : center.kind === 'blame' ? (
-            <BlameView key={`${center.path}@${center.rev}`} repoId={repoId} path={center.path} rev={center.rev} />
-          ) : center.kind === 'history' ? (
-            <FileHistoryView key={center.path} repoId={repoId} path={center.path} />
-          ) : center.kind === 'rebase' ? (
-            <RebaseView key={`${center.onto}:${center.range?.join(',') ?? ''}`} repoId={repoId} mode="rebase" base={center.onto} baseLabel={center.ontoLabel} range={center.range} ontoBranch={center.ontoBranch} />
-          ) : center.kind === 'cherry' ? (
-            <RebaseView key={center.tip} repoId={repoId} mode="cherry" base={center.tip} baseLabel={center.tipLabel} />
-          ) : center.kind === 'reflog' ? (
-            <ReflogView repoId={repoId} />
-          ) : center.kind === 'compare' ? (
-            <CompareView key={`${center.base}..${center.target}`} repoId={repoId} base={center.base} target={center.target} baseLabel={center.baseLabel} targetLabel={center.targetLabel} />
+        <Toolbar repoId={repoId} />
+        <LfsNotice repoId={repoId} />
+        <BisectBar repoId={repoId} />
+        <div className="flex min-h-0 flex-1">
+          {wideDiff ? null : leftCollapsed ? (
+            <LeftRail repoId={repoId} />
           ) : (
-            <PrefsView repoId={repoId} />
+            <>
+              <LeftPanel repoId={repoId} width={leftWidth} />
+              <Splitter
+                label="Resize the branches panel"
+                value={leftWidth}
+                min={180}
+                max={480}
+                defaultValue={240}
+                onChange={(v) => setPrefs({ leftWidth: v })}
+              />
+            </>
+          )}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {center.kind === 'graph' ? (
+              <GraphView repoId={repoId} />
+            ) : center.kind === 'diff' ? (
+              <DiffView repoId={repoId} path={center.path} oldPath={center.oldPath} source={center.source} />
+            ) : center.kind === 'merge' ? (
+              <MergeTool repoId={repoId} path={center.path} />
+            ) : center.kind === 'log' ? (
+              <ActivityLog repoId={repoId} />
+            ) : center.kind === 'blame' ? (
+              <BlameView key={`${center.path}@${center.rev}`} repoId={repoId} path={center.path} rev={center.rev} />
+            ) : center.kind === 'history' ? (
+              <FileHistoryView key={center.path} repoId={repoId} path={center.path} />
+            ) : center.kind === 'rebase' ? (
+              <RebaseView
+                key={`${center.onto}:${center.range?.join(',') ?? ''}`}
+                repoId={repoId}
+                mode="rebase"
+                base={center.onto}
+                baseLabel={center.ontoLabel}
+                range={center.range}
+                ontoBranch={center.ontoBranch}
+              />
+            ) : center.kind === 'cherry' ? (
+              <RebaseView key={center.tip} repoId={repoId} mode="cherry" base={center.tip} baseLabel={center.tipLabel} />
+            ) : center.kind === 'reflog' ? (
+              <ReflogView repoId={repoId} />
+            ) : center.kind === 'compare' ? (
+              <CompareView
+                key={`${center.base}..${center.target}`}
+                repoId={repoId}
+                base={center.base}
+                target={center.target}
+                baseLabel={center.baseLabel}
+                targetLabel={center.targetLabel}
+              />
+            ) : (
+              <PrefsView repoId={repoId} />
+            )}
+          </div>
+          {wideDiff ? null : detailCollapsed ? (
+            <DetailRail />
+          ) : (
+            <>
+              <Splitter
+                label="Resize the details panel"
+                edge="right"
+                value={detailWidth}
+                min={300}
+                max={720}
+                defaultValue={380}
+                onChange={(v) => setPrefs({ detailWidth: v })}
+              />
+              <section aria-label="Details" className="flex min-h-0 shrink-0 flex-col bg-surface" style={{ width: detailWidth }}>
+                {multi.length > 1 ? (
+                  <MultiPanel repoId={repoId} shas={multi} />
+                ) : selected === 'wip' ? (
+                  <WipPanel repoId={repoId} />
+                ) : selected ? (
+                  <CommitPanel repoId={repoId} sha={selected} />
+                ) : (
+                  <>
+                    <header className="flex h-10 shrink-0 items-center px-3">
+                      <CollapseDetailsButton />
+                    </header>
+                    <div className="grid flex-1 place-items-center">
+                      <EmptyState
+                        icon={MousePointerClick}
+                        title="Pick something"
+                        body="Click a commit to see what changed, or the top row to work on your own changes."
+                      />
+                    </div>
+                  </>
+                )}
+              </section>
+            </>
           )}
         </div>
-        {wideDiff ? null : detailCollapsed ? (
-          <DetailRail />
-        ) : (
-          <>
-            <Splitter label="Resize the details panel" edge="right" value={detailWidth} min={300} max={720} defaultValue={380} onChange={(v) => setPrefs({ detailWidth: v })} />
-            <section aria-label="Details" className="flex min-h-0 shrink-0 flex-col bg-surface" style={{ width: detailWidth }}>
-              {multi.length > 1 ? (
-                <MultiPanel repoId={repoId} shas={multi} />
-              ) : selected === 'wip' ? (
-                <WipPanel repoId={repoId} />
-              ) : selected ? (
-                <CommitPanel repoId={repoId} sha={selected} />
-              ) : (
-                <>
-                  <header className="flex h-10 shrink-0 items-center px-3">
-                    <CollapseDetailsButton />
-                  </header>
-                  <div className="grid flex-1 place-items-center">
-                    <EmptyState icon={MousePointerClick} title="Pick something" body="Click a commit to see what changed, or the top row to work on your own changes." />
-                  </div>
-                </>
-              )}
-            </section>
-          </>
-        )}
-      </div>
       </main>
       <StatusBar repoId={repoId} />
     </div>

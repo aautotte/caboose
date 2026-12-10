@@ -72,7 +72,11 @@ function tailwindCss(dark) {
   for (const k of Object.keys(dark.color)) lines.push(`--color-${k}: var(--gc-color-${k});`)
   lines.push('--font-sans: var(--gc-font-sans);', '--font-mono: var(--gc-font-mono);')
   for (const k of Object.keys(dark.type)) {
-    lines.push(`--text-${k}: var(--gc-text-${k});`, `--text-${k}--line-height: var(--gc-text-${k}--line-height);`, `--text-${k}--font-weight: var(--gc-text-${k}--font-weight);`)
+    lines.push(
+      `--text-${k}: var(--gc-text-${k});`,
+      `--text-${k}--line-height: var(--gc-text-${k}--line-height);`,
+      `--text-${k}--font-weight: var(--gc-text-${k}--font-weight);`
+    )
   }
   lines.push('--spacing: 4px;')
   for (const k of Object.keys(dark.radius)) lines.push(`--radius-${k}: var(--gc-radius-${k});`)

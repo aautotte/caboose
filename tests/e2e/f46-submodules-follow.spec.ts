@@ -17,7 +17,12 @@ test.beforeAll(async () => {
     open: [repo],
     setup: (env) => {
       gitIn(env, seed, 'config', '--global', 'protocol.file.allow', 'always')
-      for (const n of ['a', 'b', 'c', 'd']) makeRepo(env, `fol-${n}`, [1, 2, 3].map((i) => [`${n} ${i}`, { [`${n}.txt`]: `${n} ${i}\n` }]))
+      for (const n of ['a', 'b', 'c', 'd'])
+        makeRepo(
+          env,
+          `fol-${n}`,
+          [1, 2, 3].map((i) => [`${n} ${i}`, { [`${n}.txt`]: `${n} ${i}\n` }])
+        )
       makeRepo(env, 'fol-parent', [['Start', { 'README.md': 'hi\n' }]])
       const at = (n: string, rev: string): void => void gitIn(env, join(parent, 'libs', n), 'checkout', '-q', rev)
       for (const n of ['a', 'b', 'd']) gitIn(env, parent, 'submodule', 'add', '-q', join(seed, `fol-${n}`), `libs/${n}`)
@@ -59,7 +64,8 @@ const at = (n: string) => (): string => {
     return ''
   }
 }
-const branch = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}`) })
+const branch = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}`) })
 async function pick(target: ReturnType<typeof row>, ...path: string[]): Promise<void> {
   await target.click({ button: 'right' })
   const last = path.pop()!
@@ -124,7 +130,10 @@ test('F46-H16: undoing a commit that moved a pointer leaves the submodule with w
   await h.page.getByRole('button', { name: /^Commit 1 file$/ }).click()
   await dialog(h.page).getByRole('button', { name: 'Commit anyway' }).click()
   await expect.poll(h.gitOr(repo, 'log', '-1', '--format=%s')).toBe('Pin a to its first commit')
-  await h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: /^Undo: Commit/ }).click()
+  await h.page
+    .getByRole('toolbar', { name: 'Repository actions' })
+    .getByRole('button', { name: /^Undo: Commit/ })
+    .click()
   await expect.poll(h.gitOr(repo, 'log', '-1', '--format=%s')).toBe('Feature moves a and b, adds c, drops d')
   expect(h.git(repo, 'diff', '--cached', '--name-only')).toBe('libs/a')
   expect(at('a')()).toBe(commitOf('a', 'main~2'))

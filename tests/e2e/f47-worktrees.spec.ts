@@ -16,7 +16,8 @@ test.beforeAll(async () => {
   h = await launch('wt', {
     open: [repo],
     setup: (env) => {
-      for (const d of [origin, repo, wt('feat'), wt('topic'), wt('side'), wt('gone'), wt('remote-only')]) rmSync(d, { recursive: true, force: true })
+      for (const d of [origin, repo, wt('feat'), wt('topic'), wt('side'), wt('gone'), wt('remote-only')])
+        rmSync(d, { recursive: true, force: true })
       const src = makeRepo(env, 'wt-src', [
         ['Start', { 'README.md': 'hi\n' }],
         ['Second', { 'a.txt': 'a\n' }]
@@ -39,7 +40,8 @@ test.afterEach(() => h.expectClean())
 
 const section = () => h.page.getByRole('tree', { name: 'Worktrees' })
 const wtRow = (name: string) => section().getByRole('treeitem', { name: new RegExp(`^${name},`) })
-const branch = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const branch = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 const tab = (name: string) => h.page.getByRole('tab', { name, exact: true })
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
 const listed = (): string => h.git(repo, 'worktree', 'list', '--porcelain')

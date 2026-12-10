@@ -51,7 +51,15 @@ export function BlameView({ repoId, path, rev }: { repoId: string; path: string;
 
   const lines = blame?.lines ?? []
   const v = useVirtualizer({ count: lines.length, getScrollElement: () => scroller.current, estimateSize: () => ROW, overscan: 30 })
-  const oldest = useMemo(() => Math.min(...Object.values(blame?.commits ?? {}).filter((c) => !c.uncommitted).map((c) => c.time)), [blame])
+  const oldest = useMemo(
+    () =>
+      Math.min(
+        ...Object.values(blame?.commits ?? {})
+          .filter((c) => !c.uncommitted)
+          .map((c) => c.time)
+      ),
+    [blame]
+  )
   const newest = useMemo(() => Math.max(...Object.values(blame?.commits ?? {}).map((c) => c.time || Date.now() / 1000)), [blame])
 
   return (
@@ -100,7 +108,13 @@ export function BlameView({ repoId, path, rev }: { repoId: string; path: string;
       ) : lines.length === 0 ? (
         <EmptyState icon={FileWarning} title="This file is empty" body="Not a single line in it." />
       ) : (
-        <div ref={scroller} role="table" aria-label={`${path}, ${lines.length} lines`} aria-rowcount={lines.length} className="min-h-0 flex-1 overflow-auto font-mono text-code">
+        <div
+          ref={scroller}
+          role="table"
+          aria-label={`${path}, ${lines.length} lines`}
+          aria-rowcount={lines.length}
+          className="min-h-0 flex-1 overflow-auto font-mono text-code"
+        >
           <div style={{ height: v.getTotalSize(), position: 'relative' }} className="w-max min-w-full">
             {v.getVirtualItems().map((it) => {
               const l = lines[it.index]
@@ -112,36 +126,48 @@ export function BlameView({ repoId, path, rev }: { repoId: string; path: string;
                   key={it.index}
                   role="row"
                   aria-rowindex={it.index + 1}
-                  className={cn('absolute left-0 flex w-full', first && it.index > 0 && 'border-t border-border', selected === l.sha && 'bg-row-selected')}
+                  className={cn(
+                    'absolute left-0 flex w-full',
+                    first && it.index > 0 && 'border-t border-border',
+                    selected === l.sha && 'bg-row-selected'
+                  )}
                   style={{ top: it.start, height: ROW }}
                 >
-                  <span aria-hidden className="w-1 shrink-0" style={{ background: c.uncommitted ? 'var(--gc-color-warning)' : personColor(c.email), opacity: 0.35 + 0.65 * age }} />
+                  <span
+                    aria-hidden
+                    className="w-1 shrink-0"
+                    style={{ background: c.uncommitted ? 'var(--gc-color-warning)' : personColor(c.email), opacity: 0.35 + 0.65 * age }}
+                  />
                   <span role="cell" className="flex shrink-0">
-                  <button
-                    type="button"
-                    tabIndex={first ? 0 : -1}
-                    disabled={c.uncommitted}
-                    onClick={() => act.select(repoId, l.sha)}
-                    title={c.uncommitted ? 'Not committed yet' : `${c.summary}\n${c.author} · ${fullDate(c.time)} · ${shortSha(c.sha)}`}
-                    className="flex w-80 shrink-0 items-center gap-2 overflow-hidden border-r border-border px-2 text-left font-sans text-sm enabled:hover:bg-row-hover"
-                  >
-                    {first ? (
-                      c.uncommitted ? (
-                        <span className="truncate text-warning">Not committed yet</span>
-                      ) : (
-                        <>
-                          <span className="w-24 shrink-0 truncate text-muted">{c.author}</span>
-                          <span className="min-w-0 flex-1 truncate text-text">{c.summary}</span>
-                          <span className="shrink-0 text-xs text-muted">{relativeTime(c.time)}</span>
-                        </>
-                      )
-                    ) : null}
-                  </button>
+                    <button
+                      type="button"
+                      tabIndex={first ? 0 : -1}
+                      disabled={c.uncommitted}
+                      onClick={() => act.select(repoId, l.sha)}
+                      title={c.uncommitted ? 'Not committed yet' : `${c.summary}\n${c.author} · ${fullDate(c.time)} · ${shortSha(c.sha)}`}
+                      className="flex w-80 shrink-0 items-center gap-2 overflow-hidden border-r border-border px-2 text-left font-sans text-sm enabled:hover:bg-row-hover"
+                    >
+                      {first ? (
+                        c.uncommitted ? (
+                          <span className="truncate text-warning">Not committed yet</span>
+                        ) : (
+                          <>
+                            <span className="w-24 shrink-0 truncate text-muted">{c.author}</span>
+                            <span className="min-w-0 flex-1 truncate text-text">{c.summary}</span>
+                            <span className="shrink-0 text-xs text-muted">{relativeTime(c.time)}</span>
+                          </>
+                        )
+                      ) : null}
+                    </button>
                   </span>
                   <span role="cell" className="w-12 shrink-0 pr-2 text-right text-disabled select-none">
                     {l.line}
                   </span>
-                  <span role="cell" className="hljs-line px-2 whitespace-pre" dangerouslySetInnerHTML={{ __html: highlightLine(l.text, lang) || ' ' }} />
+                  <span
+                    role="cell"
+                    className="hljs-line px-2 whitespace-pre"
+                    dangerouslySetInnerHTML={{ __html: highlightLine(l.text, lang) || ' ' }}
+                  />
                 </div>
               )
             })}

@@ -103,7 +103,8 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
   // No ancestor version at all (both sides added the file): every conflict started from nothing. Merged again, the
   // markers carry the base's lines themselves.
   const bases = useMemo(
-    () => (!file ? [] : file.base === null ? segs.filter((s) => s.kind === 'conflict').map(() => []) : baseLines(segs, alt ? null : file.diff3)),
+    () =>
+      !file ? [] : file.base === null ? segs.filter((s) => s.kind === 'conflict').map(() => []) : baseLines(segs, alt ? null : file.diff3),
     [file, segs, alt]
   )
   const eol = file ? eolOf(file.merged) : '\n'
@@ -124,7 +125,12 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
         onSelect: () => switchTo(a.how)
       })
     ),
-    ...(using ? ([{ type: 'separator' }, { type: 'item', label: 'Back to git’s own merge', icon: <RotateCcw size={14} />, onSelect: () => switchTo(null) }] as MenuEntry[]) : [])
+    ...(using
+      ? ([
+          { type: 'separator' },
+          { type: 'item', label: 'Back to git’s own merge', icon: <RotateCcw size={14} />, onSelect: () => switchTo(null) }
+        ] as MenuEntry[])
+      : [])
   ]
   const labels = { ours: file?.oursLabel ?? 'yours', theirs: file?.theirsLabel ?? 'theirs' }
   // Per conflict: a suggested resolution when the answer is clear, and the words each side changed (from the base,
@@ -150,8 +156,14 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
     if (!file || file.binary || file.ours === null || file.theirs === null) return
     let live = true
     const parts = segs.filter((s): s is Extract<Segment, { kind: 'conflict' }> => s.kind === 'conflict')
-    const ours = rangesIn(file.ours, parts.map((s) => s.ours))
-    const theirs = rangesIn(file.theirs, parts.map((s) => s.theirs))
+    const ours = rangesIn(
+      file.ours,
+      parts.map((s) => s.ours)
+    )
+    const theirs = rangesIn(
+      file.theirs,
+      parts.map((s) => s.theirs)
+    )
     call('conflict.why', { repoId, path, ranges: parts.map((_, i) => ({ ours: ours[i], theirs: theirs[i] })) })
       .then((w) => live && setWhy(w))
       .catch(() => undefined)
@@ -246,8 +258,14 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
 
   const close = (): void => act.setCenter(repoId, { kind: 'graph' })
 
-  if (error) return <EmptyState icon={FileWarning} title="Couldn’t open the conflict" body={error} actions={<Button onClick={close}>Back</Button>} />
-  if (!file) return <div role="status" className="p-4 text-muted">Loading conflict…</div>
+  if (error)
+    return <EmptyState icon={FileWarning} title="Couldn’t open the conflict" body={error} actions={<Button onClick={close}>Back</Button>} />
+  if (!file)
+    return (
+      <div role="status" className="p-4 text-muted">
+        Loading conflict…
+      </div>
+    )
 
   // One side deleted the file, the other changed it: there is nothing to merge line by line.
   if (!file.binary && file.base !== null && (file.ours === null) !== (file.theirs === null)) {
@@ -316,9 +334,24 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
           const idx = ++ci
           const lines = bases[idx]
           return (
-            <div key={i} data-seg={i} className={cn('my-1 border-y border-border bg-surface-raised', idx === current && 'outline-2 -outline-offset-2 outline-focus-ring')}>
+            <div
+              key={i}
+              data-seg={i}
+              className={cn(
+                'my-1 border-y border-border bg-surface-raised',
+                idx === current && 'outline-2 -outline-offset-2 outline-focus-ring'
+              )}
+            >
               <div className="flex h-8 items-center px-3 font-sans text-xs text-muted">
-                <span>{lines === null ? 'Not available' : file.base === null ? 'Nothing here before: both sides added this file' : lines.length === 0 ? 'Nothing here before (both sides added lines)' : `Before: ${lines.length === 1 ? '1 line' : `${lines.length} lines`}`}</span>
+                <span>
+                  {lines === null
+                    ? 'Not available'
+                    : file.base === null
+                      ? 'Nothing here before: both sides added this file'
+                      : lines.length === 0
+                        ? 'Nothing here before (both sides added lines)'
+                        : `Before: ${lines.length === 1 ? '1 line' : `${lines.length} lines`}`}
+                </span>
                 <span className="ml-auto">Conflict {idx + 1}</span>
               </div>
               <pre className="px-3 pb-1 whitespace-pre text-text">{lines === null ? ' ' : lines.join('\n') || '(nothing)'}</pre>
@@ -399,24 +432,25 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
                 </div>
               ) : null}
               <pre className="px-3 pb-1 whitespace-pre text-text">
-                {lines.length ? (
-                  (marks ?? lines.map((l): Marked => [[l, false]])).map((parts, k) => (
-                    <Fragment key={k}>
-                      {k ? '\n' : null}
-                      {parts.map(([t, changed], j) =>
-                        changed ? (
-                          <mark key={j} className={cn('rounded-xs text-text', which === 'ours' ? 'bg-conflict-ours-emph' : 'bg-conflict-theirs-emph')}>
-                            {t}
-                          </mark>
-                        ) : (
-                          t
-                        )
-                      )}
-                    </Fragment>
-                  ))
-                ) : (
-                  '(nothing)'
-                )}
+                {lines.length
+                  ? (marks ?? lines.map((l): Marked => [[l, false]])).map((parts, k) => (
+                      <Fragment key={k}>
+                        {k ? '\n' : null}
+                        {parts.map(([t, changed], j) =>
+                          changed ? (
+                            <mark
+                              key={j}
+                              className={cn('rounded-xs text-text', which === 'ours' ? 'bg-conflict-ours-emph' : 'bg-conflict-theirs-emph')}
+                            >
+                              {t}
+                            </mark>
+                          ) : (
+                            t
+                          )
+                        )}
+                      </Fragment>
+                    ))
+                  : '(nothing)'}
               </pre>
             </div>
           )
@@ -432,7 +466,9 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
         <h2 className="min-w-30 flex-1 truncate text-base font-medium text-text" title={path}>
           {path}
         </h2>
-        <Badge tone={clean ? 'success' : 'warning'}>{clean ? 'All conflicts resolved' : `${Math.min(current + 1, conflicts)} of ${conflicts} · ${resolved} picked`}</Badge>
+        <Badge tone={clean ? 'success' : 'warning'}>
+          {clean ? 'All conflicts resolved' : `${Math.min(current + 1, conflicts)} of ${conflicts} · ${resolved} picked`}
+        </Badge>
         {waiting.length ? (
           <Tooltip content="Take the suggested resolution for every conflict that has one. The others stay for you to pick, and nothing is saved until you save.">
             <Button size="sm" icon={<Lightbulb size={14} />} onClick={() => applySuggestions(waiting)}>
@@ -455,7 +491,11 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
             <Columns3 size={16} />
           </IconButton>
         </Tooltip>
-        <Tooltip content={together ? 'Scroll each column on its own' : 'Scroll yours, the base and theirs together, keeping the same lines in view'}>
+        <Tooltip
+          content={
+            together ? 'Scroll each column on its own' : 'Scroll yours, the base and theirs together, keeping the same lines in view'
+          }
+        >
           <IconButton label="Scroll the columns together" pressed={together} onClick={() => setPrefs({ mergeScrollTogether: !together })}>
             <Link2 size={16} />
           </IconButton>
@@ -496,10 +536,14 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
         </Tooltip>
       </header>
       {using ? (
-        <div role="status" className="flex shrink-0 flex-wrap items-center gap-x-2 border-b border-border bg-surface-sunken px-3 py-1 text-sm">
+        <div
+          role="status"
+          className="flex shrink-0 flex-wrap items-center gap-x-2 border-b border-border bg-surface-sunken px-3 py-1 text-sm"
+        >
           <Shuffle size={14} aria-hidden className="shrink-0 text-muted" />
           <p className="min-w-0 flex-1">
-            <span className="text-text">Merged again: {againName[using].toLowerCase()}.</span> <span className="text-muted">{againNote[using]} Check the result before saving.</span>
+            <span className="text-text">Merged again: {againName[using].toLowerCase()}.</span>{' '}
+            <span className="text-muted">{againNote[using]} Check the result before saving.</span>
           </p>
           <Button size="sm" variant="ghost" icon={<RotateCcw size={14} />} onClick={() => switchTo(null)}>
             Back to git’s own merge
@@ -558,14 +602,24 @@ function ChangedIn({ repoId, why }: { repoId: string; why: ConflictWhy }): React
   return (
     <p className="px-3 pb-1 font-sans text-xs text-muted">
       Changed in{' '}
-      <button type="button" className="text-accent-text hover:underline" title={shortSha(first.sha)} onClick={() => act.select(repoId, first.sha)}>
+      <button
+        type="button"
+        className="text-accent-text hover:underline"
+        title={shortSha(first.sha)}
+        onClick={() => act.select(repoId, first.sha)}
+      >
         {first.summary}
       </button>{' '}
       · {first.author}, {relativeTime(first.time)}
       {rest.map((c) => (
         <Fragment key={c.sha}>
           {', '}
-          <button type="button" className="text-accent-text hover:underline" title={`${shortSha(c.sha)} · ${c.author}, ${relativeTime(c.time)}`} onClick={() => act.select(repoId, c.sha)}>
+          <button
+            type="button"
+            className="text-accent-text hover:underline"
+            title={`${shortSha(c.sha)} · ${c.author}, ${relativeTime(c.time)}`}
+            onClick={() => act.select(repoId, c.sha)}
+          >
             {c.summary}
           </button>
         </Fragment>

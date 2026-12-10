@@ -49,7 +49,10 @@ async function commitAll(summary: string): Promise<void> {
 const remoteHead = (bare: string): string => h.git(bare, 'rev-parse', 'refs/heads/main')
 
 test('F46-H17: committing inside a detached submodule asks first; Create a branch makes one, then the commit goes on it', async () => {
-  await h.page.getByRole('tree', { name: 'Submodules' }).getByRole('treeitem', { name: /^libs\/pa/ }).dblclick()
+  await h.page
+    .getByRole('tree', { name: 'Submodules' })
+    .getByRole('treeitem', { name: /^libs\/pa/ })
+    .dblclick()
   await expect(h.page.getByRole('tab', { name: 'pa', exact: true })).toHaveAttribute('aria-selected', 'true')
   writeFileSync(join(lib, 'pa.txt'), 'pa 2\n')
   await commitAll('pa 2')

@@ -5,7 +5,17 @@ import { useApp } from '@/store'
 import { KEY_COMMANDS, customKeyId, keysOf } from '@/lib/keys'
 
 /** Placeholder for a screen that's routed but not built yet. Says so plainly. */
-export function NotYet({ screen, title, body, onClose }: { screen: string; title: string; body: string; onClose?: () => void }): React.JSX.Element {
+export function NotYet({
+  screen,
+  title,
+  body,
+  onClose
+}: {
+  screen: string
+  title: string
+  body: string
+  onClose?: () => void
+}): React.JSX.Element {
   return (
     <div className="grid flex-1 place-items-center">
       <EmptyState
@@ -102,7 +112,12 @@ export function ShortcutSheet(): React.JSX.Element {
         </>
       }
     >
-      <div tabIndex={0} aria-label="Shortcuts" role="group" className="grid max-h-[60vh] grid-cols-1 gap-4 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-focus-ring">
+      <div
+        tabIndex={0}
+        aria-label="Shortcuts"
+        role="group"
+        className="grid max-h-[60vh] grid-cols-1 gap-4 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-focus-ring"
+      >
         {groups.map((g) => (
           <section key={g.title} aria-label={g.title}>
             <h3 className="mb-1 text-sm font-medium text-muted">{g.title}</h3>

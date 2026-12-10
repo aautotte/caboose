@@ -39,7 +39,8 @@ test.afterAll(async () => {
 test.afterEach(() => h.expectClean())
 
 const scrollTop = (): Promise<number> => grid(h.page).evaluate((el) => el.scrollTop)
-const local = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const local = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
 const head = (): string => h.git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
 /** How far the row's middle is from the middle of the list under its sticky header, in pixels. */
@@ -128,7 +129,10 @@ test('F83-H6: with nothing in the way it switches as before, and Undo goes back'
   await createBranchAt('Step 40', 'mid')
   await expect(toasts()).toContainText('Created and switched to mid')
   await expect.poll(head).toBe('mid')
-  await h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name: /^Undo: Switch to mid/ }).click()
+  await h.page
+    .getByRole('toolbar', { name: 'Repository actions' })
+    .getByRole('button', { name: /^Undo: Switch to mid/ })
+    .click()
   await expect.poll(head).toBe('main')
   // A name that's taken is still refused in the dialog, before anything runs.
   await commitRow(h.page, 'Step 40').click({ button: 'right' })

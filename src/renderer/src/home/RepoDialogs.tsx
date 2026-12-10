@@ -17,13 +17,30 @@ const rememberDir = (d: string): void => {
 }
 const lastDir = (): string => {
   try {
-    return localStorage.getItem(LAST_DIR) ?? localStorage.getItem('mergatroid.lastParentDir') ?? localStorage.getItem('gitclone.lastParentDir') ?? ''
+    return (
+      localStorage.getItem(LAST_DIR) ??
+      localStorage.getItem('mergatroid.lastParentDir') ??
+      localStorage.getItem('gitclone.lastParentDir') ??
+      ''
+    )
   } catch {
     return ''
   }
 }
 
-export function FolderField({ label, value, onChange, help, error }: { label: string; value: string; onChange: (v: string) => void; help?: string; error?: string }): React.JSX.Element {
+export function FolderField({
+  label,
+  value,
+  onChange,
+  help,
+  error
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  help?: string
+  error?: string
+}): React.JSX.Element {
   return (
     <Field label={label} help={help} error={error}>
       {(p) => (
@@ -134,7 +151,9 @@ export function CloneDialog(): React.JSX.Element {
         }}
       >
         <Field label="Repository URL" help="HTTPS or SSH, for example https://host/team/project.git">
-          {(p) => <TextInput {...p} autoFocus value={url} disabled={!!busy} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />}
+          {(p) => (
+            <TextInput {...p} autoFocus value={url} disabled={!!busy} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+          )}
         </Field>
         <FolderField label="Put it in" value={parent} onChange={setParent} />
         <Field label="Folder name" help={dest ? `Clones into ${dest}` : undefined}>
@@ -153,13 +172,20 @@ export function CloneDialog(): React.JSX.Element {
         <Switch label="Shallow clone (recent history only)" checked={shallow} onCheckedChange={setShallow} disabled={!!busy} />
         {shallow ? (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Commits to fetch">{(p) => <TextInput {...p} inputMode="numeric" value={depth} onChange={(e) => setDepth(e.target.value.replace(/\D/g, ''))} />}</Field>
-            <Field label="Branch (optional)">{(p) => <TextInput {...p} value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="default branch" />}</Field>
+            <Field label="Commits to fetch">
+              {(p) => <TextInput {...p} inputMode="numeric" value={depth} onChange={(e) => setDepth(e.target.value.replace(/\D/g, ''))} />}
+            </Field>
+            <Field label="Branch (optional)">
+              {(p) => <TextInput {...p} value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="default branch" />}
+            </Field>
           </div>
         ) : null}
         <Switch label="Only some folders (sparse checkout)" checked={sparse} onCheckedChange={setSparse} disabled={!!busy} />
         {sparse ? (
-          <Field label="Folders to check out" help="Separated by spaces or commas, like src docs. Files at the top level always come along.">
+          <Field
+            label="Folders to check out"
+            help="Separated by spaces or commas, like src docs. Files at the top level always come along."
+          >
             {(p) => <TextInput {...p} value={folders} onChange={(e) => setFolders(e.target.value)} placeholder="src docs" />}
           </Field>
         ) : null}
@@ -187,7 +213,10 @@ export function InitDialog(): React.JSX.Element {
   const [license, setLicense] = useState('none')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
-  const nameError = useMemo(() => (name && /[<>:"|?*\\/]/.test(name) ? 'Folder names can’t contain < > : " | ? * \\ or /' : undefined), [name])
+  const nameError = useMemo(
+    () => (name && /[<>:"|?*\\/]/.test(name) ? 'Folder names can’t contain < > : " | ? * \\ or /' : undefined),
+    [name]
+  )
 
   const create = async (): Promise<void> => {
     setBusy(true)

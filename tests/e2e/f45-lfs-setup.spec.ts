@@ -31,7 +31,9 @@ test.beforeAll(async () => {
     }
   })
   await h.page.getByRole('tab', { name: 'lfs-plain' }).click()
-  await grid(h.page).getByRole('row', { name: /^Add a large file/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Add a large file/ })
+    .waitFor()
 })
 test.afterAll(async () => {
   await h.close()
@@ -49,7 +51,9 @@ test('F45-E1: LFS isn’t turned on: the clone has a pointer file, and the notic
 
 test('F45-E2: a repository without LFS shows no notice', async () => {
   await h.page.getByRole('tab', { name: 'lfs-none' }).click()
-  await grid(h.page).getByRole('row', { name: /^Plain files only/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Plain files only/ })
+    .waitFor()
   await expect(notice()).toHaveCount(0)
   await h.page.getByRole('tab', { name: 'lfs-plain' }).click()
 })

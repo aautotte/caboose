@@ -13,7 +13,19 @@ import * as act from '@/actions'
  * Two branches or commits side by side: the files that differ, each one's diff, and the commits only one side has.
  * "Only what <target> changed since they split" compares from their merge base, as a pull request does.
  */
-export function CompareView({ repoId, base, target, baseLabel, targetLabel }: { repoId: string; base: string; target: string; baseLabel: string; targetLabel: string }): React.JSX.Element {
+export function CompareView({
+  repoId,
+  base,
+  target,
+  baseLabel,
+  targetLabel
+}: {
+  repoId: string
+  base: string
+  target: string
+  baseLabel: string
+  targetLabel: string
+}): React.JSX.Element {
   const [cmp, setCmp] = useState<Comparison | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sinceSplit, setSinceSplit] = useState(false)
@@ -29,7 +41,9 @@ export function CompareView({ repoId, base, target, baseLabel, targetLabel }: { 
       .then((c) => {
         if (!live) return
         setCmp(c)
-        setOpen((o) => (o && c.files.some((f) => f.path === o.path) ? o : c.files[0] ? { path: c.files[0].path, oldPath: c.files[0].origPath } : null))
+        setOpen((o) =>
+          o && c.files.some((f) => f.path === o.path) ? o : c.files[0] ? { path: c.files[0].path, oldPath: c.files[0].origPath } : null
+        )
       })
       .catch((e: Error) => live && setError(e.message))
     return () => {
@@ -46,7 +60,8 @@ export function CompareView({ repoId, base, target, baseLabel, targetLabel }: { 
     return () => window.removeEventListener('keydown', onKey)
   }, [repoId])
 
-  const swap = (): void => act.setCenter(repoId, { kind: 'compare', base: target, target: base, baseLabel: targetLabel, targetLabel: baseLabel })
+  const swap = (): void =>
+    act.setCenter(repoId, { kind: 'compare', base: target, target: base, baseLabel: targetLabel, targetLabel: baseLabel })
   const commitList = (title: string, rows: RebaseRow[], count: number): React.JSX.Element => (
     <div className="flex flex-col">
       <h3 className="sticky top-0 bg-surface-raised px-3 py-1 text-sm font-medium text-text">
@@ -108,7 +123,12 @@ export function CompareView({ repoId, base, target, baseLabel, targetLabel }: { 
         <Checkbox label={`Only what ${targetLabel} changed since they split`} checked={sinceSplit} onCheckedChange={setSinceSplit} />
       </div>
       {error ? (
-        <EmptyState icon={FileWarning} title="Couldn’t compare these" body={error} actions={<Button onClick={() => act.setCenter(repoId, { kind: 'graph' })}>Back to the graph</Button>} />
+        <EmptyState
+          icon={FileWarning}
+          title="Couldn’t compare these"
+          body={error}
+          actions={<Button onClick={() => act.setCenter(repoId, { kind: 'graph' })}>Back to the graph</Button>}
+        />
       ) : !cmp ? (
         <div role="status" aria-label="Comparing" className="flex flex-col gap-3 p-3">
           {Array.from({ length: 6 }, (_, i) => (
@@ -150,7 +170,14 @@ export function CompareView({ repoId, base, target, baseLabel, targetLabel }: { 
               )}
             </div>
           </div>
-          <Splitter label="Resize the file list" value={listW} min={220} max={560} defaultValue={320} onChange={(w) => setPrefs({ historyListWidth: w })} />
+          <Splitter
+            label="Resize the file list"
+            value={listW}
+            min={220}
+            max={560}
+            defaultValue={320}
+            onChange={(w) => setPrefs({ historyListWidth: w })}
+          />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {open ? (
               <>
@@ -160,10 +187,21 @@ export function CompareView({ repoId, base, target, baseLabel, targetLabel }: { 
                     {open.path}
                   </span>
                 </div>
-                <DiffView key={`${open.path}|${cmp.from}|${cmp.target}`} embedded repoId={repoId} path={open.path} oldPath={open.oldPath} source={{ kind: 'commit', sha: cmp.target, parent: cmp.from }} />
+                <DiffView
+                  key={`${open.path}|${cmp.from}|${cmp.target}`}
+                  embedded
+                  repoId={repoId}
+                  path={open.path}
+                  oldPath={open.oldPath}
+                  source={{ kind: 'commit', sha: cmp.target, parent: cmp.from }}
+                />
               </>
             ) : (
-              <EmptyState icon={GitCompare} title={cmp.files.length ? 'Pick a file' : 'No file differs'} body={cmp.files.length ? 'Its changes show here.' : 'The two have the same files.'} />
+              <EmptyState
+                icon={GitCompare}
+                title={cmp.files.length ? 'Pick a file' : 'No file differs'}
+                body={cmp.files.length ? 'Its changes show here.' : 'The two have the same files.'}
+              />
             )}
           </div>
         </div>

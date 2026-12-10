@@ -31,7 +31,21 @@ const actions: Array<{ value: RebaseAction; key: string; label: string; help: st
  *   cherry: copy commits from `tip` onto the current branch (keep or skip, reorder).
  * The list runs newest first, as the graph does; git replays it from the bottom up.
  */
-export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }: { repoId: string; mode: 'rebase' | 'cherry'; base: string; baseLabel: string; range?: string[]; /** Onto another branch: worth running even with every commit kept as it is. */ ontoBranch?: boolean }): React.JSX.Element {
+export function RebaseView({
+  repoId,
+  mode,
+  base,
+  baseLabel,
+  range,
+  ontoBranch
+}: {
+  repoId: string
+  mode: 'rebase' | 'cherry'
+  base: string
+  baseLabel: string
+  range?: string[] /** Onto another branch: worth running even with every commit kept as it is. */
+  ontoBranch?: boolean
+}): React.JSX.Element {
   const [allRows, setRows] = useState<RebaseRow[] | null>(null)
   // With a range (commits picked in the graph), only those are offered; the newer ones are replayed as they are.
   const rangeKey = range?.join(',')
@@ -62,7 +76,16 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
     let live = true
     setRows(null)
     setError(null)
-    const load = mode === 'rebase' ? call('rebase.preview', { repoId, onto: base }) : call('cherry.preview', { repoId, tip: base }).then((r) => ({ rows: r, merges: 0, branch: null as string | null, stacked: [], updateRefs: false }))
+    const load =
+      mode === 'rebase'
+        ? call('rebase.preview', { repoId, onto: base })
+        : call('cherry.preview', { repoId, tip: base }).then((r) => ({
+            rows: r,
+            merges: 0,
+            branch: null as string | null,
+            stacked: [],
+            updateRefs: false
+          }))
     load
       .then((p) => {
         if (!live) return
@@ -71,7 +94,12 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
         setBranch(p.branch)
         setStacked(p.stacked.map((b) => b.name))
         setMoveStacked(p.updateRefs)
-        setSteps(p.rows.filter((row) => !range || range.includes(row.sha)).map((row): Step => ({ row, action: 'pick' })).reverse())
+        setSteps(
+          p.rows
+            .filter((row) => !range || range.includes(row.sha))
+            .map((row): Step => ({ row, action: 'pick' }))
+            .reverse()
+        )
       })
       .catch((e: Error) => live && setError(e.message))
     return () => {
@@ -104,7 +132,8 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
   const problem = useMemo(() => {
     if (mode === 'cherry') return kept.length ? null : 'Keep at least one commit to copy.'
     const oldest = kept[kept.length - 1]
-    if (oldest && (oldest.action === 'squash' || oldest.action === 'fixup')) return 'The oldest kept commit can’t be squashed: there’s nothing below it to fold into.'
+    if (oldest && (oldest.action === 'squash' || oldest.action === 'fixup'))
+      return 'The oldest kept commit can’t be squashed: there’s nothing below it to fold into.'
     if (steps.some((s) => s.action === 'reword' && !s.message?.trim())) return 'A reworded commit needs a message.'
     return null
   }, [steps, kept, mode])
@@ -113,7 +142,9 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
   const unchanged = steps.every((s, i) => s.action === 'pick' && s.row.sha === shown?.[i]?.sha)
 
   const setAction = (i: number, a: RebaseAction): void => {
-    setSteps((list) => list.map((s, k) => (k === i ? { ...s, action: a, message: a === 'reword' ? (s.message ?? fullMessage(s.row)) : s.message } : s)))
+    setSteps((list) =>
+      list.map((s, k) => (k === i ? { ...s, action: a, message: a === 'reword' ? (s.message ?? fullMessage(s.row)) : s.message } : s))
+    )
     if (a === 'reword') setReword(i)
   }
   const move = (from: number, to: number): void => {
@@ -134,12 +165,19 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
     setRunning(true)
     // Git takes them oldest first: the list from the bottom up.
     const replay = [...steps].reverse()
-    if (mode === 'cherry') await act.cherryPick(repoId, replay.filter((s) => s.action !== 'drop').map((s) => s.row.sha))
+    if (mode === 'cherry')
+      await act.cherryPick(
+        repoId,
+        replay.filter((s) => s.action !== 'drop').map((s) => s.row.sha)
+      )
     else
       await act.rebaseInteractive(
         repoId,
         base,
-        [...replay.map((s) => ({ sha: s.row.sha, action: s.action, message: s.action === 'reword' ? s.message : undefined })), ...tail.map((r) => ({ sha: r.sha, action: 'pick' as const }))],
+        [
+          ...replay.map((s) => ({ sha: s.row.sha, action: s.action, message: s.action === 'reword' ? s.message : undefined })),
+          ...tail.map((r) => ({ sha: r.sha, action: 'pick' as const }))
+        ],
         skipHooks,
         moveStacked && stacked.length > 0
       )
@@ -167,7 +205,14 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
     if (e.key === 'Enter' && steps[i].action === 'reword') setReword(i)
   }
 
-  const title = mode === 'rebase' ? (range ? `Rebase ${plural(steps.length || range.length, 'selected commit')} on ${branch ?? 'HEAD'}` : ontoBranch ? `Rebase ${branch ?? 'HEAD'} onto ${baseLabel}` : `Rewrite ${branch ?? 'HEAD'} after ${baseLabel}`) : `Copy commits from ${baseLabel} onto ${head?.branch ?? 'HEAD'}`
+  const title =
+    mode === 'rebase'
+      ? range
+        ? `Rebase ${plural(steps.length || range.length, 'selected commit')} on ${branch ?? 'HEAD'}`
+        : ontoBranch
+          ? `Rebase ${branch ?? 'HEAD'} onto ${baseLabel}`
+          : `Rewrite ${branch ?? 'HEAD'} after ${baseLabel}`
+      : `Copy commits from ${baseLabel} onto ${head?.branch ?? 'HEAD'}`
 
   return (
     <section aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
@@ -180,7 +225,12 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
         </Tooltip>
       </header>
       {error ? (
-        <EmptyState icon={AlertTriangle} title="Couldn’t list the commits" body={error} actions={<Button onClick={close}>Back to the graph</Button>} />
+        <EmptyState
+          icon={AlertTriangle}
+          title="Couldn’t list the commits"
+          body={error}
+          actions={<Button onClick={close}>Back to the graph</Button>}
+        />
       ) : !rows ? (
         <div role="status" aria-label="Loading commits" className="flex flex-col gap-2 p-4">
           {Array.from({ length: 6 }, (_, i) => (
@@ -198,20 +248,23 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
         <EmptyState
           icon={GitCommitHorizontal}
           title={mode === 'rebase' ? 'Nothing to rewrite' : 'Nothing to copy'}
-          body={mode === 'rebase' ? `${branch ?? 'This branch'} has no commits after ${baseLabel}.` : `Every commit on ${baseLabel} is already on ${head?.branch ?? 'this branch'}.`}
+          body={
+            mode === 'rebase'
+              ? `${branch ?? 'This branch'} has no commits after ${baseLabel}.`
+              : `Every commit on ${baseLabel} is already on ${head?.branch ?? 'this branch'}.`
+          }
           actions={<Button onClick={close}>Back to the graph</Button>}
         />
       ) : (
         <>
           <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2 text-sm text-muted">
             <span>Newest at the top, as in the graph. Drag rows, or Alt+↑/↓, to reorder.</span>
-            <span>
-              Keys: {choices.map((c) => `${c.key.toUpperCase()} ${c.label.toLowerCase()}`).join(' · ')}
-            </span>
+            <span>Keys: {choices.map((c) => `${c.key.toUpperCase()} ${c.label.toLowerCase()}`).join(' · ')}</span>
           </div>
           {tail.length ? (
             <p className="shrink-0 border-b border-border px-4 py-2 text-sm text-muted">
-              Above these, {plural(tail.length, 'newer commit')} on {branch ?? 'the branch'} {tail.length === 1 ? 'is' : 'are'} replayed on top, unchanged.
+              Above these, {plural(tail.length, 'newer commit')} on {branch ?? 'the branch'} {tail.length === 1 ? 'is' : 'are'} replayed on
+              top, unchanged.
             </p>
           ) : null}
           <ol ref={listRef} aria-label="Commits, newest first" className="@container min-h-28 flex-1 overflow-y-auto p-2">
@@ -232,7 +285,11 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
                 )}
               >
                 <GripVertical size={14} aria-hidden className="shrink-0 cursor-grab text-muted" />
-                <div role="radiogroup" aria-label="What to do with this commit" className="flex shrink-0 rounded-md border border-border bg-surface-sunken p-0.5">
+                <div
+                  role="radiogroup"
+                  aria-label="What to do with this commit"
+                  className="flex shrink-0 rounded-md border border-border bg-surface-sunken p-0.5"
+                >
                   {choices.map((c) => (
                     <Tooltip key={c.value} content={`${c.help} (${c.key.toUpperCase()})`}>
                       <button
@@ -243,7 +300,11 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
                         onClick={() => setAction(i, c.value)}
                         className={cn(
                           'h-6 rounded-sm px-2 text-sm',
-                          s.action === c.value ? (c.value === 'drop' ? 'bg-danger-solid text-on-danger' : 'bg-accent text-on-accent') : 'text-muted hover:text-text'
+                          s.action === c.value
+                            ? c.value === 'drop'
+                              ? 'bg-danger-solid text-on-danger'
+                              : 'bg-accent text-on-accent'
+                            : 'text-muted hover:text-text'
                         )}
                       >
                         {c.label}
@@ -298,22 +359,32 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
                     </IconButton>
                   </Tooltip>
                 </div>
-                <DiffView key={`${openFile.path}|${openFile.source.sha}`} embedded repoId={repoId} path={openFile.path} oldPath={openFile.oldPath} source={openFile.source} />
+                <DiffView
+                  key={`${openFile.path}|${openFile.source.sha}`}
+                  embedded
+                  repoId={repoId}
+                  path={openFile.path}
+                  oldPath={openFile.oldPath}
+                  source={openFile.source}
+                />
               </div>
             </>
           ) : null}
           <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-3">
-            <p role={problem || dirty || busyOp ? 'alert' : undefined} className={cn('min-w-60 flex-1 text-sm', problem || dirty || busyOp ? 'text-danger' : 'text-muted')}>
+            <p
+              role={problem || dirty || busyOp ? 'alert' : undefined}
+              className={cn('min-w-60 flex-1 text-sm', problem || dirty || busyOp ? 'text-danger' : 'text-muted')}
+            >
               {busyOp
                 ? 'Finish or abort the operation in progress first.'
                 : dirty
                   ? 'Commit or stash your changes first.'
-                  : problem ??
+                  : (problem ??
                     (mode === 'rebase'
                       ? steps.some((s) => s.action === 'edit')
                         ? 'It stops after each commit marked Edit: change it, then continue. Undo puts the branch back.'
                         : `${plural(kept.length + tail.length, 'commit')} after rewriting. Undo puts the branch back.`
-                      : `${plural(kept.length, 'commit')} will be copied onto ${head?.branch ?? 'HEAD'}. Undo removes them again.`)}
+                      : `${plural(kept.length, 'commit')} will be copied onto ${head?.branch ?? 'HEAD'}. Undo removes them again.`))}
             </p>
             {mode === 'rebase' && stacked.length ? (
               <Tooltip content={`Branches that point at these commits: ${stacked.join(', ')}. They move to wherever their commit ends up.`}>
@@ -324,12 +395,21 @@ export function RebaseView({ repoId, mode, base, baseLabel, range, ontoBranch }:
             ) : null}
             {mode === 'rebase' ? <Checkbox label="Skip hooks" checked={skipHooks} onCheckedChange={setSkipHooks} /> : null}
             <Tooltip content="Back to the original list">
-              <IconButton label="Reset the list" disabled={unchanged} onClick={() => setSteps((shown ?? []).map((row) => ({ row, action: 'pick' })))}>
+              <IconButton
+                label="Reset the list"
+                disabled={unchanged}
+                onClick={() => setSteps((shown ?? []).map((row) => ({ row, action: 'pick' })))}
+              >
                 <ListRestart size={16} />
               </IconButton>
             </Tooltip>
             <Button onClick={close}>Cancel</Button>
-            <Button variant="primary" disabled={!!problem || dirty || !!busyOp || (mode === 'rebase' && unchanged && !ontoBranch)} loading={running} onClick={() => void start()}>
+            <Button
+              variant="primary"
+              disabled={!!problem || dirty || !!busyOp || (mode === 'rebase' && unchanged && !ontoBranch)}
+              loading={running}
+              onClick={() => void start()}
+            >
               {mode === 'rebase' ? 'Start rebase' : `Copy ${plural(kept.length, 'commit')}`}
             </Button>
           </footer>
@@ -395,7 +475,17 @@ function RewordDialog({ step, onSave, onClose }: { step: Step; onSave: (m: strin
         </>
       }
     >
-      <Field label="Summary">{(p) => <TextInput {...p} autoFocus value={summary} onChange={(e) => setSummary(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />}</Field>
+      <Field label="Summary">
+        {(p) => (
+          <TextInput
+            {...p}
+            autoFocus
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && save()}
+          />
+        )}
+      </Field>
       <Field label="Description">{(p) => <TextArea {...p} value={body} onChange={(e) => setBody(e.target.value)} />}</Field>
     </Dialog>
   )

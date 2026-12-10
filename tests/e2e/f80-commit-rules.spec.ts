@@ -34,7 +34,11 @@ const commitButton = () => commitForm().locator('button[type=submit]')
 const lastSummary = (): string => h.git(repo, 'log', '-1', '--format=%s')
 let n = 0
 /** The Save button next to a text setting. */
-const saveOf = (label: string) => rulesSection().locator('form').filter({ has: h.page.getByRole('textbox', { name: label }) }).getByRole('button', { name: 'Save' })
+const saveOf = (label: string) =>
+  rulesSection()
+    .locator('form')
+    .filter({ has: h.page.getByRole('textbox', { name: label }) })
+    .getByRole('button', { name: 'Save' })
 
 /** Opens Settings › Commit rules. */
 async function openRules(): Promise<void> {

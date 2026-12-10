@@ -38,7 +38,8 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const local = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const local = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 /** How far the commit list is scrolled. */
 const scrolled = (): Promise<number> =>
   h.page.evaluate(() => {
@@ -93,6 +94,9 @@ test('F50-H3: with one remote, the panel lists its branches without a row for it
   h.git(repo, 'fetch', '-q', 'mirror')
   await expect(remotes.getByRole('treeitem', { name: 'origin', exact: true })).toBeVisible()
   await expect(remotes.getByRole('treeitem', { name: 'mirror', exact: true })).toBeVisible()
-  await expect(h.page.getByRole('group', { name: 'origin' }).getByRole('treeitem', { name: 'old', exact: true })).toHaveAttribute('aria-level', '2')
+  await expect(h.page.getByRole('group', { name: 'origin' }).getByRole('treeitem', { name: 'old', exact: true })).toHaveAttribute(
+    'aria-level',
+    '2'
+  )
   h.git(repo, 'remote', 'remove', 'mirror')
 })

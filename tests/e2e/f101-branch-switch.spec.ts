@@ -14,9 +14,30 @@ const repo = join(seed, 'switch-big')
 function addFar(env: NodeJS.ProcessEnv): void {
   const path = (i: number): string => `src/d${i % 50}/f${i}.txt`
   const out: string[] = ['reset refs/heads/far', 'from refs/heads/main', '']
-  const files = (tag: string): string[] => Array.from({ length: FILES }, (_, i) => [`M 100644 inline ${path(i)}`, `data ${Buffer.byteLength(`${tag} ${i}\n`)}`, `${tag} ${i}\n`]).flat()
-  out.push('commit refs/heads/main', 'committer E2E <e2e@example.com> 1700000001 +0000', 'data 5', 'Files', 'from refs/heads/main^0', ...files('main'), '')
-  out.push('commit refs/heads/far', 'committer E2E <e2e@example.com> 1700000002 +0000', 'data 8', 'Far away', 'from refs/heads/main^0', ...files('far'), '')
+  const files = (tag: string): string[] =>
+    Array.from({ length: FILES }, (_, i) => [
+      `M 100644 inline ${path(i)}`,
+      `data ${Buffer.byteLength(`${tag} ${i}\n`)}`,
+      `${tag} ${i}\n`
+    ]).flat()
+  out.push(
+    'commit refs/heads/main',
+    'committer E2E <e2e@example.com> 1700000001 +0000',
+    'data 5',
+    'Files',
+    'from refs/heads/main^0',
+    ...files('main'),
+    ''
+  )
+  out.push(
+    'commit refs/heads/far',
+    'committer E2E <e2e@example.com> 1700000002 +0000',
+    'data 8',
+    'Far away',
+    'from refs/heads/main^0',
+    ...files('far'),
+    ''
+  )
   execFileSync('git', ['fast-import', '--quiet'], { cwd: repo, env, input: out.join('\n') + '\n' })
   execFileSync('git', ['reset', '-q', '--hard', 'main'], { cwd: repo, env })
 }
@@ -40,7 +61,8 @@ test.afterAll(async () => {
 test.afterEach(() => h.expectClean())
 
 type Entry = { argv: string[]; repoId: string | null; startedAt: number; finishedAt: number | null }
-const branch = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}`) })
+const branch = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}`) })
 
 /** The commands started since `t` for this repository, oldest first, once none has started for a second and a half. */
 async function ranSince(t: number): Promise<Entry[]> {
@@ -65,7 +87,8 @@ async function ranSince(t: number): Promise<Entry[]> {
 async function switchTo(name: string): Promise<{ withGraph: boolean; ran: Entry[] }> {
   await ranSince(Date.now())
   const head = h.page.evaluate(
-    ([repoId, name]) => (window as unknown as { __gcWhenHead: (r: string, b: string) => Promise<{ withGraph: boolean }> }).__gcWhenHead(repoId, name),
+    ([repoId, name]) =>
+      (window as unknown as { __gcWhenHead: (r: string, b: string) => Promise<{ withGraph: boolean }> }).__gcWhenHead(repoId, name),
     [id, name] as const
   )
   const t = Date.now()
@@ -111,6 +134,9 @@ test('F101-H4 checking out a commit (detached) and undoing it switch the same wa
   expect(h.git(repo, 'branch', '--show-current')).toBe('main')
   // Both went through the switch a branch gets (parallel checkout here): no longer a plain switch with two minutes.
   const switches = (await ranSince(t)).filter(isSwitch)
-  expect(switches.map((e) => e.argv.slice(e.argv.indexOf('switch')).join(' '))).toEqual(['switch --progress --detach ' + far, 'switch main'])
+  expect(switches.map((e) => e.argv.slice(e.argv.indexOf('switch')).join(' '))).toEqual([
+    'switch --progress --detach ' + far,
+    'switch main'
+  ])
   for (const e of switches) expect(e.argv).toContain('checkout.workers=0')
 })

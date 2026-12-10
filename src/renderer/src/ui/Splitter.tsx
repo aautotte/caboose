@@ -47,7 +47,10 @@ export function Splitter({
       }}
       onPointerUp={() => (start.current = null)}
       onKeyDown={(e) => {
-        const step = (across ? { ArrowUp: -16 * dir, ArrowDown: 16 * dir } : { ArrowLeft: -16 * dir, ArrowRight: 16 * dir }) as Record<string, number>
+        const step = (across ? { ArrowUp: -16 * dir, ArrowDown: 16 * dir } : { ArrowLeft: -16 * dir, ArrowRight: 16 * dir }) as Record<
+          string,
+          number
+        >
         if (e.key in step) onChange(clamp(value + step[e.key]))
         else if (e.key === 'Home') onChange(min)
         else if (e.key === 'End') onChange(max)

@@ -26,7 +26,8 @@ export function ApplyPatchDialog({ d }: { d: Extract<D, { kind: 'applyPatch' }> 
   const [note, setNote] = useState('')
   const source: PatchSource | null = file ? { kind: 'file', path: file } : text.trim() ? { kind: 'text', text } : null
   const hasCommits = !!preview?.commits.length
-  const target: PatchTarget = picked === 'commits' && preview && !hasCommits ? 'worktree' : (picked ?? (hasCommits ? 'commits' : 'worktree'))
+  const target: PatchTarget =
+    picked === 'commits' && preview && !hasCommits ? 'worktree' : (picked ?? (hasCommits ? 'commits' : 'worktree'))
   const sourceKey = JSON.stringify(source)
   const paste = async (): Promise<boolean> => {
     const clip = await call('patch.clipboard', {}).catch(() => null)
@@ -77,7 +78,13 @@ export function ApplyPatchDialog({ d }: { d: Extract<D, { kind: 'applyPatch' }> 
   }
   const targets: { value: PatchTarget; title: string; body: string }[] = [
     ...(hasCommits
-      ? [{ value: 'commits' as const, title: `As ${plural(preview!.commits.length, 'commit')}`, body: `Each with its author, date and message, on top of ${branch ?? 'HEAD'}.` }]
+      ? [
+          {
+            value: 'commits' as const,
+            title: `As ${plural(preview!.commits.length, 'commit')}`,
+            body: `Each with its author, date and message, on top of ${branch ?? 'HEAD'}.`
+          }
+        ]
       : []),
     { value: 'worktree', title: 'To your working files', body: 'The changes show up unstaged, for you to look over first.' },
     { value: 'index', title: 'To your working files, staged', body: 'The changes are in your files and staged, ready to commit.' }
@@ -108,8 +115,21 @@ export function ApplyPatchDialog({ d }: { d: Extract<D, { kind: 'applyPatch' }> 
             </Button>
           </div>
         ) : (
-          <Field label="Patch" help="A diff, or commits from git format-patch or Copy as patch. Paste from the clipboard keeps Windows line endings; typing Ctrl+V here doesn’t.">
-            {(p) => <TextArea {...p} rows={8} spellCheck={false} className="font-mono text-sm" placeholder="Paste a patch here" value={text} onChange={(e) => setText(e.target.value)} />}
+          <Field
+            label="Patch"
+            help="A diff, or commits from git format-patch or Copy as patch. Paste from the clipboard keeps Windows line endings; typing Ctrl+V here doesn’t."
+          >
+            {(p) => (
+              <TextArea
+                {...p}
+                rows={8}
+                spellCheck={false}
+                className="font-mono text-sm"
+                placeholder="Paste a patch here"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            )}
           </Field>
         )}
         <div className="flex gap-2">
@@ -135,7 +155,10 @@ export function ApplyPatchDialog({ d }: { d: Extract<D, { kind: 'applyPatch' }> 
           </ul>
         ) : null}
         {preview?.files.length ? (
-          <ul aria-label="Files it changes" className="max-h-40 overflow-y-auto rounded-md border border-border bg-surface-sunken px-3 py-2 font-mono text-sm text-text">
+          <ul
+            aria-label="Files it changes"
+            className="max-h-40 overflow-y-auto rounded-md border border-border bg-surface-sunken px-3 py-2 font-mono text-sm text-text"
+          >
             {preview.files.slice(0, SHOWN).map((f) => (
               <li key={f.path} className="flex gap-2">
                 {f.added === null ? (
@@ -148,7 +171,9 @@ export function ApplyPatchDialog({ d }: { d: Extract<D, { kind: 'applyPatch' }> 
                 <span className="min-w-0 truncate">{f.path}</span>
               </li>
             ))}
-            {preview.files.length > SHOWN ? <li className="font-sans text-muted">and {plural(preview.files.length - SHOWN, 'more file')}</li> : null}
+            {preview.files.length > SHOWN ? (
+              <li className="font-sans text-muted">and {plural(preview.files.length - SHOWN, 'more file')}</li>
+            ) : null}
           </ul>
         ) : null}
 
@@ -163,7 +188,14 @@ export function ApplyPatchDialog({ d }: { d: Extract<D, { kind: 'applyPatch' }> 
                   target === t.value ? 'border-accent bg-row-selected' : 'border-border hover:bg-row-hover'
                 )}
               >
-                <input type="radio" name="patch-target" value={t.value} checked={target === t.value} onChange={() => setPicked(t.value)} className="mt-1 accent-(--gc-color-accent)" />
+                <input
+                  type="radio"
+                  name="patch-target"
+                  value={t.value}
+                  checked={target === t.value}
+                  onChange={() => setPicked(t.value)}
+                  className="mt-1 accent-(--gc-color-accent)"
+                />
                 <span className="flex flex-col gap-0.5">
                   <span className="text-base font-medium text-text">{t.title}</span>
                   <span className="text-sm text-muted">{t.body}</span>

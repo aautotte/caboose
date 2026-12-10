@@ -23,7 +23,11 @@ test.beforeAll(async () => {
       gitIn(env, repo, 'switch', '-q', 'main')
       // A switch that takes a while, like a far jump on a big repository, with git's progress line (a hook's output
       // comes out as git's own).
-      writeFileSync(join(repo, '.git', 'hooks', 'post-checkout'), '#!/bin/sh\nprintf "Updating files:  45%% (58234/129384)\\n" >&2\nsleep 3\n', { mode: 0o755 })
+      writeFileSync(
+        join(repo, '.git', 'hooks', 'post-checkout'),
+        '#!/bin/sh\nprintf "Updating files:  45%% (58234/129384)\\n" >&2\nsleep 3\n',
+        { mode: 0o755 }
+      )
     }
   })
   await h.page.getByRole('tab', { name: 'bigco', exact: true }).click()
@@ -33,7 +37,8 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const local = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const local = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 const head = (): string => h.git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
 
 test('F54-H1: a long switch shows "Switching to release…" and git’s progress until it’s done', async () => {

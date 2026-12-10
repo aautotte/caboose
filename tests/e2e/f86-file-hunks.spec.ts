@@ -15,7 +15,10 @@ let id = ''
 
 test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
-  h = await launch('file-hunks', { open: [repo], setup: (env) => void makeRepo(env, 'filehunks', [['Start', { 'ep.h': base.join('\n') + '\n' }]]) })
+  h = await launch('file-hunks', {
+    open: [repo],
+    setup: (env) => void makeRepo(env, 'filehunks', [['Start', { 'ep.h': base.join('\n') + '\n' }]])
+  })
   writeFileSync(join(repo, 'ep.h'), edited.join('\n') + '\n')
   await h.page.getByRole('tab', { name: 'filehunks', exact: true }).click()
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).waitFor()

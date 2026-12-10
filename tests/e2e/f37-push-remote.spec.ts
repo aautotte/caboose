@@ -184,11 +184,16 @@ test('F38-E1: with a single remote, Push tag pushes straight to it', async () =>
 })
 
 // F39: a local branch's right-click menu, in the branches panel and in the graph.
-const localRow = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const localRow = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 async function pushFromPanel(branch: string, remote: string): Promise<void> {
   await localRow(branch).click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'Push to' }).click()
-  await h.page.getByRole('menu').last().getByRole('menuitem', { name: new RegExp(`^${remote}( [(]tracked[)])?$`) }).click()
+  await h.page
+    .getByRole('menu')
+    .last()
+    .getByRole('menuitem', { name: new RegExp(`^${remote}( [(]tracked[)])?$`) })
+    .click()
 }
 
 test('F39-H1: the current branch’s menu lists the remotes, marks the tracked one, and pushes to the one picked', async () => {
@@ -218,7 +223,10 @@ test('F39-H2: a branch that isn’t checked out can be pushed too, keeping its o
 test('F39-H3: the same from a branch on a commit in the graph', async () => {
   writeAndCommit(h.env, repo, 'Graph push', { 'g.txt': 'g\n' })
   h.git(repo, 'branch', '-f', 'solo', 'main')
-  const row = h.page.getByRole('grid', { name: 'Commit history' }).getByRole('row', { name: /^Graph push/ }).first()
+  const row = h.page
+    .getByRole('grid', { name: 'Commit history' })
+    .getByRole('row', { name: /^Graph push/ })
+    .first()
   await row.click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'solo', exact: true }).click()
   // Two submenus deep, as in F38-H4.

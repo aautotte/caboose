@@ -11,7 +11,11 @@ export interface WebRepo {
   base: string
 }
 
-export type WebTarget = { kind: 'repo' } | { kind: 'branch'; name: string } | { kind: 'commit'; sha: string } | { kind: 'pr'; branch: string }
+export type WebTarget =
+  | { kind: 'repo' }
+  | { kind: 'branch'; name: string }
+  | { kind: 'commit'; sha: string }
+  | { kind: 'pr'; branch: string }
 
 /** host and path from https://, ssh://, git:// and scp-like (git@host:path) URLs; null for local paths. */
 function hostAndPath(url: string): { host: string; path: string } | null {
@@ -23,7 +27,15 @@ function hostAndPath(url: string): { host: string; path: string } | null {
 }
 
 const kindOfHost = (host: string): HostKind | null =>
-  host.includes('github') ? 'github' : host.includes('gitlab') ? 'gitlab' : host.includes('bitbucket') ? 'bitbucket' : host === 'dev.azure.com' || host === 'ssh.dev.azure.com' || host.endsWith('.visualstudio.com') ? 'azure' : null
+  host.includes('github')
+    ? 'github'
+    : host.includes('gitlab')
+      ? 'gitlab'
+      : host.includes('bitbucket')
+        ? 'bitbucket'
+        : host === 'dev.azure.com' || host === 'ssh.dev.azure.com' || host.endsWith('.visualstudio.com')
+          ? 'azure'
+          : null
 
 /**
  * Which host a remote URL is on, and its repository page. `kind` overrides the guess from the host name, for
@@ -51,7 +63,8 @@ const pathOf = (name: string): string => name.split('/').map(encodeURIComponent)
 export function webUrl(repo: WebRepo, t: WebTarget): string {
   const { kind, base } = repo
   if (t.kind === 'repo') return base
-  if (t.kind === 'commit') return kind === 'gitlab' ? `${base}/-/commit/${t.sha}` : kind === 'bitbucket' ? `${base}/commits/${t.sha}` : `${base}/commit/${t.sha}`
+  if (t.kind === 'commit')
+    return kind === 'gitlab' ? `${base}/-/commit/${t.sha}` : kind === 'bitbucket' ? `${base}/commits/${t.sha}` : `${base}/commit/${t.sha}`
   if (t.kind === 'branch') {
     if (kind === 'gitlab') return `${base}/-/tree/${pathOf(t.name)}`
     if (kind === 'bitbucket') return `${base}/src/${pathOf(t.name)}`

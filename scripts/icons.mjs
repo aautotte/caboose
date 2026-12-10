@@ -76,8 +76,16 @@ function icns(entries) {
 
 // The .icns types and their pixel sizes (the @2x ones are the Retina versions of the size below them).
 const ICNS_TYPES = [
-  ['icp4', 16], ['icp5', 32], ['ic11', 32], ['ic12', 64], ['ic07', 128],
-  ['ic13', 256], ['ic08', 256], ['ic14', 512], ['ic09', 512], ['ic10', 1024]
+  ['icp4', 16],
+  ['icp5', 32],
+  ['ic11', 32],
+  ['ic12', 64],
+  ['ic07', 128],
+  ['ic13', 256],
+  ['ic08', 256],
+  ['ic14', 512],
+  ['ic09', 512],
+  ['ic10', 1024]
 ]
 const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
 const LINUX_SIZES = [16, 24, 32, 48, 64, 128, 256, 512]

@@ -8,7 +8,8 @@ import { dialog, launch, makeRepo, openWip, seed, type Harness } from './harness
 
 let h: Harness
 const repo = join(seed, 'partstash')
-const lines = (n: number, change: (i: number) => string | null): string => Array.from({ length: n }, (_, i) => change(i) ?? `line ${i}`).join('\n') + '\n'
+const lines = (n: number, change: (i: number) => string | null): string =>
+  Array.from({ length: n }, (_, i) => change(i) ?? `line ${i}`).join('\n') + '\n'
 const original = lines(40, () => null)
 // Two blocks far apart: line 2 and line 35.
 const edited = lines(40, (i) => (i === 2 ? 'TWO' : i === 35 ? 'THIRTY-FIVE' : null))
@@ -46,17 +47,31 @@ test.beforeEach(async () => {
 const refocus = () => h.page.evaluate(() => window.dispatchEvent(new Event('focus')))
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
 const list = (name: 'Not staged' | 'Staged') => h.page.getByRole('listbox', { name: new RegExp(`^${name}`) })
-const row = (side: 'Not staged' | 'Staged', path: string) => list(side).getByRole('option', { name: new RegExp(`${path.replace('.', '\\.')}$`) })
+const row = (side: 'Not staged' | 'Staged', path: string) =>
+  list(side).getByRole('option', { name: new RegExp(`${path.replace('.', '\\.')}$`) })
 const view = (path: string) => h.page.getByRole('region', { name: `Changes in ${path}` })
-const pickLine = (path: string, text: string) => view(path).getByRole('row').filter({ hasText: new RegExp(`^\\s*\\d*\\s*\\d*\\s*[+−]?\\s*${text}$`) }).getByRole('cell').first().dispatchEvent('mousedown')
-const names = (...args: string[]): string => h.git(repo, ...args).split('\n').filter(Boolean).sort().join(' ')
+const pickLine = (path: string, text: string) =>
+  view(path)
+    .getByRole('row')
+    .filter({ hasText: new RegExp(`^\\s*\\d*\\s*\\d*\\s*[+−]?\\s*${text}$`) })
+    .getByRole('cell')
+    .first()
+    .dispatchEvent('mousedown')
+const names = (...args: string[]): string =>
+  h
+    .git(repo, ...args)
+    .split('\n')
+    .filter(Boolean)
+    .sort()
+    .join(' ')
 /** Which files have staged changes, unstaged ones, and which are new. */
 const status = (): { staged: string; unstaged: string; untracked: string } => ({
   staged: names('diff', '--cached', '--name-only'),
   unstaged: names('diff', '--name-only'),
   untracked: names('ls-files', '--others', '--exclude-standard')
 })
-const stashFiles = (): string[] => h.git(repo, 'stash', 'show', '--include-untracked', '--name-only', 'stash@{0}').split('\n').filter(Boolean).sort()
+const stashFiles = (): string[] =>
+  h.git(repo, 'stash', 'show', '--include-untracked', '--name-only', 'stash@{0}').split('\n').filter(Boolean).sort()
 const read = (p: string): string => readFileSync(join(repo, p), 'utf8')
 
 test('F95-H1: two picked files are stashed, a new one included; the others stay, and pop brings them back', async () => {

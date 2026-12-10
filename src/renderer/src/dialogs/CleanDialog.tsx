@@ -28,7 +28,9 @@ export function CleanDialog({ d }: { d: Extract<D, { kind: 'clean' }> }): React.
       live = false
     }
   }, [d.repoId])
-  const picked = preview ? [...(tracked ? preview.tracked : []), ...(untracked ? preview.untracked : []), ...(ignored ? preview.ignored : [])] : []
+  const picked = preview
+    ? [...(tracked ? preview.tracked : []), ...(untracked ? preview.untracked : []), ...(ignored ? preview.ignored : [])]
+    : []
   const ready = !!picked.length && !preview?.conflicted
   const submit = (): void => {
     if (!ready) return
@@ -53,13 +55,36 @@ export function CleanDialog({ d }: { d: Extract<D, { kind: 'clean' }> }): React.
       <div className="flex flex-col gap-3">
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm text-muted">What goes</legend>
-          <Checkbox label={`Changes to tracked files${count(preview?.tracked)}`} checked={tracked} disabled={!preview?.tracked.length} onCheckedChange={setTracked} />
-          <Checkbox label={`Untracked files${count(preview?.untracked)}`} checked={untracked} disabled={!preview?.untracked.length} onCheckedChange={setUntracked} />
-          <Checkbox label={`Ignored files${count(preview?.ignored)}`} checked={ignored} disabled={!preview?.ignored.length} onCheckedChange={setIgnored} />
+          <Checkbox
+            label={`Changes to tracked files${count(preview?.tracked)}`}
+            checked={tracked}
+            disabled={!preview?.tracked.length}
+            onCheckedChange={setTracked}
+          />
+          <Checkbox
+            label={`Untracked files${count(preview?.untracked)}`}
+            checked={untracked}
+            disabled={!preview?.untracked.length}
+            onCheckedChange={setUntracked}
+          />
+          <Checkbox
+            label={`Ignored files${count(preview?.ignored)}`}
+            checked={ignored}
+            disabled={!preview?.ignored.length}
+            onCheckedChange={setIgnored}
+          />
         </fieldset>
-        {ignored ? <p className="text-sm text-muted">Ignored files are build output, dependencies and local settings, as .gitignore says. They’re copied for undo too, which takes a while for a big folder like node_modules.</p> : null}
+        {ignored ? (
+          <p className="text-sm text-muted">
+            Ignored files are build output, dependencies and local settings, as .gitignore says. They’re copied for undo too, which takes a
+            while for a big folder like node_modules.
+          </p>
+        ) : null}
         {picked.length ? (
-          <ul aria-label="To remove" className="max-h-40 overflow-y-auto rounded-md border border-border bg-surface-sunken px-3 py-2 font-mono text-sm text-text">
+          <ul
+            aria-label="To remove"
+            className="max-h-40 overflow-y-auto rounded-md border border-border bg-surface-sunken px-3 py-2 font-mono text-sm text-text"
+          >
             {picked.slice(0, SHOWN).map((p) => (
               <li key={p} className="truncate">
                 {p}

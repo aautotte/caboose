@@ -46,11 +46,41 @@ import {
 } from '@/ui'
 
 const colourRoles = [
-  'bg', 'surface', 'surface-raised', 'surface-sunken', 'row-hover', 'row-selected', 'border', 'border-input',
-  'text', 'text-muted', 'text-disabled', 'accent', 'accent-hover', 'on-accent', 'accent-text', 'focus-ring',
-  'danger', 'danger-solid', 'success', 'warning', 'info',
-  'diff-add-bg', 'diff-add-emph', 'diff-del-bg', 'diff-del-emph', 'conflict-ours-bg', 'conflict-theirs-bg',
-  'lane-0', 'lane-1', 'lane-2', 'lane-3', 'lane-4', 'lane-5', 'lane-6', 'lane-7'
+  'bg',
+  'surface',
+  'surface-raised',
+  'surface-sunken',
+  'row-hover',
+  'row-selected',
+  'border',
+  'border-input',
+  'text',
+  'text-muted',
+  'text-disabled',
+  'accent',
+  'accent-hover',
+  'on-accent',
+  'accent-text',
+  'focus-ring',
+  'danger',
+  'danger-solid',
+  'success',
+  'warning',
+  'info',
+  'diff-add-bg',
+  'diff-add-emph',
+  'diff-del-bg',
+  'diff-del-emph',
+  'conflict-ours-bg',
+  'conflict-theirs-bg',
+  'lane-0',
+  'lane-1',
+  'lane-2',
+  'lane-3',
+  'lane-4',
+  'lane-5',
+  'lane-6',
+  'lane-7'
 ]
 
 // Literal class names so Tailwind's scanner sees them.
@@ -66,11 +96,15 @@ const typeScale = [
 const branchMenu: MenuEntry[] = [
   { type: 'item', label: 'Check out', icon: <GitBranch size={14} /> },
   { type: 'item', label: 'Merge into current branch', icon: <GitMerge size={14} /> },
-  { type: 'sub', label: 'Reset current branch here', items: [
-    { type: 'item', label: 'Soft: keep all changes' },
-    { type: 'item', label: 'Mixed: keep changes, unstage them' },
-    { type: 'item', label: 'Hard: throw away changes', danger: true }
-  ] },
+  {
+    type: 'sub',
+    label: 'Reset current branch here',
+    items: [
+      { type: 'item', label: 'Soft: keep all changes' },
+      { type: 'item', label: 'Mixed: keep changes, unstage them' },
+      { type: 'item', label: 'Hard: throw away changes', danger: true }
+    ]
+  },
   { type: 'item', label: 'Copy name', icon: <Copy size={14} />, shortcut: 'Ctrl+C' },
   { type: 'item', label: 'Push', icon: <ArrowUpFromLine size={14} />, disabled: true },
   { type: 'separator' },
@@ -176,30 +210,56 @@ export function DesignPage(): React.JSX.Element {
           <Section title="Buttons">
             {(['primary', 'secondary', 'ghost', 'danger'] as const).map((v) => (
               <Row key={v} label={v}>
-                <Button variant={v} size="sm">Small</Button>
+                <Button variant={v} size="sm">
+                  Small
+                </Button>
                 <Button variant={v}>Medium</Button>
-                <Button variant={v} size="lg">Large</Button>
-                <Button variant={v} icon={<ArrowUpFromLine size={16} />}>With icon</Button>
-                <Button variant={v} loading>Pushing</Button>
-                <Button variant={v} disabled>Disabled</Button>
+                <Button variant={v} size="lg">
+                  Large
+                </Button>
+                <Button variant={v} icon={<ArrowUpFromLine size={16} />}>
+                  With icon
+                </Button>
+                <Button variant={v} loading>
+                  Pushing
+                </Button>
+                <Button variant={v} disabled>
+                  Disabled
+                </Button>
               </Row>
             ))}
             <Row label="icon buttons">
               <Tooltip content="Undo commit" shortcut="Ctrl+Z">
-                <IconButton label="Undo commit"><Undo2 size={16} /></IconButton>
+                <IconButton label="Undo commit">
+                  <Undo2 size={16} />
+                </IconButton>
               </Tooltip>
               <Tooltip content="Nothing to redo">
-                <span><IconButton label="Redo" disabled><Redo2 size={16} /></IconButton></span>
+                <span>
+                  <IconButton label="Redo" disabled>
+                    <Redo2 size={16} />
+                  </IconButton>
+                </span>
               </Tooltip>
               <Tooltip content="Pull" shortcut="Ctrl+L">
-                <IconButton label="Pull"><ArrowDownToLine size={16} /></IconButton>
+                <IconButton label="Pull">
+                  <ArrowDownToLine size={16} />
+                </IconButton>
               </Tooltip>
-              <IconButton label="Show labels" pressed><Settings size={16} /></IconButton>
-              <IconButton label="More" size="sm"><MoreHorizontal size={14} /></IconButton>
+              <IconButton label="Show labels" pressed>
+                <Settings size={16} />
+              </IconButton>
+              <IconButton label="More" size="sm">
+                <MoreHorizontal size={14} />
+              </IconButton>
             </Row>
             <Row label="commit button">
-              <Button variant="primary" size="lg" className="w-80">Commit 3 files and push</Button>
-              <Button variant="primary" size="lg" className="w-80" disabled>Stage something to commit</Button>
+              <Button variant="primary" size="lg" className="w-80">
+                Commit 3 files and push
+              </Button>
+              <Button variant="primary" size="lg" className="w-80" disabled>
+                Stage something to commit
+              </Button>
             </Row>
           </Section>
 
@@ -212,16 +272,25 @@ export function DesignPage(): React.JSX.Element {
                 {(p) => <TextInput {...p} defaultValue="main" />}
               </Field>
               <Field label="Search commits">
-                {(p) => <TextInput {...p} variant="search" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder="Message, SHA or author" />}
+                {(p) => (
+                  <TextInput
+                    {...p}
+                    variant="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onClear={() => setSearch('')}
+                    placeholder="Message, SHA or author"
+                  />
+                )}
               </Field>
-              <Field label="Disabled">
-                {(p) => <TextInput {...p} disabled defaultValue="Can’t change while cloning" />}
-              </Field>
+              <Field label="Disabled">{(p) => <TextInput {...p} disabled defaultValue="Can’t change while cloning" />}</Field>
               <Field label="Inline rename (graph row)">
                 {(p) => <TextInput {...p} variant="inline" size="sm" defaultValue="feature/login" />}
               </Field>
               <Field label="Description">
-                {(p) => <TextArea {...p} placeholder="Description" defaultValue={'Redirect to the page the user came from.\n\nCloses #42'} />}
+                {(p) => (
+                  <TextArea {...p} placeholder="Description" defaultValue={'Redirect to the page the user came from.\n\nCloses #42'} />
+                )}
               </Field>
             </div>
           </Section>
@@ -307,20 +376,26 @@ export function DesignPage(): React.JSX.Element {
             </Row>
             <Row label="progress">
               <Spinner />
-              <div className="w-60"><ProgressBar label="Receiving objects" value={42} /></div>
-              <div className="w-60"><ProgressBar label="Fetching" /></div>
+              <div className="w-60">
+                <ProgressBar label="Receiving objects" value={42} />
+              </div>
+              <div className="w-60">
+                <ProgressBar label="Fetching" />
+              </div>
             </Row>
           </Section>
 
           <Section title="Diff and conflict surfaces">
             <div className="overflow-hidden rounded-md border border-border font-mono text-code">
               <div className="bg-surface-raised px-3 py-1 text-muted">@@ -12,6 +12,7 @@ export function redirectAfterLogin(</div>
-              <div className="px-3 text-text">{'   const target = params.get(\'next\')'}</div>
+              <div className="px-3 text-text">{"   const target = params.get('next')"}</div>
               <div className="bg-diff-del-bg px-3 text-text">
-                {'-  return '}<span className="bg-diff-del-emph">'/'</span>
+                {'-  return '}
+                <span className="bg-diff-del-emph">'/'</span>
               </div>
               <div className="bg-diff-add-bg px-3 text-text">
-                {'+  return '}<span className="bg-diff-add-emph">{'isSafe(target) ? target : \'/\''}</span>
+                {'+  return '}
+                <span className="bg-diff-add-emph">{"isSafe(target) ? target : '/'"}</span>
               </div>
               <div className="bg-conflict-ours-bg px-3 text-text">{'   yours:   const timeout = 30'}</div>
               <div className="bg-conflict-theirs-bg px-3 text-text">{'   theirs:  const timeout = 60'}</div>
@@ -338,7 +413,9 @@ export function DesignPage(): React.JSX.Element {
             </Row>
             <Row label="dialogs">
               <Button onClick={() => setDialog(true)}>Clone dialog</Button>
-              <Button variant="danger" onClick={() => setConfirm(true)}>Hard reset…</Button>
+              <Button variant="danger" onClick={() => setConfirm(true)}>
+                Hard reset…
+              </Button>
             </Row>
             <Row label="toasts">
               <ToastDemo />

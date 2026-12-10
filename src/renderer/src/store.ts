@@ -1,11 +1,30 @@
 import { create } from 'zustand'
-import type { AuthPromptEvent, CommitRow, DiffSource, GitHubUser, PullsResult, FlowConfig, FlowKind, GraphColumn, Profile, PullMode, RefViewState, RepoSummary, Refs, Status, UndoPeek, LfsState, Submodule, SubmoduleSettings, Worktree } from '../../shared/types'
+import type {
+  AuthPromptEvent,
+  CommitRow,
+  DiffSource,
+  GitHubUser,
+  PullsResult,
+  FlowConfig,
+  FlowKind,
+  GraphColumn,
+  Profile,
+  PullMode,
+  RefViewState,
+  RepoSummary,
+  Refs,
+  Status,
+  UndoPeek,
+  LfsState,
+  Submodule,
+  SubmoduleSettings,
+  Worktree
+} from '../../shared/types'
 import { ApiError, call } from './lib/api'
 import { toast } from './ui/toastBus'
 import type { Layout } from './graph/lanes'
 import type { CommandContext, CustomCommand } from './lib/custom'
 import type { CommitRules } from './lib/commitRules'
-
 
 /** Part of one file's unstaged diff, picked for a stash. `what` names it for people ("3 lines", "a block"). */
 export interface StashPart {
@@ -350,7 +369,9 @@ export function setPrefs(patch: Partial<Prefs>): void {
   if (patch.theme) document.documentElement.dataset.theme = patch.theme
   // A setting that wasn't saved works until the app restarts, then is gone: say so now.
   for (const [key, value] of Object.entries(patch))
-    void call('prefs.set', { key, value }).catch((e) => toast({ tone: 'error', title: 'Couldn’t save that setting', body: e instanceof ApiError ? e.message : undefined }))
+    void call('prefs.set', { key, value }).catch((e) =>
+      toast({ tone: 'error', title: 'Couldn’t save that setting', body: e instanceof ApiError ? e.message : undefined })
+    )
 }
 
 /** Loads saved preferences from the database. The first run moves any older localStorage copy across. */
@@ -378,5 +399,4 @@ export function patchRepo(repoId: string, patch: Partial<RepoState> | ((r: RepoS
 // One shared fallback, so selectors return stable values before a repo has loaded.
 const EMPTY: RepoState = emptyRepo()
 
-export const useRepo = <T,>(repoId: string, pick: (r: RepoState) => T): T =>
-  useApp((s) => pick(s.repos[repoId] ?? EMPTY))
+export const useRepo = <T>(repoId: string, pick: (r: RepoState) => T): T => useApp((s) => pick(s.repos[repoId] ?? EMPTY))

@@ -94,7 +94,9 @@ export function CreatePullDialog({ d }: { d: Extract<D, { kind: 'createPull' }> 
         }}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted">On {gh.repo}, merge {d.branch} into</span>
+          <span className="text-sm text-muted">
+            On {gh.repo}, merge {d.branch} into
+          </span>
           <Select label="Base branch" value={base} onValueChange={setBase} options={bases.map((b) => ({ value: b, label: b }))} />
         </div>
         <Field label="Title">
@@ -127,7 +129,11 @@ export function CreatePullDialog({ d }: { d: Extract<D, { kind: 'createPull' }> 
         {info ? (
           <p role="status" className="text-sm text-muted">
             {plural(info.commits, 'commit')}.{' '}
-            {info.push === 'none' ? `${d.branch} isn’t on ${remote} yet: it’s pushed there first.` : info.push === 'ahead' ? `The commits not on ${remote} yet are pushed first.` : `${d.branch} is up to date on ${remote}.`}
+            {info.push === 'none'
+              ? `${d.branch} isn’t on ${remote} yet: it’s pushed there first.`
+              : info.push === 'ahead'
+                ? `The commits not on ${remote} yet are pushed first.`
+                : `${d.branch} is up to date on ${remote}.`}
           </p>
         ) : null}
         <button type="submit" hidden />

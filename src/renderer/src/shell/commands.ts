@@ -39,7 +39,12 @@ export function buildCommands(s: AppState, { branches }: { branches: boolean }):
     { id: 'init', group: 'Repository', label: 'New repository…', run: () => act.openDialog({ kind: 'init' }) },
     { id: 'home', group: 'View', label: 'Go to the repositories tab', run: () => act.setActive('home') },
     { id: 'shortcuts', group: 'View', label: 'Keyboard shortcuts', run: () => act.openDialog({ kind: 'shortcuts' }) },
-    { id: 'theme', group: 'View', label: 'Switch light / dark theme', run: () => setPrefs({ theme: useApp.getState().prefs.theme === 'light' ? 'dark' : 'light' }) },
+    {
+      id: 'theme',
+      group: 'View',
+      label: 'Switch light / dark theme',
+      run: () => setPrefs({ theme: useApp.getState().prefs.theme === 'light' ? 'dark' : 'light' })
+    },
     { id: 'palette', group: 'View', label: 'Command palette', hidden: true, run: () => useApp.setState({ paletteOpen: true }) }
   ]
   if (active !== 'home') {
@@ -60,47 +65,96 @@ export function buildCommands(s: AppState, { branches }: { branches: boolean }):
       { id: 'stage-all', group: 'Changes', label: 'Stage all changes', run: () => void act.stage(id, 'all') },
       { id: 'unstage-all', group: 'Changes', label: 'Unstage all changes', run: () => void act.unstage(id, 'all') },
       { id: 'discard-all', group: 'Changes', label: 'Discard all changes…', run: () => act.discard(id, 'all') },
-      { id: 'clean-untracked', group: 'Changes', label: 'Remove untracked files…', run: () => act.openDialog({ kind: 'clean', repoId: id, untrackedOnly: true }) },
+      {
+        id: 'clean-untracked',
+        group: 'Changes',
+        label: 'Remove untracked files…',
+        run: () => act.openDialog({ kind: 'clean', repoId: id, untrackedOnly: true })
+      },
       { id: 'clean', group: 'Changes', label: 'Clean up the working tree…', run: () => act.openDialog({ kind: 'clean', repoId: id }) },
       { id: 'stash', group: 'Changes', label: 'Stash changes…', run: () => act.openDialog({ kind: 'stash', repoId: id }) },
       { id: 'pop', group: 'Changes', label: 'Pop the newest stash', run: () => act.popLatest(id) },
       { id: 'add-remote', group: 'Remote', label: 'Add a remote…', run: () => act.openDialog({ kind: 'addRemote', repoId: id }) },
       { id: 'web-repo', group: 'Remote', label: 'Open the repository in the browser', run: () => void act.openOnWeb(id, { kind: 'repo' }) },
       ...(head?.branch
-        ? [{ id: 'web-pr', group: 'Remote', label: `Create a pull request for ${head.branch}${act.canOpenPull(id, head.branch) ? '…' : ''}`, run: () => act.createPullRequest(id, head.branch!) }]
+        ? [
+            {
+              id: 'web-pr',
+              group: 'Remote',
+              label: `Create a pull request for ${head.branch}${act.canOpenPull(id, head.branch) ? '…' : ''}`,
+              run: () => act.createPullRequest(id, head.branch!)
+            }
+          ]
         : []),
       {
         id: 'tag-head',
         group: 'Branch',
         label: 'Tag the current commit…',
-        run: () => head?.sha && act.openDialog({ kind: 'createTag', repoId: id, at: head.sha, atLabel: head.branch ?? head.sha.slice(0, 7) })
+        run: () =>
+          head?.sha && act.openDialog({ kind: 'createTag', repoId: id, at: head.sha, atLabel: head.branch ?? head.sha.slice(0, 7) })
       },
       { id: 'undo', group: 'Changes', label: 'Undo', run: () => void act.undo(id) },
       { id: 'redo', group: 'Changes', label: 'Redo', run: () => void act.redo(id) },
       ...(head?.sha ? [{ id: 'new-branch', group: 'Branch', label: 'New branch…', run: newBranch }] : []),
       { id: 'new-worktree', group: 'Branch', label: 'New worktree…', run: () => act.openDialog({ kind: 'addWorktree', repoId: id }) },
       ...gitFlowCommands(id, r?.flow ?? null, head?.branch ?? null),
-      { id: 'add-submodule', group: 'Repository', label: 'Add a submodule…', run: () => act.openDialog({ kind: 'addSubmodule', repoId: id }) },
+      {
+        id: 'add-submodule',
+        group: 'Repository',
+        label: 'Add a submodule…',
+        run: () => act.openDialog({ kind: 'addSubmodule', repoId: id })
+      },
       { id: 'log', group: 'View', label: 'Git activity log', run: () => act.openLog() },
       { id: 'apply-patch', group: 'Changes', label: 'Apply a patch…', run: () => act.openDialog({ kind: 'applyPatch', repoId: id }) },
       { id: 'copy-patch', group: 'Changes', label: 'Copy all changes as patch', run: () => void act.copyChangesPatch(id, 'all') },
       { id: 'find-fixup', group: 'Changes', label: 'Find the commit these changes belong to', run: () => void act.findFixupTarget(id) },
       { id: 'autosquash', group: 'Branch', label: 'Squash fixup commits into their commits', run: () => act.autosquash(id) },
-      { id: 'compare', group: 'View', label: 'Compare two branches or commits…', run: () => act.openDialog({ kind: 'compare', repoId: id }) },
+      {
+        id: 'compare',
+        group: 'View',
+        label: 'Compare two branches or commits…',
+        run: () => act.openDialog({ kind: 'compare', repoId: id })
+      },
       { id: 'reflog', group: 'View', label: 'Reflog: where HEAD has been', run: () => act.setCenter(id, { kind: 'reflog' }) },
-      { id: 'bisect', group: 'Repository', label: 'Find the commit that broke something (bisect)…', run: () => act.openDialog({ kind: 'bisect', repoId: id }) },
-      { id: 'focus', group: 'View', label: 'Focus on this branch (or show all)', run: () => void act.setFocusHead(id, !useApp.getState().repos[id]?.focusHead) },
+      {
+        id: 'bisect',
+        group: 'Repository',
+        label: 'Find the commit that broke something (bisect)…',
+        run: () => act.openDialog({ kind: 'bisect', repoId: id })
+      },
+      {
+        id: 'focus',
+        group: 'View',
+        label: 'Focus on this branch (or show all)',
+        run: () => void act.setFocusHead(id, !useApp.getState().repos[id]?.focusHead)
+      },
       { id: 'filter', group: 'View', label: 'Filter the graph by path or author…', run: () => act.openFilter(id) },
       ...(r?.filter ? [{ id: 'filter-clear', group: 'View', label: 'Clear the graph filter', run: () => act.setFilter(id, null) }] : []),
       { id: 'open-folder', group: 'Repository', label: 'Open in file manager', run: () => void act.openIn(id, 'folder') },
       { id: 'open-terminal', group: 'Repository', label: 'Open in terminal', run: () => void act.openIn(id, 'terminal') },
       { id: 'open-editor', group: 'Repository', label: 'Open in editor', run: () => void act.openIn(id, 'editor') },
-      ...(focused ? [{ id: 'show-all', group: 'View', label: 'Show all branches in the graph', run: () => void act.clearRefView(id) }] : []),
+      ...(focused
+        ? [{ id: 'show-all', group: 'View', label: 'Show all branches in the graph', run: () => void act.clearRefView(id) }]
+        : []),
       ...(center?.kind === 'diff' || center?.kind === 'blame'
-        ? [{ id: 'file-history', group: 'File', label: `File history of ${center.path.split('/').pop()}`, run: () => act.setCenter(id, { kind: 'history', path: center.path }) }]
+        ? [
+            {
+              id: 'file-history',
+              group: 'File',
+              label: `File history of ${center.path.split('/').pop()}`,
+              run: () => act.setCenter(id, { kind: 'history', path: center.path })
+            }
+          ]
         : []),
       ...(center?.kind === 'diff' || center?.kind === 'history'
-        ? [{ id: 'blame', group: 'File', label: `Blame ${center.path.split('/').pop()}`, run: () => act.setCenter(id, { kind: 'blame', path: center.path, rev: null }) }]
+        ? [
+            {
+              id: 'blame',
+              group: 'File',
+              label: `Blame ${center.path.split('/').pop()}`,
+              run: () => act.setCenter(id, { kind: 'blame', path: center.path, rev: null })
+            }
+          ]
         : []),
       { id: 'settings', group: 'View', label: 'Settings', run: () => act.setCenter(id, { kind: 'prefs' }) },
       { id: 'close', group: 'Repository', label: 'Close this repository tab', run: () => void act.closeTab(id) },
@@ -114,8 +168,20 @@ export function buildCommands(s: AppState, { branches }: { branches: boolean }):
         run: () => void (window.dispatchEvent(new Event('gc:find-in-file', { cancelable: true })) && focusById('commit-search'))
       },
       { id: 'filter-branches', group: 'View', label: 'Filter branches', hidden: true, run: () => focusById('left-filter') },
-      { id: 'toggle-left', group: 'View', label: 'Collapse or expand the branches panel', hidden: true, run: () => setPrefs({ leftCollapsed: !useApp.getState().prefs.leftCollapsed }) },
-      { id: 'toggle-detail', group: 'View', label: 'Collapse or expand the details panel', hidden: true, run: () => setPrefs({ detailCollapsed: !useApp.getState().prefs.detailCollapsed }) },
+      {
+        id: 'toggle-left',
+        group: 'View',
+        label: 'Collapse or expand the branches panel',
+        hidden: true,
+        run: () => setPrefs({ leftCollapsed: !useApp.getState().prefs.leftCollapsed })
+      },
+      {
+        id: 'toggle-detail',
+        group: 'View',
+        label: 'Collapse or expand the details panel',
+        hidden: true,
+        run: () => setPrefs({ detailCollapsed: !useApp.getState().prefs.detailCollapsed })
+      },
       {
         id: 'focus-summary',
         group: 'Changes',
@@ -133,7 +199,14 @@ export function buildCommands(s: AppState, { branches }: { branches: boolean }):
         hidden: true,
         run: () => {
           act.select(id, 'wip')
-          void act.stage(id, 'all').then(() => setTimeout(() => (document.querySelector('form[aria-label=Commit] button[type=submit]') as HTMLButtonElement | null)?.click(), 50))
+          void act
+            .stage(id, 'all')
+            .then(() =>
+              setTimeout(
+                () => (document.querySelector('form[aria-label=Commit] button[type=submit]') as HTMLButtonElement | null)?.click(),
+                50
+              )
+            )
         }
       },
       {
@@ -159,11 +232,18 @@ export function buildCommands(s: AppState, { branches }: { branches: boolean }):
     if (branches) {
       // The branches checked out lately come first, most recent at the top.
       const recent = refs?.recent ?? []
-      const rank = (x: { kind: string; short: string }): number => (x.kind === 'local' && recent.includes(x.short) ? recent.indexOf(x.short) : recent.length)
+      const rank = (x: { kind: string; short: string }): number =>
+        x.kind === 'local' && recent.includes(x.short) ? recent.indexOf(x.short) : recent.length
       for (const b of [...(refs?.refs ?? [])].sort((a, c) => rank(a) - rank(c))) {
         if (b.kind === 'tag' || b.isHead) continue
         list.push({ id: `co-${b.name}`, group: 'Check out', label: `Check out ${b.short}`, run: () => void act.checkout(id, b.short) })
-        if (head?.branch && b.kind === 'local') list.push({ id: `merge-${b.name}`, group: 'Merge', label: `Merge ${b.short} into ${head.branch}`, run: () => void act.mergeInto(id, b.short, head.branch!) })
+        if (head?.branch && b.kind === 'local')
+          list.push({
+            id: `merge-${b.name}`,
+            group: 'Merge',
+            label: `Merge ${b.short} into ${head.branch}`,
+            run: () => void act.mergeInto(id, b.short, head.branch!)
+          })
       }
     }
   }
@@ -173,11 +253,26 @@ export function buildCommands(s: AppState, { branches }: { branches: boolean }):
 
 /** Git Flow: set it up, or start a feature, release or hotfix, and finish the one checked out. */
 function gitFlowCommands(repoId: string, flow: FlowConfig | null, head: string | null): Cmd[] {
-  if (!flow) return [{ id: 'flow-init', group: 'Branch', label: 'Set up Git Flow…', run: () => act.openDialog({ kind: 'flowInit', repoId }) }]
+  if (!flow)
+    return [{ id: 'flow-init', group: 'Branch', label: 'Set up Git Flow…', run: () => act.openDialog({ kind: 'flowInit', repoId }) }]
   const here = act.flowBranch(repoId, head)
   return [
-    ...(['feature', 'release', 'hotfix'] as const).map((k) => ({ id: `flow-${k}`, group: 'Branch', label: `Git Flow: start a ${k}…`, run: () => act.openDialog({ kind: 'flowStart', repoId, flowKind: k }) })),
-    ...(here ? [{ id: 'flow-finish', group: 'Branch', label: `Git Flow: finish ${here.kind} ${here.name}…`, run: () => act.openDialog({ kind: 'flowFinish', repoId, flowKind: here.kind, name: here.name }) }] : [])
+    ...(['feature', 'release', 'hotfix'] as const).map((k) => ({
+      id: `flow-${k}`,
+      group: 'Branch',
+      label: `Git Flow: start a ${k}…`,
+      run: () => act.openDialog({ kind: 'flowStart', repoId, flowKind: k })
+    })),
+    ...(here
+      ? [
+          {
+            id: 'flow-finish',
+            group: 'Branch',
+            label: `Git Flow: finish ${here.kind} ${here.name}…`,
+            run: () => act.openDialog({ kind: 'flowFinish', repoId, flowKind: here.kind, name: here.name })
+          }
+        ]
+      : [])
   ]
 }
 

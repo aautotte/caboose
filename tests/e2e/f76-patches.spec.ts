@@ -82,7 +82,10 @@ test('F76-H3: Apply a patch starts from the clipboard and applies its commits wi
   const before = h.git(repo, 'rev-parse', 'main')
   await openApply()
   await expect(patchField()).toHaveValue(/Feature one/)
-  await expect(dialog(h.page).getByRole('list', { name: 'Commits in the patch' }).getByRole('listitem')).toHaveText(['Feature one · Kim', 'Feature twó · Kim'])
+  await expect(dialog(h.page).getByRole('list', { name: 'Commits in the patch' }).getByRole('listitem')).toHaveText([
+    'Feature one · Kim',
+    'Feature twó · Kim'
+  ])
   await expect(dialog(h.page).getByRole('list', { name: 'Files it changes' })).toContainText('win.txt')
   await expect(dialog(h.page).getByRole('radio', { name: /^As 2 commits/ })).toBeChecked()
   await dialog(h.page).getByRole('button', { name: 'Apply 2 commits' }).click()
@@ -104,7 +107,11 @@ test('F76-H4: uncommitted changes, new file too, copied as a patch apply back to
   rmSync(join(repo, 'n.txt'))
   await menu(h.page, wip(), 'Apply a patch…')
   await expect(patchField()).toHaveValue(/n\.txt/)
-  await expect(dialog(h.page).getByRole('radio', { name: /^To your working files/ }).first()).toBeChecked()
+  await expect(
+    dialog(h.page)
+      .getByRole('radio', { name: /^To your working files/ })
+      .first()
+  ).toBeChecked()
   await expect(dialog(h.page).getByText('It applies cleanly. Undo takes it back out.')).toBeVisible()
   await dialog(h.page).getByRole('button', { name: 'Apply', exact: true }).click()
   await expect(toasts().getByText('Applied the patch')).toBeVisible()
@@ -123,7 +130,9 @@ test('F76-H5: staged: the changes land in the files and the staged changes; one 
   h.git(repo, 'checkout', '--', 'a.txt')
   rmSync(join(repo, 'n.txt'))
   await openApply()
-  await dialog(h.page).getByRole('radio', { name: /^To your working files, staged/ }).check()
+  await dialog(h.page)
+    .getByRole('radio', { name: /^To your working files, staged/ })
+    .check()
   await dialog(h.page).getByRole('button', { name: 'Apply', exact: true }).click()
   await expect(toasts().getByText('Applied the patch')).toBeVisible()
   expect(h.git(repo, 'status', '--porcelain')).toBe('M  a.txt')

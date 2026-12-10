@@ -58,7 +58,10 @@ function moveLegacyData(): void {
     }
     logMove(dir, `Copied settings, profiles and the repository list from ${from.path} to ${dir}. The old folder was left as it was.`)
   } catch (e) {
-    logMove(dir, `Couldn't copy the data from ${from.path} (${(e as Error).message}); it will be tried again next start. The old folder was left as it was.`)
+    logMove(
+      dir,
+      `Couldn't copy the data from ${from.path} (${(e as Error).message}); it will be tried again next start. The old folder was left as it was.`
+    )
   }
 }
 
@@ -109,7 +112,12 @@ async function repoSets(cwd: string): Promise<Set<string>> {
     .run({ cwd, plain: true, args: ['config', '--local', '--name-only', '--get-regexp', pattern], okCodes: [1] })
     .then((r) => r.stdout)
     .catch(() => '')
-  const keys = new Set(out.split('\n').map((l) => l.trim().toLowerCase()).filter(Boolean))
+  const keys = new Set(
+    out
+      .split('\n')
+      .map((l) => l.trim().toLowerCase())
+      .filter(Boolean)
+  )
   localKeys.set(cwd, { keys, at: Date.now() })
   return keys
 }
@@ -162,7 +170,10 @@ function createWindow(): BrowserWindow {
     title: 'Caboose',
     // Made by scripts/icons.mjs from resources/icon.svg; Windows takes the .ico with all its sizes. A packaged build
     // carries them next to the app (extraResources in package.json), outside the asar archive.
-    icon: join(app.isPackaged ? join(process.resourcesPath, 'icons') : join(__dirname, '../../resources'), process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+    icon: join(
+      app.isPackaged ? join(process.resourcesPath, 'icons') : join(__dirname, '../../resources'),
+      process.platform === 'win32' ? 'icon.ico' : 'icon.png'
+    ),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -253,7 +264,23 @@ app.whenReady().then(async () => {
   for (const p of (openAtStart ?? '').split('|').filter(Boolean)) await repos.open(p).catch((e) => console.error('open failed', e))
   for (const r of repos.list().open) if (!r.missing) watcher.start(r.id, r.path)
 
-  registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs, layouts, askpass, profiles, switchProfile, forgetRepoConfig: () => localKeys.clear(), tmpDir: join(app.getPath('userData'), 'tmp'), isTrustedSender, github })
+  registerIpc({
+    db,
+    runner,
+    repos,
+    undo,
+    prefs,
+    refView,
+    repoPrefs,
+    layouts,
+    askpass,
+    profiles,
+    switchProfile,
+    forgetRepoConfig: () => localKeys.clear(),
+    tmpDir: join(app.getPath('userData'), 'tmp'),
+    isTrustedSender,
+    github
+  })
   const win = createWindow()
 
   if (screenshotDir) {

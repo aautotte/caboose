@@ -29,13 +29,21 @@ test.beforeEach(async () => {
   writeFileSync(join(repo, 'a.txt'), file('TWO', 'THREE'))
   await h.page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await openWip(h.page)
-  await list('Not staged').getByRole('option', { name: /a\.txt$/ }).click()
+  await list('Not staged')
+    .getByRole('option', { name: /a\.txt$/ })
+    .click()
   await expect(view()).toContainText('THREE')
 })
 
 const list = (name: 'Not staged' | 'Staged') => h.page.getByRole('listbox', { name: new RegExp(`^${name}`) })
 const view = () => h.page.getByRole('region', { name: 'Changes in a.txt' })
-const pickLine = (text: string) => view().getByRole('row').filter({ hasText: new RegExp(`^\\s*\\d*\\s*\\d*\\s*[+−]?\\s*${text}$`) }).getByRole('cell').first().dispatchEvent('mousedown')
+const pickLine = (text: string) =>
+  view()
+    .getByRole('row')
+    .filter({ hasText: new RegExp(`^\\s*\\d*\\s*\\d*\\s*[+−]?\\s*${text}$`) })
+    .getByRole('cell')
+    .first()
+    .dispatchEvent('mousedown')
 
 test('F96-H1: staging the first of two replaced lines stages it in its place', async () => {
   await pickLine('line 2')

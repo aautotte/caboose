@@ -28,7 +28,8 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const local = (name: string) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
+const local = (name: string) =>
+  h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name: new RegExp(`^${name}(,|$)`) })
 
 test('F57-H1: a branch made and checked out in a terminal shows when you come back to the window', async () => {
   await expect(local('main')).toHaveAttribute('aria-current', 'true')

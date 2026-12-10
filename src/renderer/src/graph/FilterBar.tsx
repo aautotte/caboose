@@ -7,7 +7,13 @@ import * as act from '@/actions'
 
 /** A file's or folder's menu: the graph with only the commits that change it. */
 export function filterPathEntry(repoId: string, path: string, folder = false, disabled = false): MenuEntry {
-  return { type: 'item', label: folder ? `Show only commits that change ${path}/` : 'Show only commits that change it', icon: <ListFilter size={14} />, disabled, onSelect: () => act.setFilter(repoId, { path: folder ? `${path}/` : path }) }
+  return {
+    type: 'item',
+    label: folder ? `Show only commits that change ${path}/` : 'Show only commits that change it',
+    icon: <ListFilter size={14} />,
+    disabled,
+    onSelect: () => act.setFilter(repoId, { path: folder ? `${path}/` : path })
+  }
 }
 
 /** Above the graph while it's open: only the commits that change a path, by an author. Esc or × shows every commit again. */
@@ -40,7 +46,11 @@ export function FilterBar({ repoId }: { repoId: string }): React.JSX.Element | n
     close()
   }
   return (
-    <div role="search" aria-label="Filter the graph" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface-raised px-3 py-1.5 text-sm">
+    <div
+      role="search"
+      aria-label="Filter the graph"
+      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface-raised px-3 py-1.5 text-sm"
+    >
       <ListFilter size={14} aria-hidden className="shrink-0 text-muted" />
       <label className="flex min-w-48 flex-1 items-center gap-1.5">
         <span className="shrink-0 text-muted">Path</span>
@@ -55,7 +65,14 @@ export function FilterBar({ repoId }: { repoId: string }): React.JSX.Element | n
       </label>
       <label className="flex min-w-40 flex-1 items-center gap-1.5">
         <span className="shrink-0 text-muted">Author</span>
-        <TextInput size="sm" list={`filter-people-${repoId}`} value={filter.author} placeholder="Name or email" onChange={(e) => act.setFilter(repoId, { author: e.target.value }, 300)} onKeyDown={keys} />
+        <TextInput
+          size="sm"
+          list={`filter-people-${repoId}`}
+          value={filter.author}
+          placeholder="Name or email"
+          onChange={(e) => act.setFilter(repoId, { author: e.target.value }, 300)}
+          onKeyDown={keys}
+        />
       </label>
       <datalist id={`filter-people-${repoId}`}>
         {[...people.current].map((p) => (

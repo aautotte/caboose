@@ -65,12 +65,16 @@ export class Profiles {
       signingKey: clean(patch.signingKey, cur.signingKey),
       sshKey: clean(patch.sshKey, cur.sshKey)
     }
-    if (/[\r\n<>]/.test(`${next.authorName ?? ''}${next.authorEmail ?? ''}`)) throw invalid('Names and emails can’t contain line breaks or angle brackets.')
+    if (/[\r\n<>]/.test(`${next.authorName ?? ''}${next.authorEmail ?? ''}`))
+      throw invalid('Names and emails can’t contain line breaks or angle brackets.')
     if (next.authorEmail && !/^[^\s@<>]+@[^\s@<>]+$/.test(next.authorEmail)) throw invalid('That doesn’t look like an email address.')
     if (next.signingKey && !/^[\w.@:+/ -]{1,200}$/.test(next.signingKey)) throw invalid('That doesn’t look like a key ID.')
-    if (next.sshKey && (!/^[\w.-]{1,64}$/.test(next.sshKey) || next.sshKey.startsWith('.'))) throw invalid('Pick a key from your .ssh folder.')
+    if (next.sshKey && (!/^[\w.-]{1,64}$/.test(next.sshKey) || next.sshKey.startsWith('.')))
+      throw invalid('Pick a key from your .ssh folder.')
     this.db
-      .prepare('UPDATE profiles SET name = ?, git_author_name = ?, git_author_email = ?, signing_key = ?, ssh_key = ?, updated_at = ? WHERE id = ?')
+      .prepare(
+        'UPDATE profiles SET name = ?, git_author_name = ?, git_author_email = ?, signing_key = ?, ssh_key = ?, updated_at = ? WHERE id = ?'
+      )
       .run(next.name, next.authorName, next.authorEmail, next.signingKey, next.sshKey, now(), id)
     return this.get(id)
   }
@@ -118,7 +122,9 @@ export class Profiles {
   private checkName(name: string, except = ''): string {
     const n = name.trim()
     if (!n || n.length > 60) throw invalid('Give the profile a name of up to 60 characters.')
-    const clash = (this.db.prepare('SELECT id FROM profiles WHERE lower(name) = lower(?) AND id != ?').get(n, except) as { id: string } | undefined) !== undefined
+    const clash =
+      (this.db.prepare('SELECT id FROM profiles WHERE lower(name) = lower(?) AND id != ?').get(n, except) as { id: string } | undefined) !==
+      undefined
     if (clash) throw invalid(`There’s already a profile called ${n}.`)
     return n
   }

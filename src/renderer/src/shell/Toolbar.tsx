@@ -1,4 +1,22 @@
-import { Archive, ArchiveRestore, ArrowDownToLine, ArrowUpFromLine, ChevronDown, Command, ExternalLink, FolderOpen, GitBranch, GitBranchPlus, Globe, History, ListFilter, Redo2, Settings, SquareTerminal, Undo2 } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronDown,
+  Command,
+  ExternalLink,
+  FolderOpen,
+  GitBranch,
+  GitBranchPlus,
+  Globe,
+  History,
+  ListFilter,
+  Redo2,
+  Settings,
+  SquareTerminal,
+  Undo2
+} from 'lucide-react'
 import { DropdownMenu as RMenu } from 'radix-ui'
 import { Check } from 'lucide-react'
 import type { PullMode } from '../../../shared/types'
@@ -15,7 +33,23 @@ const pullModes: Array<{ mode: PullMode; label: string }> = [
   { mode: 'rebase', label: 'Pull (rebase)' }
 ]
 
-function ToolButton({ label, shortcut, icon, onClick, disabled, busy, text }: { label: string; shortcut?: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean; busy?: boolean; text: string }): React.JSX.Element {
+function ToolButton({
+  label,
+  shortcut,
+  icon,
+  onClick,
+  disabled,
+  busy,
+  text
+}: {
+  label: string
+  shortcut?: string
+  icon: React.ReactNode
+  onClick: () => void
+  disabled?: boolean
+  busy?: boolean
+  text: string
+}): React.JSX.Element {
   return (
     <Tooltip content={label} shortcut={shortcut}>
       <span>
@@ -57,7 +91,11 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
   const recent = (refs?.recent ?? []).filter((b) => b !== refs?.previous)
 
   return (
-    <div role="toolbar" aria-label="Repository actions" className="flex h-(--gc-toolbar-h) shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
+    <div
+      role="toolbar"
+      aria-label="Repository actions"
+      className="flex h-(--gc-toolbar-h) shrink-0 items-center gap-3 border-b border-border bg-surface px-3"
+    >
       <div className="flex min-w-0 flex-col leading-tight">
         <h1 className="truncate text-md text-text">{tab?.alias ?? tab?.name}</h1>
         <DropdownMenu
@@ -65,7 +103,10 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
             <button
               type="button"
               aria-label={`Switch branch: ${branchLabel}`}
-              className={cn('-mx-1 flex min-w-0 items-center gap-0.5 rounded-sm px-1 text-sm hover:bg-row-hover hover:text-text', head?.detached ? 'text-warning' : 'text-muted')}
+              className={cn(
+                '-mx-1 flex min-w-0 items-center gap-0.5 rounded-sm px-1 text-sm hover:bg-row-hover hover:text-text',
+                head?.detached ? 'text-warning' : 'text-muted'
+              )}
             >
               <span className="truncate">{branchLabel}</span>
               <ChevronDown size={12} className="shrink-0" />
@@ -73,12 +114,30 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
           }
           items={[
             ...(refs?.previous
-              ? [{ type: 'item' as const, label: `Previous: ${refLabel(refs.previous)}`, icon: <History size={14} />, shortcut: key('co-previous'), onSelect: () => void act.checkoutPrevious(repoId) }]
+              ? [
+                  {
+                    type: 'item' as const,
+                    label: `Previous: ${refLabel(refs.previous)}`,
+                    icon: <History size={14} />,
+                    shortcut: key('co-previous'),
+                    onSelect: () => void act.checkoutPrevious(repoId)
+                  }
+                ]
               : [{ type: 'item' as const, label: 'No previous branch yet', disabled: true }]),
             ...(recent.length ? [{ type: 'separator' as const }] : []),
-            ...recent.map((b) => ({ type: 'item' as const, label: b, icon: <GitBranch size={14} />, onSelect: () => void act.checkout(repoId, b) })),
+            ...recent.map((b) => ({
+              type: 'item' as const,
+              label: b,
+              icon: <GitBranch size={14} />,
+              onSelect: () => void act.checkout(repoId, b)
+            })),
             { type: 'separator' as const },
-            { type: 'item' as const, label: 'Another branch…', shortcut: key('palette'), onSelect: () => useApp.setState({ paletteOpen: true }) }
+            {
+              type: 'item' as const,
+              label: 'Another branch…',
+              shortcut: key('palette'),
+              onSelect: () => useApp.setState({ paletteOpen: true })
+            }
           ]}
         />
       </div>
@@ -110,18 +169,32 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
           />
           <RMenu.Root>
             <RMenu.Trigger asChild>
-              <button aria-label="Pull options" className="grid h-9 w-4 place-items-center rounded-md text-muted hover:bg-row-hover hover:text-text">
+              <button
+                aria-label="Pull options"
+                className="grid h-9 w-4 place-items-center rounded-md text-muted hover:bg-row-hover hover:text-text"
+              >
                 <ChevronDown size={12} />
               </button>
             </RMenu.Trigger>
             <RMenu.Portal>
-              <RMenu.Content align="start" sideOffset={4} className="z-(--gc-z-dropdown) min-w-64 rounded-md border border-border bg-surface-raised p-1 shadow-pop">
-                <RMenu.Item onSelect={() => void act.fetchAll(repoId)} className="flex h-7 items-center justify-between gap-4 rounded-sm px-2 text-base text-text outline-none data-highlighted:bg-row-selected">
+              <RMenu.Content
+                align="start"
+                sideOffset={4}
+                className="z-(--gc-z-dropdown) min-w-64 rounded-md border border-border bg-surface-raised p-1 shadow-pop"
+              >
+                <RMenu.Item
+                  onSelect={() => void act.fetchAll(repoId)}
+                  className="flex h-7 items-center justify-between gap-4 rounded-sm px-2 text-base text-text outline-none data-highlighted:bg-row-selected"
+                >
                   Fetch all remotes {key('fetch') ? <Shortcut keys={key('fetch')!} /> : null}
                 </RMenu.Item>
                 <RMenu.Separator className="my-1 h-px bg-border" />
                 {pullModes.map((p) => (
-                  <RMenu.Item key={p.mode} onSelect={() => void act.pull(repoId, p.mode)} className="flex h-7 items-center rounded-sm px-2 text-base text-text outline-none data-highlighted:bg-row-selected">
+                  <RMenu.Item
+                    key={p.mode}
+                    onSelect={() => void act.pull(repoId, p.mode)}
+                    className="flex h-7 items-center rounded-sm px-2 text-base text-text outline-none data-highlighted:bg-row-selected"
+                  >
                     {p.label}
                   </RMenu.Item>
                 ))}
@@ -129,7 +202,11 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
                 <RMenu.Label className="px-2 py-1 text-xs text-muted">The Pull button uses</RMenu.Label>
                 <RMenu.RadioGroup value={pullMode} onValueChange={(v) => setPrefs({ pullMode: v as PullMode })}>
                   {pullModes.map((p) => (
-                    <RMenu.RadioItem key={p.mode} value={p.mode} className="flex h-7 items-center gap-2 rounded-sm px-2 text-base text-text outline-none data-highlighted:bg-row-selected">
+                    <RMenu.RadioItem
+                      key={p.mode}
+                      value={p.mode}
+                      className="flex h-7 items-center gap-2 rounded-sm px-2 text-base text-text outline-none data-highlighted:bg-row-selected"
+                    >
                       <span className="w-4">
                         <RMenu.ItemIndicator>
                           <Check size={14} className="text-accent-text" />
@@ -164,7 +241,11 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
                 </button>
               </RMenu.Trigger>
               <RMenu.Portal>
-                <RMenu.Content align="start" sideOffset={4} className="z-(--gc-z-dropdown) min-w-56 rounded-md border border-border bg-surface-raised p-1 shadow-pop">
+                <RMenu.Content
+                  align="start"
+                  sideOffset={4}
+                  className="z-(--gc-z-dropdown) min-w-56 rounded-md border border-border bg-surface-raised p-1 shadow-pop"
+                >
                   <RMenu.Label className="truncate px-2 py-1 text-xs text-muted">Push {head?.branch} to</RMenu.Label>
                   {remotes.map((r) => (
                     <RMenu.Item
@@ -233,10 +314,18 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
           onClear={() => act.setSearch(repoId, '')}
           onKeyDown={(e) => e.key === 'Escape' && act.setSearch(repoId, '')}
         />
-        {hits ? <span className="shrink-0 text-xs text-muted" aria-live="polite">{hits.length} found</span> : null}
+        {hits ? (
+          <span className="shrink-0 text-xs text-muted" aria-live="polite">
+            {hits.length} found
+          </span>
+        ) : null}
       </div>
       <Tooltip content="Show only the commits that change a path, or by an author" shortcut={key('filter')}>
-        <IconButton label="Filter the graph" pressed={filterOpen} onClick={() => (filterOpen ? act.setFilter(repoId, null) : act.openFilter(repoId))}>
+        <IconButton
+          label="Filter the graph"
+          pressed={filterOpen}
+          onClick={() => (filterOpen ? act.setFilter(repoId, null) : act.openFilter(repoId))}
+        >
           <ListFilter size={16} />
         </IconButton>
       </Tooltip>
@@ -250,7 +339,13 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
           { type: 'item', label: 'File manager', icon: <FolderOpen size={14} />, onSelect: () => void act.openIn(repoId, 'folder') },
           { type: 'item', label: 'Terminal', icon: <SquareTerminal size={14} />, onSelect: () => void act.openIn(repoId, 'terminal') },
           { type: 'item', label: 'Editor', icon: <ExternalLink size={14} />, onSelect: () => void act.openIn(repoId, 'editor') },
-          { type: 'item', label: 'Browser', icon: <Globe size={14} />, disabled: !refs?.remotes.length, onSelect: () => void act.openOnWeb(repoId, { kind: 'repo' }) }
+          {
+            type: 'item',
+            label: 'Browser',
+            icon: <Globe size={14} />,
+            disabled: !refs?.remotes.length,
+            onSelect: () => void act.openOnWeb(repoId, { kind: 'repo' })
+          }
         ]}
       />
       <Tooltip content="Command palette" shortcut={key('palette')}>

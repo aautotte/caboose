@@ -1,7 +1,60 @@
 import { createContext, Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Archive, Boxes, ChevronDown, Download, FolderGit2, FolderPlus, Lock, LockOpen, Pencil, Settings, ChevronRight, Cloud, Eye, EyeOff, Focus, Folder, FolderOpen, Pin, PinOff, GitBranch, History, Link, Plus, RefreshCw, SquareTerminal, Tag, Trash2, GitMerge, GitPullRequestArrow, Upload, X, ChevronsDownUp, Workflow, Flag, GitPullRequest, GitPullRequestCreate, CircleCheck, CircleX, CircleDot, ExternalLink } from 'lucide-react'
+import {
+  Archive,
+  Boxes,
+  ChevronDown,
+  Download,
+  FolderGit2,
+  FolderPlus,
+  Lock,
+  LockOpen,
+  Pencil,
+  Settings,
+  ChevronRight,
+  Cloud,
+  Eye,
+  EyeOff,
+  Focus,
+  Folder,
+  FolderOpen,
+  Pin,
+  PinOff,
+  GitBranch,
+  History,
+  Link,
+  Plus,
+  RefreshCw,
+  SquareTerminal,
+  Tag,
+  Trash2,
+  GitMerge,
+  GitPullRequestArrow,
+  Upload,
+  X,
+  ChevronsDownUp,
+  Workflow,
+  Flag,
+  GitPullRequest,
+  GitPullRequestCreate,
+  CircleCheck,
+  CircleX,
+  CircleDot,
+  ExternalLink
+} from 'lucide-react'
 import type { PullRequest, Ref, RefViewState, Submodule, SubmoduleMode, Worktree } from '../../../shared/types'
-import { Badge, Button, ContextMenu, DropdownMenu, IconButton, SharedContextMenu, Spinner, TextInput, Tooltip, useMenuOffer, type MenuEntry } from '@/ui'
+import {
+  Badge,
+  Button,
+  ContextMenu,
+  DropdownMenu,
+  IconButton,
+  SharedContextMenu,
+  Spinner,
+  TextInput,
+  Tooltip,
+  useMenuOffer,
+  type MenuEntry
+} from '@/ui'
 import { call } from '@/lib/api'
 import { stashMenu } from '@/graph/GraphView'
 import { compareEntry, createPullEntry, mergeEntries, pullEntry, pushEntry, rebaseOntoEntry, resetToRemoteEntry, tagMenu } from './refMenus'
@@ -47,30 +100,35 @@ function Section({
   const headerMenu = [...(menu ?? []), ...(fold ? [...(menu?.length ? [{ type: 'separator' as const }] : []), ...fold.menu] : [])]
   const header = (
     <div className="flex items-center pr-1">
-        <button
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="flex h-(--gc-list-row-h) flex-1 items-center gap-1 px-2 text-xs font-medium text-muted hover:text-text"
-        >
-          {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-          <span className="flex-1 text-left">{title}</span>
-          <Badge>{count}</Badge>
-        </button>
-        {eye ? (
-          <Tooltip content={eye.hidden ? `Show all ${title.toLowerCase()} in the graph` : `Hide all ${title.toLowerCase()} from the graph`}>
-            <IconButton label={`${eye.hidden ? 'Show' : 'Hide'} all ${title.toLowerCase()}`} size="sm" pressed={eye.hidden} onClick={eye.onToggle}>
-              {eye.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
-            </IconButton>
-          </Tooltip>
-        ) : null}
-        {action ? (
-          <Tooltip content={action.label}>
-            <IconButton label={action.label} size="sm" disabled={action.disabled} onClick={action.onClick}>
-              {action.icon ?? <Plus size={14} />}
-            </IconButton>
-          </Tooltip>
-        ) : null}
-      </div>
+      <button
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex h-(--gc-list-row-h) flex-1 items-center gap-1 px-2 text-xs font-medium text-muted hover:text-text"
+      >
+        {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+        <span className="flex-1 text-left">{title}</span>
+        <Badge>{count}</Badge>
+      </button>
+      {eye ? (
+        <Tooltip content={eye.hidden ? `Show all ${title.toLowerCase()} in the graph` : `Hide all ${title.toLowerCase()} from the graph`}>
+          <IconButton
+            label={`${eye.hidden ? 'Show' : 'Hide'} all ${title.toLowerCase()}`}
+            size="sm"
+            pressed={eye.hidden}
+            onClick={eye.onToggle}
+          >
+            {eye.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+          </IconButton>
+        </Tooltip>
+      ) : null}
+      {action ? (
+        <Tooltip content={action.label}>
+          <IconButton label={action.label} size="sm" disabled={action.disabled} onClick={action.onClick}>
+            {action.icon ?? <Plus size={14} />}
+          </IconButton>
+        </Tooltip>
+      ) : null}
+    </div>
   )
   return (
     <section id={leftSectionId(title)} className="flex flex-col">
@@ -126,9 +184,20 @@ function PullsSection({ repoId }: { repoId: string }): React.JSX.Element | null 
     <Section
       title="Pull requests"
       count={list.length}
-      empty={pulls.state === 'ok' ? 'No open pull requests' : pulls.state === 'signedOut' ? `Sign in to see ${pulls.repo}’s.` : 'Couldn’t list them.'}
+      empty={
+        pulls.state === 'ok'
+          ? 'No open pull requests'
+          : pulls.state === 'signedOut'
+            ? `Sign in to see ${pulls.repo}’s.`
+            : 'Couldn’t list them.'
+      }
       note={note}
-      action={{ label: 'Refresh pull requests', icon: loading ? <Spinner size={14} /> : <RefreshCw size={14} />, disabled: loading, onClick: () => void act.loadPulls(repoId) }}
+      action={{
+        label: 'Refresh pull requests',
+        icon: loading ? <Spinner size={14} /> : <RefreshCw size={14} />,
+        disabled: loading,
+        onClick: () => void act.loadPulls(repoId)
+      }}
     >
       {list.map((pr) => (
         <LeafRow
@@ -136,7 +205,15 @@ function PullsSection({ repoId }: { repoId: string }): React.JSX.Element | null 
           icon={<GitPullRequest size={14} />}
           label={`#${pr.number} ${pr.title}`}
           // What it shows, as it reads (the title, then the draft and review badges), then the rest.
-          name={[[`#${pr.number} ${pr.title}`, pr.draft ? 'draft' : '', pr.review && pr.review !== 'required' ? review[pr.review] : ''].filter(Boolean).join(' '), `by ${pr.author}`, pr.checks ? checks[pr.checks] : ''].filter(Boolean).join(', ')}
+          name={[
+            [`#${pr.number} ${pr.title}`, pr.draft ? 'draft' : '', pr.review && pr.review !== 'required' ? review[pr.review] : '']
+              .filter(Boolean)
+              .join(' '),
+            `by ${pr.author}`,
+            pr.checks ? checks[pr.checks] : ''
+          ]
+            .filter(Boolean)
+            .join(', ')}
           level={1}
           selected={selected === pr.headSha}
           title={`${pr.title}\n${pr.fromFork ? `${pr.author}:${pr.head}` : pr.head} → ${pr.base}, by ${pr.author}`}
@@ -173,7 +250,12 @@ function PullsSection({ repoId }: { repoId: string }): React.JSX.Element | null 
 
 function pullMenu(repoId: string, pr: PullRequest): MenuEntry[] {
   return [
-    { type: 'item', label: pr.fromFork ? `Check out as pr/${pr.number}` : `Check out ${pr.head}`, icon: <GitBranch size={14} />, onSelect: () => void act.checkoutPull(repoId, pr) },
+    {
+      type: 'item',
+      label: pr.fromFork ? `Check out as pr/${pr.number}` : `Check out ${pr.head}`,
+      icon: <GitBranch size={14} />,
+      onSelect: () => void act.checkoutPull(repoId, pr)
+    },
     { type: 'item', label: 'Open on GitHub', icon: <ExternalLink size={14} />, onSelect: () => void window.open(pr.url, '_blank') },
     { type: 'item', label: 'Copy link', onSelect: () => void navigator.clipboard.writeText(pr.url) }
   ]
@@ -188,7 +270,16 @@ function FlowBar({ repoId }: { repoId: string }): React.JSX.Element | null {
   const start = (kind: 'feature' | 'release' | 'hotfix') => () => act.openDialog({ kind: 'flowStart', repoId, flowKind: kind })
   return (
     <section aria-label="Git Flow" id={leftSectionId('Git Flow')} className="flex flex-col gap-1 px-2 pb-3">
-      <ContextMenu items={[{ type: 'item', label: 'Git Flow settings…', icon: <Settings size={14} />, onSelect: () => act.openDialog({ kind: 'flowInit', repoId }) }]}>
+      <ContextMenu
+        items={[
+          {
+            type: 'item',
+            label: 'Git Flow settings…',
+            icon: <Settings size={14} />,
+            onSelect: () => act.openDialog({ kind: 'flowInit', repoId })
+          }
+        ]}
+      >
         <p className="flex h-(--gc-list-row-h) items-center gap-1 text-xs font-medium text-muted">
           <Workflow size={12} aria-hidden />
           Git Flow
@@ -202,7 +293,14 @@ function FlowBar({ repoId }: { repoId: string }): React.JSX.Element | null {
         ))}
       </div>
       {here ? (
-        <Button size="sm" variant="primary" icon={<Flag size={12} />} loading={!!busy} className="self-start" onClick={() => act.openDialog({ kind: 'flowFinish', repoId, flowKind: here.kind, name: here.name })}>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<Flag size={12} />}
+          loading={!!busy}
+          className="self-start"
+          onClick={() => act.openDialog({ kind: 'flowFinish', repoId, flowKind: here.kind, name: here.name })}
+        >
           Finish {here.kind} {here.name}
         </Button>
       ) : null}
@@ -238,7 +336,43 @@ function EyeButton({ eye, name }: { eye: Eye; name: string }): React.JSX.Element
   )
 }
 
-function Row({ icon, label, name, indent = 0, level, current, selected, badges, onActivate, onSelect, onDelete, menu, title, dim, faded, pinned, eye }: { icon: ReactNode; label: string; name?: string; indent?: number; current?: boolean; selected?: boolean; badges?: ReactNode; onActivate?: () => void; /** Gets the click or key, so Ctrl and Shift can pick several. */ onSelect?: (e: React.MouseEvent | React.KeyboardEvent) => void; /** The Delete key. */ onDelete?: () => void; /** Built when the row is right-clicked. */ menu: () => MenuEntry[]; title?: string; dim?: boolean; /** Greyed, without dim's "not in the graph" mark. */ faded?: boolean; pinned?: boolean; level?: number; eye?: Eye }): React.JSX.Element {
+function Row({
+  icon,
+  label,
+  name,
+  indent = 0,
+  level,
+  current,
+  selected,
+  badges,
+  onActivate,
+  onSelect,
+  onDelete,
+  menu,
+  title,
+  dim,
+  faded,
+  pinned,
+  eye
+}: {
+  icon: ReactNode
+  label: string
+  name?: string
+  indent?: number
+  current?: boolean
+  selected?: boolean
+  badges?: ReactNode
+  onActivate?: () => void /** Gets the click or key, so Ctrl and Shift can pick several. */
+  onSelect?: (e: React.MouseEvent | React.KeyboardEvent) => void /** The Delete key. */
+  onDelete?: () => void /** Built when the row is right-clicked. */
+  menu: () => MenuEntry[]
+  title?: string
+  dim?: boolean /** Greyed, without dim's "not in the graph" mark. */
+  faded?: boolean
+  pinned?: boolean
+  level?: number
+  eye?: Eye
+}): React.JSX.Element {
   const offerMenu = useMenuOffer(menu)
   return (
     <div
@@ -316,38 +450,82 @@ function viewMenu(repoId: string, r: Ref, v: RefViewState): MenuEntry[] {
     v.pinned === r.name
       ? { type: 'item', label: 'Unpin from the left', icon: <PinOff size={14} />, onSelect: () => void act.pinLeft(repoId, null) }
       : { type: 'item', label: 'Pin to the left of the graph', icon: <Pin size={14} />, onSelect: () => void act.pinLeft(repoId, r.name) },
-    ...(r.isHead ? [] : [st === 'hidden'
-      ? { type: 'item', label: 'Show in the graph again', icon: <Eye size={14} />, onSelect: () => void act.setRefView(repoId, r.name, 'normal') }
-      : { type: 'item', label: 'Hide from the graph', icon: <EyeOff size={14} />, onSelect: () => void act.setRefView(repoId, r.name, 'hidden') }] as MenuEntry[]),
+    ...(r.isHead
+      ? []
+      : ([
+          st === 'hidden'
+            ? {
+                type: 'item',
+                label: 'Show in the graph again',
+                icon: <Eye size={14} />,
+                onSelect: () => void act.setRefView(repoId, r.name, 'normal')
+              }
+            : {
+                type: 'item',
+                label: 'Hide from the graph',
+                icon: <EyeOff size={14} />,
+                onSelect: () => void act.setRefView(repoId, r.name, 'hidden')
+              }
+        ] as MenuEntry[])),
     st === 'soloed'
-      ? { type: 'item', label: 'Stop showing only this', icon: <Focus size={14} />, onSelect: () => void act.setRefView(repoId, r.name, 'normal') }
-      : { type: 'item', label: 'Show only this (and HEAD)', icon: <Focus size={14} />, onSelect: () => void act.setRefView(repoId, r.name, 'soloed') }
+      ? {
+          type: 'item',
+          label: 'Stop showing only this',
+          icon: <Focus size={14} />,
+          onSelect: () => void act.setRefView(repoId, r.name, 'normal')
+        }
+      : {
+          type: 'item',
+          label: 'Show only this (and HEAD)',
+          icon: <Focus size={14} />,
+          onSelect: () => void act.setRefView(repoId, r.name, 'soloed')
+        }
   ]
 }
 
 function branchMenu(repoId: string, r: Ref, head: string | null, v: RefViewState, remotes: string[]): MenuEntry[] {
   const m: MenuEntry[] = []
-  if (r.worktree) m.push({ type: 'item', label: 'Open its worktree', icon: <FolderGit2 size={14} />, onSelect: () => void act.openWorktree(r.worktree!) })
+  if (r.worktree)
+    m.push({ type: 'item', label: 'Open its worktree', icon: <FolderGit2 size={14} />, onSelect: () => void act.openWorktree(r.worktree!) })
   else if (!r.isHead) {
     m.push({ type: 'item', label: 'Check out', icon: <GitBranch size={14} />, onSelect: () => void act.checkout(repoId, r.short) })
     m.push({
       type: 'item',
       label: 'Check out in a new worktree…',
       icon: <FolderPlus size={14} />,
-      onSelect: () => act.openDialog(r.kind === 'remote' ? { kind: 'addWorktree', repoId, remote: r.short } : { kind: 'addWorktree', repoId, branch: r.short })
+      onSelect: () =>
+        act.openDialog(
+          r.kind === 'remote' ? { kind: 'addWorktree', repoId, remote: r.short } : { kind: 'addWorktree', repoId, branch: r.short }
+        )
     })
   }
   if (head && r.short !== head) {
     m.push(...mergeEntries(repoId, r.short, head, false))
-    m.push({ type: 'item', label: `Rebase ${head} onto ${r.short}`, icon: <GitPullRequestArrow size={14} />, onSelect: () => void act.rebaseOnto(repoId, head, r.short) })
+    m.push({
+      type: 'item',
+      label: `Rebase ${head} onto ${r.short}`,
+      icon: <GitPullRequestArrow size={14} />,
+      onSelect: () => void act.rebaseOnto(repoId, head, r.short)
+    })
     m.push(rebaseOntoEntry(repoId, head, r.short))
     m.push(compareEntry(repoId, head, r.short))
   }
   const flow = r.kind === 'local' ? act.flowBranch(repoId, r.short) : null
-  if (flow) m.push({ type: 'item', label: `Finish ${flow.kind} ${flow.name}…`, icon: <Flag size={14} />, onSelect: () => act.openDialog({ kind: 'flowFinish', repoId, flowKind: flow.kind, name: flow.name }) })
+  if (flow)
+    m.push({
+      type: 'item',
+      label: `Finish ${flow.kind} ${flow.name}…`,
+      icon: <Flag size={14} />,
+      onSelect: () => act.openDialog({ kind: 'flowFinish', repoId, flowKind: flow.kind, name: flow.name })
+    })
   if (r.kind === 'local' && r.upstream && !r.upstreamGone) m.push(compareEntry(repoId, r.upstream.replace(/^refs\/remotes\//, ''), r.short))
   if (r.kind === 'remote') {
-    m.push({ type: 'item', label: 'Fast-forward my local branch', icon: <Download size={14} />, onSelect: () => void act.fastForwardTo(repoId, r.short) })
+    m.push({
+      type: 'item',
+      label: 'Fast-forward my local branch',
+      icon: <Download size={14} />,
+      onSelect: () => void act.fastForwardTo(repoId, r.short)
+    })
     const reset = resetToRemoteEntry(repoId, r.short)
     if (reset) m.push(reset)
   }
@@ -356,18 +534,40 @@ function branchMenu(repoId: string, r: Ref, head: string | null, v: RefViewState
     m.push(pushEntry(repoId, { name: r.short, isHead: r.isHead, upstream: r.upstream }, remotes))
     const pr = createPullEntry(repoId, r.short)
     if (pr) m.push(pr)
-    m.push({ type: 'item', label: 'New branch from here…', onSelect: () => act.openDialog({ kind: 'createBranch', repoId, at: r.short, atLabel: r.short }) })
+    m.push({
+      type: 'item',
+      label: 'New branch from here…',
+      onSelect: () => act.openDialog({ kind: 'createBranch', repoId, at: r.short, atLabel: r.short })
+    })
     m.push({ type: 'item', label: 'Rename…', onSelect: () => act.openDialog({ kind: 'renameBranch', repoId, name: r.short }) })
-    m.push({ type: 'item', label: r.upstream ? 'Change upstream…' : 'Set upstream…', icon: <Link size={14} />, onSelect: () => act.openDialog({ kind: 'upstream', repoId, branch: r.short }) })
+    m.push({
+      type: 'item',
+      label: r.upstream ? 'Change upstream…' : 'Set upstream…',
+      icon: <Link size={14} />,
+      onSelect: () => act.openDialog({ kind: 'upstream', repoId, branch: r.short })
+    })
     m.push({ type: 'separator' })
-    m.push({ type: 'item', label: r.worktree ? 'Delete… (checked out in a worktree)' : 'Delete…', icon: <Trash2 size={14} />, danger: true, disabled: r.isHead || !!r.worktree, onSelect: () => act.deleteBranch(repoId, r.short) })
+    m.push({
+      type: 'item',
+      label: r.worktree ? 'Delete… (checked out in a worktree)' : 'Delete…',
+      icon: <Trash2 size={14} />,
+      danger: true,
+      disabled: r.isHead || !!r.worktree,
+      onSelect: () => act.deleteBranch(repoId, r.short)
+    })
   }
   // The branch on the remote: this remote branch itself, or the one a local branch tracks.
   if (r.kind === 'remote' || (r.upstream && !r.upstreamGone)) m.push(webEntry(repoId, { branch: r.short }))
   const onRemote = act.remoteBranchOf(repoId, r.kind === 'remote' ? r.name : r.upstream)
   if (onRemote) {
     if (r.kind === 'remote') m.push({ type: 'separator' })
-    m.push({ type: 'item', label: `Delete ${onRemote.remote}/${onRemote.name}…`, icon: <Trash2 size={14} />, danger: true, onSelect: () => act.deleteRemoteBranch(repoId, onRemote.remote, onRemote.name) })
+    m.push({
+      type: 'item',
+      label: `Delete ${onRemote.remote}/${onRemote.name}…`,
+      icon: <Trash2 size={14} />,
+      danger: true,
+      onSelect: () => act.deleteRemoteBranch(repoId, onRemote.remote, onRemote.name)
+    })
   }
   const views = viewMenu(repoId, r, v)
   if (views.length) m.push({ type: 'separator' }, ...views)
@@ -421,7 +621,11 @@ const LEGACY_COLLAPSED_KEYS = (repoId: string): string[] => [`mergatroid.collaps
 function useCollapsed(repoId: string): [Set<string>, (key: string, open?: boolean) => void, (keys: string[], open: boolean) => void] {
   const [set, setSet] = useState<Set<string>>(() => {
     try {
-      return new Set(JSON.parse([COLLAPSED_KEY(repoId), ...LEGACY_COLLAPSED_KEYS(repoId)].map((k) => localStorage.getItem(k)).find((v) => v !== null) ?? '[]') as string[])
+      return new Set(
+        JSON.parse(
+          [COLLAPSED_KEY(repoId), ...LEGACY_COLLAPSED_KEYS(repoId)].map((k) => localStorage.getItem(k)).find((v) => v !== null) ?? '[]'
+        ) as string[]
+      )
     } catch {
       return new Set()
     }
@@ -464,7 +668,29 @@ const SECTIONS = ['Local branches', 'Remotes', 'Tags', 'Stashes', 'Worktrees', '
 const sectionKey = (title: string): string => `section:${title}`
 
 /** A folder or remote row: folds its branches away (click, Enter, arrows) and hides them all (eye, H). */
-function FolderRow({ icon, label, name, level, indent, open, onToggle, eye, menu, count }: { icon: ReactNode; label: string; name: string; level: number; indent: number; open: boolean; onToggle: (open?: boolean) => void; eye: Eye | null; menu: () => MenuEntry[]; count: number }): React.JSX.Element {
+function FolderRow({
+  icon,
+  label,
+  name,
+  level,
+  indent,
+  open,
+  onToggle,
+  eye,
+  menu,
+  count
+}: {
+  icon: ReactNode
+  label: string
+  name: string
+  level: number
+  indent: number
+  open: boolean
+  onToggle: (open?: boolean) => void
+  eye: Eye | null
+  menu: () => MenuEntry[]
+  count: number
+}): React.JSX.Element {
   const offerMenu = useMenuOffer(menu)
   return (
     <div
@@ -505,7 +731,15 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
  * Rows picked with Ctrl / Shift-click, to act on several at once. `order` is the rows on screen, top to bottom; only
  * those count, so changing the filter or folding a folder can't leave a hidden row in the pick.
  */
-function usePick(repoId: string, order: string[]): { pick: string[]; onPick: (name: string, e: React.MouseEvent | React.KeyboardEvent, plain: () => void) => void; clear: () => void; many: (name: string) => boolean } {
+function usePick(
+  repoId: string,
+  order: string[]
+): {
+  pick: string[]
+  onPick: (name: string, e: React.MouseEvent | React.KeyboardEvent, plain: () => void) => void
+  clear: () => void
+  many: (name: string) => boolean
+} {
   const [picked, setPicked] = useState<string[]>([])
   const [anchor, setAnchor] = useState<string | null>(null)
   useEffect(() => {
@@ -562,7 +796,11 @@ function actionEntry(a: PickAction): MenuEntry {
       type: 'sub',
       label: `${a.label} to`,
       icon: a.icon,
-      items: [...a.remotes.map((r) => ({ type: 'item' as const, label: r, onSelect: () => on(r) })), { type: 'separator' as const }, { type: 'item' as const, label: 'All remotes', onSelect: () => on(act.ALL_REMOTES) }]
+      items: [
+        ...a.remotes.map((r) => ({ type: 'item' as const, label: r, onSelect: () => on(r) })),
+        { type: 'separator' as const },
+        { type: 'item' as const, label: 'All remotes', onSelect: () => on(act.ALL_REMOTES) }
+      ]
     }
   }
   return { type: 'item', label: a.label, icon: a.icon, danger: a.danger, disabled: a.disabled, onSelect: a.onSelect }
@@ -571,7 +809,10 @@ function actionEntry(a: PickAction): MenuEntry {
 /** Under a section's header while several rows are picked: how many, and what to do with them. */
 function PickBar({ count, actions, onClear }: { count: number; actions: PickAction[]; onClear: () => void }): React.JSX.Element {
   return (
-    <div role="status" className="mx-2 mb-1 flex items-center gap-0.5 rounded-md border border-border bg-surface-raised py-0.5 pr-0.5 pl-2 text-sm text-muted">
+    <div
+      role="status"
+      className="mx-2 mb-1 flex items-center gap-0.5 rounded-md border border-border bg-surface-raised py-0.5 pr-0.5 pl-2 text-sm text-muted"
+    >
       <span className="min-w-0 flex-1 truncate">{count} picked</span>
       {actions.map((a) => (
         <Tooltip key={a.label} content={a.label}>
@@ -628,7 +869,15 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
     const can = list.filter((r) => !r.isHead)
     if (!can.length) return null
     const hidden = can.every((r) => view.hidden.includes(r.name))
-    return { hidden, onToggle: () => void act.setRefViewMany(repoId, can.map((r) => r.name), hidden ? 'normal' : 'hidden') }
+    return {
+      hidden,
+      onToggle: () =>
+        void act.setRefViewMany(
+          repoId,
+          can.map((r) => r.name),
+          hidden ? 'normal' : 'hidden'
+        )
+    }
   }
   const eyeOne = (r: Ref): Eye | undefined => {
     if (r.isHead) return undefined
@@ -638,11 +887,25 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
   const folderMenu = (label: string, list: Ref[], key: string): MenuEntry[] => {
     const eye = eyeFor(list)
     return [
-      ...(eye ? [{ type: 'item' as const, label: eye.hidden ? `Show all in ${label}` : `Hide all in ${label}`, icon: eye.hidden ? <Eye size={14} /> : <EyeOff size={14} />, onSelect: eye.onToggle }] : []),
+      ...(eye
+        ? [
+            {
+              type: 'item' as const,
+              label: eye.hidden ? `Show all in ${label}` : `Hide all in ${label}`,
+              icon: eye.hidden ? <Eye size={14} /> : <EyeOff size={14} />,
+              onSelect: eye.onToggle
+            }
+          ]
+        : []),
       { type: 'item', label: collapsed.has(key) ? 'Expand' : 'Collapse', onSelect: () => toggleFolder(key) }
     ]
   }
-  const renderTree = (nodes: TreeNode[], level: number, indent: number, leaf: (r: Ref, name: string, level: number, indent: number) => React.JSX.Element): ReactNode =>
+  const renderTree = (
+    nodes: TreeNode[],
+    level: number,
+    indent: number,
+    leaf: (r: Ref, name: string, level: number, indent: number) => React.JSX.Element
+  ): ReactNode =>
     nodes.map((n) =>
       n.kind === 'leaf' ? (
         leaf(n.ref, n.name, level, indent)
@@ -671,7 +934,12 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
     { type: 'item', label: `Fetch ${remote}`, icon: <RefreshCw size={14} />, onSelect: () => void act.fetchRemote(repoId, remote) },
     { type: 'item', label: 'Fetch all remotes', onSelect: () => void act.fetchAll(repoId) },
     { type: 'separator' },
-    { type: 'item', label: `Edit ${remote}…`, icon: <Pencil size={14} />, onSelect: () => act.openDialog({ kind: 'editRemote', repoId, name: remote }) },
+    {
+      type: 'item',
+      label: `Edit ${remote}…`,
+      icon: <Pencil size={14} />,
+      onSelect: () => act.openDialog({ kind: 'editRemote', repoId, name: remote })
+    },
     { type: 'item', label: `Remove ${remote}…`, icon: <Trash2 size={14} />, danger: true, onSelect: () => act.removeRemote(repoId, remote) }
   ]
   const shownLocals = locals.filter((r) => match(r.short))
@@ -682,7 +950,10 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
   // Fold everything at once: every folder (local and remote, and each remote's row), or every section.
   const allFolders = (): string[] => [
     ...folderKeys(buildTree(locals, (r) => r.short, 'local')),
-    ...[...byRemote.entries()].flatMap(([remote, list]) => [...(single ? [] : [`remote:${remote}`]), ...folderKeys(buildTree(list, (r) => r.short.slice(remote.length + 1), `remote:${remote}`))])
+    ...[...byRemote.entries()].flatMap(([remote, list]) => [
+      ...(single ? [] : [`remote:${remote}`]),
+      ...folderKeys(buildTree(list, (r) => r.short.slice(remote.length + 1), `remote:${remote}`))
+    ])
   ]
   const foldMenu: MenuEntry[] = [
     { type: 'item', label: 'Collapse all folders', onSelect: () => setFolders(allFolders(), false) },
@@ -691,20 +962,42 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
     { type: 'item', label: 'Collapse all sections', onSelect: () => setFolders(SECTIONS.map(sectionKey), false) },
     { type: 'item', label: 'Expand all sections', onSelect: () => setFolders(SECTIONS.map(sectionKey), true) }
   ]
-  const sectionFold = { isOpen: (title: string) => !collapsed.has(sectionKey(title)), toggle: (title: string) => toggleFolder(sectionKey(title)), menu: foldMenu }
+  const sectionFold = {
+    isOpen: (title: string) => !collapsed.has(sectionKey(title)),
+    toggle: (title: string) => toggleFolder(sectionKey(title)),
+    menu: foldMenu
+  }
 
   // Local branches and tags picked with Ctrl / Shift-click, to push, delete or hide several at once.
   const localTree = buildTree(shownLocals, (r) => r.short, 'local', view.pinned)
-  const visibleLeaves = (nodes: TreeNode[]): Ref[] => nodes.flatMap((n) => (n.kind === 'leaf' ? [n.ref] : isOpen(n.key) ? visibleLeaves(n.children) : []))
-  const branchPick = usePick(repoId, visibleLeaves(localTree).map((r) => r.short))
-  const tagPick = usePick(repoId, shownTags.map((r) => r.short))
+  const visibleLeaves = (nodes: TreeNode[]): Ref[] =>
+    nodes.flatMap((n) => (n.kind === 'leaf' ? [n.ref] : isOpen(n.key) ? visibleLeaves(n.children) : []))
+  const branchPick = usePick(
+    repoId,
+    visibleLeaves(localTree).map((r) => r.short)
+  )
+  const tagPick = usePick(
+    repoId,
+    shownTags.map((r) => r.short)
+  )
   // Remote branches, in the order they show: each open remote's tree (or the only remote's).
-  const remoteTree = (remote: string, list: Ref[]): TreeNode[] => buildTree(list.filter((r) => shownRemotes.includes(r)), (r) => r.short.slice(remote.length + 1), `remote:${remote}`, view.pinned)
+  const remoteTree = (remote: string, list: Ref[]): TreeNode[] =>
+    buildTree(
+      list.filter((r) => shownRemotes.includes(r)),
+      (r) => r.short.slice(remote.length + 1),
+      `remote:${remote}`,
+      view.pinned
+    )
   const remotePick = usePick(
     repoId,
-    [...byRemote.entries()].flatMap(([remote, list]) => (single || isOpen(`remote:${remote}`) ? visibleLeaves(remoteTree(remote, list)).map((r) => r.short) : []))
+    [...byRemote.entries()].flatMap(([remote, list]) =>
+      single || isOpen(`remote:${remote}`) ? visibleLeaves(remoteTree(remote, list)).map((r) => r.short) : []
+    )
   )
-  const stashPick = usePick(repoId, shownStashes.map((x) => x.sha))
+  const stashPick = usePick(
+    repoId,
+    shownStashes.map((x) => x.sha)
+  )
   // One pick at a time across the panel: picking (or selecting) in one section clears the others.
   const picks = [branchPick, remotePick, tagPick, stashPick]
   const pickIn = (p: (typeof picks)[number], name: string, e: React.MouseEvent | React.KeyboardEvent, plain: () => void): void => {
@@ -713,19 +1006,54 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
   }
   const pickedRemotes = remotes.filter((r) => remotePick.pick.includes(r.short))
   const remoteActions = (): PickAction[] => [
-    { label: `Delete ${plural(pickedRemotes.length, 'branch', 'branches')} from ${single ?? 'their remotes'}…`, icon: <Trash2 size={14} />, danger: true, onSelect: () => act.deleteRemoteBranches(repoId, remotePick.pick) }
+    {
+      label: `Delete ${plural(pickedRemotes.length, 'branch', 'branches')} from ${single ?? 'their remotes'}…`,
+      icon: <Trash2 size={14} />,
+      danger: true,
+      onSelect: () => act.deleteRemoteBranches(repoId, remotePick.pick)
+    }
   ]
-  const stashActions = (): PickAction[] => [{ label: `Delete ${plural(stashPick.pick.length, 'stash', 'stashes')}…`, icon: <Trash2 size={14} />, danger: true, onSelect: () => act.deleteStashes(repoId, stashPick.pick) }]
+  const stashActions = (): PickAction[] => [
+    {
+      label: `Delete ${plural(stashPick.pick.length, 'stash', 'stashes')}…`,
+      icon: <Trash2 size={14} />,
+      danger: true,
+      onSelect: () => act.deleteStashes(repoId, stashPick.pick)
+    }
+  ]
   const pickedRefs = locals.filter((r) => branchPick.pick.includes(r.short))
   const deletable = pickedRefs.filter((r) => !r.isHead && !r.worktree).length
   const remoteNames = refs?.remotes ?? []
   const branchActions = (): PickAction[] => [
-    { label: `Push ${plural(pickedRefs.length, 'branch', 'branches')}`, icon: <Upload size={14} />, disabled: !remoteNames.length, onSelect: () => void act.pushBranches(repoId, branchPick.pick) },
-    { label: deletable ? `Delete ${plural(deletable, 'branch', 'branches')}…` : 'Delete… (checked out)', icon: <Trash2 size={14} />, danger: true, disabled: !deletable, onSelect: () => act.deleteBranches(repoId, branchPick.pick) }
+    {
+      label: `Push ${plural(pickedRefs.length, 'branch', 'branches')}`,
+      icon: <Upload size={14} />,
+      disabled: !remoteNames.length,
+      onSelect: () => void act.pushBranches(repoId, branchPick.pick)
+    },
+    {
+      label: deletable ? `Delete ${plural(deletable, 'branch', 'branches')}…` : 'Delete… (checked out)',
+      icon: <Trash2 size={14} />,
+      danger: true,
+      disabled: !deletable,
+      onSelect: () => act.deleteBranches(repoId, branchPick.pick)
+    }
   ]
   const tagActions = (): PickAction[] => [
-    { label: `Push ${plural(tagPick.pick.length, 'tag')}`, icon: <Upload size={14} />, disabled: !remoteNames.length, onSelect: () => void act.pushTags(repoId, tagPick.pick), remotes: remoteNames.length > 1 ? remoteNames : undefined, onRemote: (r) => void act.pushTags(repoId, tagPick.pick, r) },
-    { label: `Delete ${plural(tagPick.pick.length, 'tag')}…`, icon: <Trash2 size={14} />, danger: true, onSelect: () => act.deleteTags(repoId, tagPick.pick) }
+    {
+      label: `Push ${plural(tagPick.pick.length, 'tag')}`,
+      icon: <Upload size={14} />,
+      disabled: !remoteNames.length,
+      onSelect: () => void act.pushTags(repoId, tagPick.pick),
+      remotes: remoteNames.length > 1 ? remoteNames : undefined,
+      onRemote: (r) => void act.pushTags(repoId, tagPick.pick, r)
+    },
+    {
+      label: `Delete ${plural(tagPick.pick.length, 'tag')}…`,
+      icon: <Trash2 size={14} />,
+      danger: true,
+      onSelect: () => act.deleteTags(repoId, tagPick.pick)
+    }
   ]
   /** The menu on a picked row. `list` is null for stashes: no eye, no names to copy. */
   const pickMenu = (list: Ref[] | null, names: string[], actions: PickAction[], clear: () => void): MenuEntry[] => {
@@ -733,8 +1061,19 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
     const others = actions.slice(0, -1).map(actionEntry)
     return [
       ...(others.length ? [...others, { type: 'separator' as const }] : []),
-      ...(eye ? [{ type: 'item' as const, label: eye.hidden ? `Show ${names.length} in the graph` : `Hide ${names.length} from the graph`, icon: eye.hidden ? <Eye size={14} /> : <EyeOff size={14} />, onSelect: eye.onToggle }] : []),
-      ...(list ? [{ type: 'item' as const, label: 'Copy names', onSelect: () => void navigator.clipboard.writeText(names.join('\n')) }] : []),
+      ...(eye
+        ? [
+            {
+              type: 'item' as const,
+              label: eye.hidden ? `Show ${names.length} in the graph` : `Hide ${names.length} from the graph`,
+              icon: eye.hidden ? <Eye size={14} /> : <EyeOff size={14} />,
+              onSelect: eye.onToggle
+            }
+          ]
+        : []),
+      ...(list
+        ? [{ type: 'item' as const, label: 'Copy names', onSelect: () => void navigator.clipboard.writeText(names.join('\n')) }]
+        : []),
       { type: 'item', label: 'Clear the pick', onSelect: clear },
       { type: 'separator' },
       actionEntry(actions[actions.length - 1])
@@ -751,8 +1090,14 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
   live.current = {
     local: fresh({
       select: (r, e) => pickIn(branchPick, r.short, e, () => act.select(repoId, r.sha)),
-      remove: (r) => (branchPick.many(r.short) ? act.deleteBranches(repoId, branchPick.pick) : !r.isHead && !r.worktree && act.deleteBranch(repoId, r.short)),
-      menu: (r) => (branchPick.many(r.short) ? pickMenu(pickedRefs, branchPick.pick, branchActions(), branchPick.clear) : branchMenu(repoId, r, head, view, refs?.remotes ?? []))
+      remove: (r) =>
+        branchPick.many(r.short)
+          ? act.deleteBranches(repoId, branchPick.pick)
+          : !r.isHead && !r.worktree && act.deleteBranch(repoId, r.short),
+      menu: (r) =>
+        branchPick.many(r.short)
+          ? pickMenu(pickedRefs, branchPick.pick, branchActions(), branchPick.clear)
+          : branchMenu(repoId, r, head, view, refs?.remotes ?? [])
     }),
     remote: fresh({
       select: (r, e) => pickIn(remotePick, r.short, e, () => act.select(repoId, r.sha)),
@@ -761,12 +1106,23 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
         const on = act.remoteBranchOf(repoId, r.name)
         if (on) act.deleteRemoteBranch(repoId, on.remote, on.name)
       },
-      menu: (r) => (remotePick.many(r.short) ? pickMenu(pickedRemotes, remotePick.pick, remoteActions(), remotePick.clear) : branchMenu(repoId, r, head, view, refs?.remotes ?? []))
+      menu: (r) =>
+        remotePick.many(r.short)
+          ? pickMenu(pickedRemotes, remotePick.pick, remoteActions(), remotePick.clear)
+          : branchMenu(repoId, r, head, view, refs?.remotes ?? [])
     }),
     tag: fresh({
       select: (r, e) => pickIn(tagPick, r.short, e, () => act.select(repoId, r.sha)),
       remove: (r) => (tagPick.many(r.short) ? act.deleteTags(repoId, tagPick.pick) : act.deleteTag(repoId, r.short)),
-      menu: (r) => (tagPick.many(r.short) ? pickMenu(tags.filter((t) => tagPick.pick.includes(t.short)), tagPick.pick, tagActions(), tagPick.clear) : tagMenu(repoId, r.short, refs?.remotes ?? [], eyeOne(r)))
+      menu: (r) =>
+        tagPick.many(r.short)
+          ? pickMenu(
+              tags.filter((t) => tagPick.pick.includes(t.short)),
+              tagPick.pick,
+              tagActions(),
+              tagPick.clear
+            )
+          : tagMenu(repoId, r.short, refs?.remotes ?? [], eyeOne(r))
     })
   }
 
@@ -804,7 +1160,10 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
         <CollapseLeftButton />
       </div>
       {focusHead ? (
-        <div role="status" className="mx-2 mb-2 flex items-center gap-2 rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-muted">
+        <div
+          role="status"
+          className="mx-2 mb-2 flex items-center gap-2 rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-muted"
+        >
           <Focus size={14} aria-hidden className="shrink-0" />
           <span className="min-w-0 flex-1 truncate" title="The checked-out branch, the branch it tracks, and main">
             Focused on {refs?.head.branch ?? 'HEAD'}
@@ -815,10 +1174,15 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
         </div>
       ) : null}
       {focused ? (
-        <div role="status" className="mx-2 mb-2 flex items-center gap-2 rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-muted">
+        <div
+          role="status"
+          className="mx-2 mb-2 flex items-center gap-2 rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-muted"
+        >
           <EyeOff size={14} aria-hidden className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">
-            {view.soloed.length ? `Graph shows only ${view.soloed.length === 1 ? 'one branch' : `${view.soloed.length} branches`}` : `${view.hidden.length} hidden from the graph`}
+            {view.soloed.length
+              ? `Graph shows only ${view.soloed.length === 1 ? 'one branch' : `${view.soloed.length} branches`}`
+              : `${view.hidden.length} hidden from the graph`}
           </span>
           <Button size="sm" variant="ghost" onClick={() => void act.clearRefView(repoId)}>
             Show all
@@ -827,18 +1191,36 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
       ) : null}
       <SectionFold.Provider value={sectionFold}>
         <SharedContextMenu>
-          <div ref={scroller} onScroll={(e) => panelScroll.set(repoId, e.currentTarget.scrollTop)} className="min-h-0 flex-1 overflow-y-auto">
+          <div
+            ref={scroller}
+            onScroll={(e) => panelScroll.set(repoId, e.currentTarget.scrollTop)}
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
             <Section
               title="Local branches"
               count={shownLocals.length}
               empty={f ? 'No matches' : 'No branches yet'}
               eye={eyeFor(locals) ?? undefined}
               menu={[
-                { type: 'item', label: 'Reflog: where HEAD has been', icon: <History size={14} />, onSelect: () => act.setCenter(repoId, { kind: 'reflog' }) },
-                { type: 'item', label: flowOn ? 'Git Flow settings…' : 'Set up Git Flow…', icon: <Workflow size={14} />, onSelect: () => act.openDialog({ kind: 'flowInit', repoId }) }
+                {
+                  type: 'item',
+                  label: 'Reflog: where HEAD has been',
+                  icon: <History size={14} />,
+                  onSelect: () => act.setCenter(repoId, { kind: 'reflog' })
+                },
+                {
+                  type: 'item',
+                  label: flowOn ? 'Git Flow settings…' : 'Set up Git Flow…',
+                  icon: <Workflow size={14} />,
+                  onSelect: () => act.openDialog({ kind: 'flowInit', repoId })
+                }
               ]}
               multiselectable
-              note={branchPick.pick.length > 1 ? <PickBar count={branchPick.pick.length} actions={branchActions()} onClear={branchPick.clear} /> : null}
+              note={
+                branchPick.pick.length > 1 ? (
+                  <PickBar count={branchPick.pick.length} actions={branchActions()} onClear={branchPick.clear} />
+                ) : null
+              }
             >
               {renderTree(localTree, 1, 0, (r, name, level, indent) => (
                 <LeafRow
@@ -881,7 +1263,11 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
               eye={eyeFor(remotes) ?? undefined}
               menu={single ? remoteMenu(single) : undefined}
               multiselectable
-              note={remotePick.pick.length > 1 ? <PickBar count={remotePick.pick.length} actions={remoteActions()} onClear={remotePick.clear} /> : null}
+              note={
+                remotePick.pick.length > 1 ? (
+                  <PickBar count={remotePick.pick.length} actions={remoteActions()} onClear={remotePick.clear} />
+                ) : null
+              }
             >
               {[...byRemote.entries()].map(([remote, list]) => (
                 // A flat tree with levels: the remote (level 1) followed by a group of its branches (level 2+).
@@ -904,24 +1290,24 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
                   {single || isOpen(`remote:${remote}`) ? (
                     <div role="group" aria-label={remote}>
                       {renderTree(remoteTree(remote, list), single ? 1 : 2, single ? 0 : 1, (r, name, level, indent) => (
-                          <LeafRow
-                            key={r.name}
-                            indent={indent}
-                            level={level}
-                            icon={<GitBranch size={14} />}
-                            label={name}
-                            name={r.short.slice(remote.length + 1)}
-                            eye={eyeOne(r)}
-                            selected={remotePick.pick.length ? remotePick.pick.includes(r.short) : selected === r.sha}
-                            onSelect={(e) => live.current.remote.select(r, e)}
-                            onDelete={() => live.current.remote.remove(r)}
-                            onActivate={() => void act.fastForwardTo(repoId, r.short, { checkout: true })}
-                            menu={() => live.current.remote.menu(r)}
-                            dim={outOfGraph(view, r)}
-                            pinned={view.pinned === r.name}
-                            title={r.short}
-                          />
-                        ))}
+                        <LeafRow
+                          key={r.name}
+                          indent={indent}
+                          level={level}
+                          icon={<GitBranch size={14} />}
+                          label={name}
+                          name={r.short.slice(remote.length + 1)}
+                          eye={eyeOne(r)}
+                          selected={remotePick.pick.length ? remotePick.pick.includes(r.short) : selected === r.sha}
+                          onSelect={(e) => live.current.remote.select(r, e)}
+                          onDelete={() => live.current.remote.remove(r)}
+                          onActivate={() => void act.fastForwardTo(repoId, r.short, { checkout: true })}
+                          menu={() => live.current.remote.menu(r)}
+                          dim={outOfGraph(view, r)}
+                          pinned={view.pinned === r.name}
+                          title={r.short}
+                        />
+                      ))}
                     </div>
                   ) : null}
                 </Fragment>
@@ -956,7 +1342,11 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
               count={shownStashes.length}
               empty={f ? 'No matches' : 'No stashes'}
               multiselectable
-              note={stashPick.pick.length > 1 ? <PickBar count={stashPick.pick.length} actions={stashActions()} onClear={stashPick.clear} /> : null}
+              note={
+                stashPick.pick.length > 1 ? (
+                  <PickBar count={stashPick.pick.length} actions={stashActions()} onClear={stashPick.clear} />
+                ) : null
+              }
             >
               {shownStashes.map((s) => (
                 <Row
@@ -965,9 +1355,15 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
                   label={s.message}
                   selected={stashPick.pick.length ? stashPick.pick.includes(s.sha) : selected === s.sha}
                   onSelect={(e) => pickIn(stashPick, s.sha, e, () => act.select(repoId, s.sha))}
-                  onDelete={() => (stashPick.many(s.sha) ? act.deleteStashes(repoId, stashPick.pick) : act.stashDrop(repoId, s.sha, s.message))}
+                  onDelete={() =>
+                    stashPick.many(s.sha) ? act.deleteStashes(repoId, stashPick.pick) : act.stashDrop(repoId, s.sha, s.message)
+                  }
                   onActivate={() => void act.stashApply(repoId, s.sha, false)}
-                  menu={() => (stashPick.many(s.sha) ? pickMenu(null, stashPick.pick, stashActions(), stashPick.clear) : stashMenu(repoId, s.sha, s.message))}
+                  menu={() =>
+                    stashPick.many(s.sha)
+                      ? pickMenu(null, stashPick.pick, stashActions(), stashPick.clear)
+                      : stashMenu(repoId, s.sha, s.message)
+                  }
                 />
               ))}
             </Section>
@@ -980,7 +1376,11 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
   )
 }
 
-const folderName = (path: string): string => path.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? path
+const folderName = (path: string): string =>
+  path
+    .replace(/[\\/]+$/, '')
+    .split(/[\\/]/)
+    .pop() ?? path
 
 /** Every working tree of the repository. Hidden while there's only the main one; branch and commit menus add the first. */
 function WorktreeSection({ repoId, match }: { repoId: string; match: (s: string) => boolean }): React.JSX.Element | null {
@@ -989,15 +1389,44 @@ function WorktreeSection({ repoId, match }: { repoId: string; match: (s: string)
   const shown = list.filter((w) => match(folderName(w.path)) || (w.branch !== null && match(w.branch)))
   const missing = list.filter((w) => w.missing && w.locked === null)
   const headerMenu: MenuEntry[] = [
-    { type: 'item', label: 'New worktree…', icon: <FolderPlus size={14} />, onSelect: () => act.openDialog({ kind: 'addWorktree', repoId }) },
-    { type: 'item', label: `Forget missing worktrees (${missing.length})`, icon: <Trash2 size={14} />, disabled: !missing.length, onSelect: () => void act.pruneWorktrees(repoId) }
+    {
+      type: 'item',
+      label: 'New worktree…',
+      icon: <FolderPlus size={14} />,
+      onSelect: () => act.openDialog({ kind: 'addWorktree', repoId })
+    },
+    {
+      type: 'item',
+      label: `Forget missing worktrees (${missing.length})`,
+      icon: <Trash2 size={14} />,
+      disabled: !missing.length,
+      onSelect: () => void act.pruneWorktrees(repoId)
+    }
   ]
   const rowMenu = (w: Worktree): MenuEntry[] => {
     const m: MenuEntry[] = [
-      { type: 'item', label: w.current ? 'Open (this tab)' : 'Open', icon: <FolderGit2 size={14} />, disabled: w.current || w.missing, onSelect: () => void act.openWorktree(w.path) },
+      {
+        type: 'item',
+        label: w.current ? 'Open (this tab)' : 'Open',
+        icon: <FolderGit2 size={14} />,
+        disabled: w.current || w.missing,
+        onSelect: () => void act.openWorktree(w.path)
+      },
       { type: 'separator' },
-      { type: 'item', label: 'Show in folder', icon: <FolderOpen size={14} />, disabled: w.missing, onSelect: () => void act.openIn(repoId, 'folder', undefined, w.path) },
-      { type: 'item', label: 'Open in terminal', icon: <SquareTerminal size={14} />, disabled: w.missing, onSelect: () => void act.openIn(repoId, 'terminal', undefined, w.path) },
+      {
+        type: 'item',
+        label: 'Show in folder',
+        icon: <FolderOpen size={14} />,
+        disabled: w.missing,
+        onSelect: () => void act.openIn(repoId, 'folder', undefined, w.path)
+      },
+      {
+        type: 'item',
+        label: 'Open in terminal',
+        icon: <SquareTerminal size={14} />,
+        disabled: w.missing,
+        onSelect: () => void act.openIn(repoId, 'terminal', undefined, w.path)
+      },
       { type: 'item', label: 'Copy path', onSelect: () => void navigator.clipboard.writeText(w.path) }
     ]
     if (!w.main) {
@@ -1005,17 +1434,40 @@ function WorktreeSection({ repoId, match }: { repoId: string; match: (s: string)
       m.push(
         w.locked !== null
           ? { type: 'item', label: 'Unlock', icon: <LockOpen size={14} />, onSelect: () => void act.lockWorktree(repoId, w.path, false) }
-          : { type: 'item', label: 'Lock (keep it from being removed)', icon: <Lock size={14} />, onSelect: () => void act.lockWorktree(repoId, w.path, true) }
+          : {
+              type: 'item',
+              label: 'Lock (keep it from being removed)',
+              icon: <Lock size={14} />,
+              onSelect: () => void act.lockWorktree(repoId, w.path, true)
+            }
       )
-      m.push({ type: 'item', label: w.current ? 'Remove… (open it from another tab)' : 'Remove…', icon: <Trash2 size={14} />, danger: true, disabled: w.current, onSelect: () => act.removeWorktree(repoId, w.path, w.branch) })
+      m.push({
+        type: 'item',
+        label: w.current ? 'Remove… (open it from another tab)' : 'Remove…',
+        icon: <Trash2 size={14} />,
+        danger: true,
+        disabled: w.current,
+        onSelect: () => act.removeWorktree(repoId, w.path, w.branch)
+      })
     }
     return m
   }
   return (
-    <Section title="Worktrees" count={shown.length} empty="No matches" menu={headerMenu} action={{ label: 'New worktree', icon: <FolderPlus size={14} />, onClick: () => act.openDialog({ kind: 'addWorktree', repoId }) }}>
+    <Section
+      title="Worktrees"
+      count={shown.length}
+      empty="No matches"
+      menu={headerMenu}
+      action={{ label: 'New worktree', icon: <FolderPlus size={14} />, onClick: () => act.openDialog({ kind: 'addWorktree', repoId }) }}
+    >
       {shown.map((w) => {
         const at = w.branch ?? (w.head ? `${w.head.slice(0, 7)} (detached)` : 'detached')
-        const states = [w.main ? 'main worktree' : '', w.current ? 'this tab' : '', w.locked !== null ? 'locked' : '', w.missing ? 'folder missing' : ''].filter(Boolean)
+        const states = [
+          w.main ? 'main worktree' : '',
+          w.current ? 'this tab' : '',
+          w.locked !== null ? 'locked' : '',
+          w.missing ? 'folder missing' : ''
+        ].filter(Boolean)
         return (
           <Row
             key={w.path}
@@ -1068,18 +1520,52 @@ function SubmoduleSection({ repoId, match }: { repoId: string; match: (s: string
   const headerMenu: MenuEntry[] = [
     { type: 'item', label: 'Add a submodule…', icon: <Plus size={14} />, disabled: busy, onSelect: add },
     { type: 'separator' },
-    { type: 'item', label: `Set up all (${notSetUp.length})`, icon: <Download size={14} />, disabled: busy || !notSetUp.length, onSelect: () => void act.setUpSubmodules(repoId, 'all') },
-    { type: 'item', label: settings.shallow ? 'Set up all with full history' : 'Set up all as shallow copies', disabled: busy || !notSetUp.length, onSelect: () => void act.setUpSubmodules(repoId, 'all', !settings.shallow) },
-    { type: 'item', label: `Update all to the expected commits (${outOfStep.length})`, icon: <RefreshCw size={14} />, disabled: busy || !outOfStep.length, onSelect: () => void act.updateSubmodules(repoId, 'all') },
+    {
+      type: 'item',
+      label: `Set up all (${notSetUp.length})`,
+      icon: <Download size={14} />,
+      disabled: busy || !notSetUp.length,
+      onSelect: () => void act.setUpSubmodules(repoId, 'all')
+    },
+    {
+      type: 'item',
+      label: settings.shallow ? 'Set up all with full history' : 'Set up all as shallow copies',
+      disabled: busy || !notSetUp.length,
+      onSelect: () => void act.setUpSubmodules(repoId, 'all', !settings.shallow)
+    },
+    {
+      type: 'item',
+      label: `Update all to the expected commits (${outOfStep.length})`,
+      icon: <RefreshCw size={14} />,
+      disabled: busy || !outOfStep.length,
+      onSelect: () => void act.updateSubmodules(repoId, 'all')
+    },
     { type: 'separator' },
     { type: 'item', label: 'Submodule settings…', icon: <Settings size={14} />, onSelect: () => act.setCenter(repoId, { kind: 'prefs' }) },
     { type: 'separator' },
-    { type: 'item', label: 'Remove all local copies…', icon: <Trash2 size={14} />, danger: true, disabled: busy || !setUp.length, onSelect: () => act.removeSubmodules(repoId, setUp.map((m) => m.path)) }
+    {
+      type: 'item',
+      label: 'Remove all local copies…',
+      icon: <Trash2 size={14} />,
+      danger: true,
+      disabled: busy || !setUp.length,
+      onSelect: () =>
+        act.removeSubmodules(
+          repoId,
+          setUp.map((m) => m.path)
+        )
+    }
   ]
 
   const rowMenu = (m: Submodule, state: SubState): MenuEntry[] => {
     const mode = m.mode ?? settings.mode
-    const changeUrl: MenuEntry = { type: 'item', label: 'Change URL…', icon: <Link size={14} />, disabled: busy, onSelect: () => act.openDialog({ kind: 'submoduleUrl', repoId, path: m.path, url: m.url ?? '' }) }
+    const changeUrl: MenuEntry = {
+      type: 'item',
+      label: 'Change URL…',
+      icon: <Link size={14} />,
+      disabled: busy,
+      onSelect: () => act.openDialog({ kind: 'submoduleUrl', repoId, path: m.path, url: m.url ?? '' })
+    }
     const remove: MenuEntry = {
       type: 'item',
       label: state === 'changes' ? 'Remove from the repository… (has changes)' : 'Remove from the repository…',
@@ -1090,8 +1576,19 @@ function SubmoduleSection({ repoId, match }: { repoId: string; match: (s: string
     }
     if (!m.setUp)
       return [
-        { type: 'item', label: 'Set up', icon: <Download size={14} />, disabled: busy, onSelect: () => void act.setUpSubmodules(repoId, [m.path]) },
-        { type: 'item', label: settings.shallow ? 'Set up with full history' : 'Set up as a shallow copy', disabled: busy, onSelect: () => void act.setUpSubmodules(repoId, [m.path], !settings.shallow) },
+        {
+          type: 'item',
+          label: 'Set up',
+          icon: <Download size={14} />,
+          disabled: busy,
+          onSelect: () => void act.setUpSubmodules(repoId, [m.path])
+        },
+        {
+          type: 'item',
+          label: settings.shallow ? 'Set up with full history' : 'Set up as a shallow copy',
+          disabled: busy,
+          onSelect: () => void act.setUpSubmodules(repoId, [m.path], !settings.shallow)
+        },
         { type: 'separator' },
         changeUrl,
         { type: 'item', label: 'Copy path', onSelect: () => void navigator.clipboard.writeText(m.path) },
@@ -1123,7 +1620,14 @@ function SubmoduleSection({ repoId, match }: { repoId: string; match: (s: string
       changeUrl,
       { type: 'item', label: 'Copy path', onSelect: () => void navigator.clipboard.writeText(m.path) },
       { type: 'separator' },
-      { type: 'item', label: 'Remove local copy…', icon: <Trash2 size={14} />, danger: true, disabled: busy || state === 'changes', onSelect: () => act.removeSubmodules(repoId, [m.path]) },
+      {
+        type: 'item',
+        label: 'Remove local copy…',
+        icon: <Trash2 size={14} />,
+        danger: true,
+        disabled: busy || state === 'changes',
+        onSelect: () => act.removeSubmodules(repoId, [m.path])
+      },
       remove
     ]
   }
@@ -1136,12 +1640,21 @@ function SubmoduleSection({ repoId, match }: { repoId: string; match: (s: string
       menu={headerMenu}
       action={
         notSetUp.length
-          ? { label: notSetUp.length === 1 ? 'Set up the submodule' : `Set up all ${notSetUp.length} submodules`, icon: <Download size={14} />, disabled: busy, onClick: () => void act.setUpSubmodules(repoId, 'all') }
+          ? {
+              label: notSetUp.length === 1 ? 'Set up the submodule' : `Set up all ${notSetUp.length} submodules`,
+              icon: <Download size={14} />,
+              disabled: busy,
+              onClick: () => void act.setUpSubmodules(repoId, 'all')
+            }
           : { label: 'Add a submodule', icon: <Plus size={14} />, disabled: busy, onClick: add }
       }
       note={
         running ? (
-          <div role="status" aria-label="Submodules" className="mx-2 mb-1 flex items-center gap-2 rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-muted">
+          <div
+            role="status"
+            aria-label="Submodules"
+            className="mx-2 mb-1 flex items-center gap-2 rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-muted"
+          >
             <Spinner size={12} />
             <span className="min-w-0 flex-1 truncate">
               {running.phase && running.phase.startsWith('Setting up') ? running.phase : running.label}

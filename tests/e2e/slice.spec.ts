@@ -42,18 +42,26 @@ test('stage everything, commit, and push', async () => {
 
   await page.getByRole('button', { name: 'Push', exact: true }).click()
   await expect.poll(() => git('demo', 'rev-parse', 'origin/main')).toBe(git('demo', 'rev-parse', 'main'))
-  await expect.poll(() => execFileSync('git', ['--git-dir', join(seed, 'origin.git'), 'log', '-1', '--format=%s', 'main'], { encoding: 'utf8' }).trim()).toBe(
-    'Add wind formatting and install notes'
-  )
+  await expect
+    .poll(() =>
+      execFileSync('git', ['--git-dir', join(seed, 'origin.git'), 'log', '-1', '--format=%s', 'main'], { encoding: 'utf8' }).trim()
+    )
+    .toBe('Add wind formatting and install notes')
 })
 
 test('undo a commit keeps the changes staged, redo puts it back', async () => {
-  await page.getByRole('row', { name: /Uncommitted changes/ }).waitFor({ state: 'detached' }).catch(() => {})
+  await page
+    .getByRole('row', { name: /Uncommitted changes/ })
+    .waitFor({ state: 'detached' })
+    .catch(() => {})
   // Make a new local commit through the app, then undo it.
   execFileSync('git', ['-C', join(seed, 'demo'), 'commit', '--allow-empty', '-q', '-m', 'placeholder'], {})
   const before = git('demo', 'rev-parse', 'HEAD')
   await page.getByRole('tab', { name: 'demo' }).click()
-  execFileSync(process.execPath, ['-e', `require('fs').appendFileSync(${JSON.stringify(join(seed, 'demo', 'README.md'))}, '\\nUndo test.\\n')`])
+  execFileSync(process.execPath, [
+    '-e',
+    `require('fs').appendFileSync(${JSON.stringify(join(seed, 'demo', 'README.md'))}, '\\nUndo test.\\n')`
+  ])
   await seeEdits(page)
   await page.getByRole('row', { name: /Uncommitted changes/ }).click()
   await page.getByRole('button', { name: 'Stage all', exact: true }).click()
@@ -88,13 +96,19 @@ test('resolve a merge conflict and finish the merge', async () => {
   await expect(page.getByText(/Resolve 2 conflicted files/)).toBeVisible()
 
   // notes.md: pick theirs line by line in the merge tool, save.
-  await page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /notes\.md/ }).click()
+  await page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /notes\.md/ })
+    .click()
   await page.getByRole('region', { name: /Resolve conflicts in notes\.md/ }).waitFor()
   await page.getByRole('checkbox', { name: 'Use this line' }).nth(1).click()
   await page.getByRole('button', { name: 'Save result' }).click()
 
   // settings.js: keep the whole file from main.
-  await page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /settings\.js/ }).click()
+  await page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /settings\.js/ })
+    .click()
   await page.getByRole('button', { name: 'Keep yours' }).click()
 
   await page.getByRole('button', { name: 'Continue' }).click()

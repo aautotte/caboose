@@ -74,9 +74,14 @@ export function GitHubSignInDialog(): React.JSX.Element {
       }
     >
       <div className="flex flex-col gap-3">
-        <p className="text-base text-text">On GitHub’s page, paste this code, then authorize Caboose. It can then read your repositories’ pull requests, private ones too.</p>
+        <p className="text-base text-text">
+          On GitHub’s page, paste this code, then authorize Caboose. It can then read your repositories’ pull requests, private ones too.
+        </p>
         {code ? (
-          <p aria-label="Your code" className="self-center rounded-md border border-border bg-surface-sunken px-4 py-2 font-mono text-2xl tracking-widest text-text select-all">
+          <p
+            aria-label="Your code"
+            className="self-center rounded-md border border-border bg-surface-sunken px-4 py-2 font-mono text-2xl tracking-widest text-text select-all"
+          >
             {code.userCode}
           </p>
         ) : !error ? (

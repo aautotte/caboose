@@ -112,7 +112,11 @@ test('F07-E4 fetching from a server that can’t be reached shows in the status 
   await expect(h.page.getByRole('contentinfo').getByRole('button', { name: /Fetch failed/ })).toBeVisible({ timeout: 30_000 })
   await expect(h.page.getByRole('dialog')).toHaveCount(0)
   h.git(demo, 'remote', 'remove', 'offline')
-  await toasts().getByRole('button', { name: 'Dismiss' }).first().click().catch(() => {})
+  await toasts()
+    .getByRole('button', { name: 'Dismiss' })
+    .first()
+    .click()
+    .catch(() => {})
 })
 
 test('F06-N1 cancelling the password prompt fails the push cleanly; a wrong password is reported', async () => {
@@ -133,7 +137,11 @@ test('F06-N1 cancelling the password prompt fails the push cleanly; a wrong pass
     await expect(h.page.getByRole('contentinfo').getByRole('button', { name: /Fetch failed/ })).toBeVisible({ timeout: 30_000 })
     await expect(dialog(h.page)).toHaveCount(0)
     // Wrong password: the server keeps saying no; the app says the credentials weren't accepted and stops asking.
-    await toasts().getByRole('button', { name: 'Dismiss' }).first().click().catch(() => {})
+    await toasts()
+      .getByRole('button', { name: 'Dismiss' })
+      .first()
+      .click()
+      .catch(() => {})
     await h.page.keyboard.press('Control+l')
     await dialog(h.page).getByLabel('Username').fill('me')
     await dialog(h.page).getByRole('button', { name: 'Continue' }).click()

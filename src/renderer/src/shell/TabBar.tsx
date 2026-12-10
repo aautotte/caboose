@@ -114,7 +114,11 @@ export function TabBar(): React.JSX.Element {
       </div>
       <ProfileButton />
       <Tooltip content="Open another repository" shortcut={homeKey}>
-        <button aria-label="Open another repository" onClick={() => act.setActive('home')} className="grid w-9 shrink-0 place-items-center text-muted hover:bg-row-hover hover:text-text">
+        <button
+          aria-label="Open another repository"
+          onClick={() => act.setActive('home')}
+          className="grid w-9 shrink-0 place-items-center text-muted hover:bg-row-hover hover:text-text"
+        >
           <Plus size={16} />
         </button>
       </Tooltip>
@@ -146,7 +150,12 @@ function ProfileButton(): React.JSX.Element | null {
           onSelect: p.isActive ? undefined : () => void act.switchProfile(p.id)
         })),
         { type: 'separator' as const },
-        { type: 'item' as const, label: 'Manage profiles…', icon: <Settings2 size={14} />, onSelect: () => act.openDialog({ kind: 'profiles' }) }
+        {
+          type: 'item' as const,
+          label: 'Manage profiles…',
+          icon: <Settings2 size={14} />,
+          onSelect: () => act.openDialog({ kind: 'profiles' })
+        }
       ]}
     />
   )

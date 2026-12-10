@@ -2,7 +2,22 @@
 // range rebase, branch folders, eye icons, the rebase menu label and the merge tool's base column.
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
-import { appState, axe, dialog, gitIn, grid, launch, makeRepo, menu, openWip, repoId, seed, toGraph, writeAndCommit, type Harness } from './harness'
+import {
+  appState,
+  axe,
+  dialog,
+  gitIn,
+  grid,
+  launch,
+  makeRepo,
+  menu,
+  openWip,
+  repoId,
+  seed,
+  toGraph,
+  writeAndCommit,
+  type Harness
+} from './harness'
 
 let h: Harness
 let repo = ''
@@ -50,13 +65,17 @@ test.afterAll(async () => {
 test.afterEach(() => h.expectClean())
 
 // The rewritten copy of a commit is newer than the original (still shown through the feature branches), so it comes first.
-const row = (summary: string) => grid(h.page).getByRole('row', { name: new RegExp(`^${summary.replace(/[()]/g, '\\$&')},`) }).first()
+const row = (summary: string) =>
+  grid(h.page)
+    .getByRole('row', { name: new RegExp(`^${summary.replace(/[()]/g, '\\$&')},`) })
+    .first()
 const details = () => h.page.getByRole('region', { name: 'Details' })
 const toolbar = (name: string | RegExp) => h.page.getByRole('toolbar', { name: 'Repository actions' }).getByRole('button', { name })
 const subjects = (): string => h.git(repo, 'log', '--format=%s', 'main')
 const tree = (): string => h.git(repo, 'rev-parse', 'HEAD^{tree}')
 const local = (name: string | RegExp) => h.page.getByRole('tree', { name: 'Local branches' }).getByRole('treeitem', { name })
-const hidden = async (): Promise<string[]> => ((await appState<{ repos: Record<string, { refView: { hidden: string[] } }> }>(h.page)).repos[id]?.refView.hidden ?? []).sort()
+const hidden = async (): Promise<string[]> =>
+  ((await appState<{ repos: Record<string, { refView: { hidden: string[] } }> }>(h.page)).repos[id]?.refView.hidden ?? []).sort()
 
 // ---------- multi-select ----------
 
@@ -77,7 +96,11 @@ test('F24-E1 Shift+arrows grow the selection from the keyboard', async () => {
   await grid(h.page).press('Shift+ArrowDown')
   await grid(h.page).press('Shift+J')
   await expect(details().getByRole('heading', { name: '3 commits selected' })).toBeVisible()
-  await expect(details().getByRole('list', { name: /Selected commits/ }).getByRole('listitem')).toHaveCount(3)
+  await expect(
+    details()
+      .getByRole('list', { name: /Selected commits/ })
+      .getByRole('listitem')
+  ).toHaveCount(3)
   expect(await axe(h.page)).toEqual([])
   await grid(h.page).press('Escape')
 })
@@ -219,7 +242,9 @@ test('F30-H1 eye icons hide a branch, a folder, a remote or a whole section', as
   // The checked-out branch always stays.
   await expect(local(/^main/).getByRole('button', { name: /^Hide/ })).toHaveCount(0)
   await h.page.getByRole('button', { name: 'Hide all local branches' }).click()
-  await expect.poll(hidden).toEqual(['refs/heads/feature/one', 'refs/heads/feature/two', 'refs/heads/fix/bug', 'refs/heads/left', 'refs/heads/right'])
+  await expect
+    .poll(hidden)
+    .toEqual(['refs/heads/feature/one', 'refs/heads/feature/two', 'refs/heads/fix/bug', 'refs/heads/left', 'refs/heads/right'])
   await h.page.getByRole('button', { name: 'Show all local branches' }).click()
   await expect.poll(hidden).toEqual([])
   await h.page.getByRole('button', { name: 'Hide all remotes' }).click()
@@ -252,7 +277,11 @@ test('F33-H1 delete a branch on the remote; the local branch stays', async () =>
   await local(/^right/).click({ button: 'right' })
   await expect(h.page.getByRole('menuitem', { name: 'Delete origin/right…' })).toBeVisible()
   await h.page.keyboard.press('Escape')
-  await menu(h.page, h.page.getByRole('group', { name: 'origin' }).getByRole('treeitem', { name: 'left', exact: true }), 'Delete origin/left…')
+  await menu(
+    h.page,
+    h.page.getByRole('group', { name: 'origin' }).getByRole('treeitem', { name: 'left', exact: true }),
+    'Delete origin/left…'
+  )
   await expect(dialog(h.page)).toContainText('Your local left stays')
   await dialog(h.page).getByRole('button', { name: 'Delete from origin' }).click()
   await expect.poll(() => h.git(origin, 'branch', '--list', 'left')).toBe('')
@@ -272,7 +301,10 @@ test('F32-H1 the merge tool shows what both sides started from, and can hide it'
     // conflicts: expected
   }
   await openWip(h.page)
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: 'Conflicted conf.txt' }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: 'Conflicted conf.txt' })
+    .click()
   const tool = h.page.getByRole('region', { name: 'Resolve conflicts in conf.txt' })
   await expect(tool.getByRole('heading', { name: /Base · common ancestor/ })).toBeVisible()
   await expect(tool).toContainText('two base')

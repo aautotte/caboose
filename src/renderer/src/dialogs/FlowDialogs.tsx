@@ -16,7 +16,9 @@ export function FlowInitDialog({ d }: { d: Extract<D, { kind: 'flowInit' }> }): 
   const guess = locals.find((b) => b === 'main') ?? locals.find((b) => b === 'master') ?? refs?.head.branch ?? locals[0] ?? 'main'
   const [production, setProduction] = useState(was?.production ?? guess)
   const [develop, setDevelop] = useState(was?.develop ?? 'develop')
-  const [prefix, setPrefix] = useState<Record<FlowKind, string>>(was?.prefix ?? { feature: 'feature/', release: 'release/', hotfix: 'hotfix/' })
+  const [prefix, setPrefix] = useState<Record<FlowKind, string>>(
+    was?.prefix ?? { feature: 'feature/', release: 'release/', hotfix: 'hotfix/' }
+  )
   const [tagPrefix, setTagPrefix] = useState(was?.tagPrefix ?? '')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -80,23 +82,49 @@ export function FlowInitDialog({ d }: { d: Extract<D, { kind: 'flowInit' }> }): 
           void submit()
         }}
       >
-        <p className="text-sm text-muted">Features start from develop and are merged back into it. Releases and hotfixes are merged into production, tagged with their version, and into develop.</p>
+        <p className="text-sm text-muted">
+          Features start from develop and are merged back into it. Releases and hotfixes are merged into production, tagged with their
+          version, and into develop.
+        </p>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text">Production branch</span>
-          <Select label="Production branch" value={production} onValueChange={setProduction} options={locals.map((b) => ({ value: b, label: b }))} />
+          <Select
+            label="Production branch"
+            value={production}
+            onValueChange={setProduction}
+            options={locals.map((b) => ({ value: b, label: b }))}
+          />
         </div>
-        <Field label="Develop branch" help={locals.includes(develop.trim()) ? 'Already here.' : `Made from ${production} if it isn’t there yet.`}>
+        <Field
+          label="Develop branch"
+          help={locals.includes(develop.trim()) ? 'Already here.' : `Made from ${production} if it isn’t there yet.`}
+        >
           {(p) => <TextInput {...p} value={develop} onChange={(e) => setDevelop(e.target.value)} />}
         </Field>
         <div className="grid grid-cols-3 gap-2">
           {(['feature', 'release', 'hotfix'] as const).map((k) => (
             <Field key={k} label={`${NOUN[k][0].toUpperCase()}${NOUN[k].slice(1)} prefix`}>
-              {(p) => <TextInput {...p} className="font-mono text-sm" value={prefix[k]} onChange={(e) => setPrefix({ ...prefix, [k]: e.target.value })} />}
+              {(p) => (
+                <TextInput
+                  {...p}
+                  className="font-mono text-sm"
+                  value={prefix[k]}
+                  onChange={(e) => setPrefix({ ...prefix, [k]: e.target.value })}
+                />
+              )}
             </Field>
           ))}
         </div>
         <Field label="Version tag prefix" help="Put in front of a release’s version for its tag: “v” makes v1.2.0. Empty tags it 1.2.0.">
-          {(p) => <TextInput {...p} className="font-mono text-sm" value={tagPrefix} onChange={(e) => setTagPrefix(e.target.value)} placeholder="v" />}
+          {(p) => (
+            <TextInput
+              {...p}
+              className="font-mono text-sm"
+              value={tagPrefix}
+              onChange={(e) => setTagPrefix(e.target.value)}
+              placeholder="v"
+            />
+          )}
         </Field>
         <button type="submit" hidden />
       </form>
@@ -147,8 +175,20 @@ export function FlowStartDialog({ d }: { d: Extract<D, { kind: 'flowStart' }> })
           void submit()
         }}
       >
-        <Field label={kind === 'feature' ? 'Feature name' : 'Version'} error={problem} help={`Makes ${name.trim() ? branch : `${flow.prefix[kind]}…`} from ${base} and checks it out.`}>
-          {(p) => <TextInput {...p} autoFocus value={name} onChange={(e) => (setName(e.target.value), setFailed(null))} placeholder={kind === 'feature' ? 'search-box' : '1.2.0'} />}
+        <Field
+          label={kind === 'feature' ? 'Feature name' : 'Version'}
+          error={problem}
+          help={`Makes ${name.trim() ? branch : `${flow.prefix[kind]}…`} from ${base} and checks it out.`}
+        >
+          {(p) => (
+            <TextInput
+              {...p}
+              autoFocus
+              value={name}
+              onChange={(e) => (setName(e.target.value), setFailed(null))}
+              placeholder={kind === 'feature' ? 'search-box' : '1.2.0'}
+            />
+          )}
         </Field>
         <button type="submit" hidden />
       </form>
@@ -203,10 +243,15 @@ export function FlowFinishDialog({ d }: { d: Extract<D, { kind: 'flowFinish' }> 
           ))}
         </ol>
         {kind !== 'feature' ? (
-          <Field label="Tag message">{(p) => <TextInput {...p} value={tagMessage} onChange={(e) => setTagMessage(e.target.value)} />}</Field>
+          <Field label="Tag message">
+            {(p) => <TextInput {...p} value={tagMessage} onChange={(e) => setTagMessage(e.target.value)} />}
+          </Field>
         ) : null}
         <Switch label={`Keep ${branch}`} checked={keep} onCheckedChange={setKeep} />
-        <p className="text-sm text-muted">If a merge stops on conflicts, resolve them and commit the merge, then finish again: it picks up where it stopped. Undo doesn’t cover a finish.</p>
+        <p className="text-sm text-muted">
+          If a merge stops on conflicts, resolve them and commit the merge, then finish again: it picks up where it stopped. Undo doesn’t
+          cover a finish.
+        </p>
       </div>
     </Dialog>
   )

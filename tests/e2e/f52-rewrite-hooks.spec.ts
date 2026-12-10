@@ -21,8 +21,14 @@ test.beforeAll(async () => {
         ['Add c', { 'c.txt': 'c\n' }]
       ])
       // commit-msg refuses any message with WIP in it; pre-rebase leaves a mark that it ran.
-      writeFileSync(join(repo, '.git', 'hooks', 'commit-msg'), '#!/bin/sh\nif grep -q WIP "$1"; then echo "commit-msg: no WIP commits here" >&2; exit 1; fi\n', { mode: 0o755 })
-      writeFileSync(join(repo, '.git', 'hooks', 'pre-rebase'), `#!/bin/sh\ntouch '${ranPreRebase.split('\\').join('/')}'\n`, { mode: 0o755 })
+      writeFileSync(
+        join(repo, '.git', 'hooks', 'commit-msg'),
+        '#!/bin/sh\nif grep -q WIP "$1"; then echo "commit-msg: no WIP commits here" >&2; exit 1; fi\n',
+        { mode: 0o755 }
+      )
+      writeFileSync(join(repo, '.git', 'hooks', 'pre-rebase'), `#!/bin/sh\ntouch '${ranPreRebase.split('\\').join('/')}'\n`, {
+        mode: 0o755
+      })
     }
   })
   await h.page.getByRole('tab', { name: 'hooks', exact: true }).click()
@@ -32,7 +38,10 @@ test.afterAll(async () => {
 })
 test.afterEach(() => h.expectClean())
 
-const row = (summary: string) => grid(h.page).getByRole('row', { name: new RegExp(`^${summary},`) }).first()
+const row = (summary: string) =>
+  grid(h.page)
+    .getByRole('row', { name: new RegExp(`^${summary},`) })
+    .first()
 const details = () => h.page.getByRole('region', { name: 'Details' })
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
 const subjects = (): string => h.git(repo, 'log', '--format=%s')

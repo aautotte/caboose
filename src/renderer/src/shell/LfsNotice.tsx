@@ -13,7 +13,11 @@ export function LfsNotice({ repoId }: { repoId: string }): React.JSX.Element | n
   const busy = useRepo(repoId, (r) => r.busy.op)
   if (!lfs?.uses || (lfs.installed && lfs.on) || dismissed) return null
   return (
-    <div role="status" aria-label="Git LFS" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface-raised px-3 py-1.5 text-sm">
+    <div
+      role="status"
+      aria-label="Git LFS"
+      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface-raised px-3 py-1.5 text-sm"
+    >
       <AlertTriangle size={14} aria-hidden className="shrink-0 text-warning" />
       <span className="min-w-0 flex-1">
         {lfs.installed
@@ -21,7 +25,14 @@ export function LfsNotice({ repoId }: { repoId: string }): React.JSX.Element | n
           : 'This repository keeps large files in Git LFS, which isn’t installed. Large files show as small pointer files, and new ones would be committed whole.'}
       </span>
       {lfs.installed ? (
-        <Button size="sm" variant="primary" loading={busy === 'Turning on Git LFS'} disabled={!!busy} title="Runs git lfs install (for all your repositories), then git lfs pull here" onClick={() => void act.turnOnLfs(repoId)}>
+        <Button
+          size="sm"
+          variant="primary"
+          loading={busy === 'Turning on Git LFS'}
+          disabled={!!busy}
+          title="Runs git lfs install (for all your repositories), then git lfs pull here"
+          onClick={() => void act.turnOnLfs(repoId)}
+        >
           Turn on Git LFS
         </Button>
       ) : (

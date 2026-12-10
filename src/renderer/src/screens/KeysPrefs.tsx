@@ -11,7 +11,11 @@ import { Group } from './PrefsView'
 export function CommandsGroup(): React.JSX.Element {
   const list = useApp((s) => s.prefs.customCommands)
   return (
-    <Group id="commands" title="Your commands" note="Git commands of your own. They run in the repository’s folder without a shell, and Undo can’t take back what they do.">
+    <Group
+      id="commands"
+      title="Your commands"
+      note="Git commands of your own. They run in the repository’s folder without a shell, and Undo can’t take back what they do."
+    >
       {list.length ? (
         <ul aria-label="Your commands" className="flex flex-col">
           {list.map((c) => (
@@ -33,7 +37,9 @@ export function CommandsGroup(): React.JSX.Element {
           ))}
         </ul>
       ) : (
-        <p className="py-3 text-base text-muted">None yet. A command can ask for a value, and run on the commit, branch or file you right-click.</p>
+        <p className="py-3 text-base text-muted">
+          None yet. A command can ask for a value, and run on the commit, branch or file you right-click.
+        </p>
       )}
       <div className="pt-3">
         <Button size="sm" icon={<Plus size={14} />} onClick={() => act.openDialog({ kind: 'editCommand' })}>
@@ -50,9 +56,16 @@ const GROUPS: KeyGroup[] = ['Repository', 'Moving around', 'Tabs', 'Other comman
 export function ShortcutsGroup(): React.JSX.Element {
   const keymap = useApp((s) => s.prefs.keymap)
   const customs = useApp((s) => s.prefs.customCommands)
-  const rows = [...KEY_COMMANDS.map((c) => ({ id: c.id, group: c.group, label: c.label })), ...customs.map((c) => ({ id: customKeyId(c.id), group: 'Your commands' as const, label: c.name }))]
+  const rows = [
+    ...KEY_COMMANDS.map((c) => ({ id: c.id, group: c.group, label: c.label })),
+    ...customs.map((c) => ({ id: customKeyId(c.id), group: 'Your commands' as const, label: c.name }))
+  ]
   return (
-    <Group id="shortcuts" title="Keyboard shortcuts" note="Click Change, then press the keys you want, with Ctrl or Alt (or a key from F1 to F12). Esc leaves it as it was. On a Mac, Cmd counts as Ctrl.">
+    <Group
+      id="shortcuts"
+      title="Keyboard shortcuts"
+      note="Click Change, then press the keys you want, with Ctrl or Alt (or a key from F1 to F12). Esc leaves it as it was. On a Mac, Cmd counts as Ctrl."
+    >
       {GROUPS.map((g) => {
         const here = rows.filter((r) => r.group === g)
         if (!here.length) return null
@@ -89,7 +102,9 @@ function withKeys(keymap: Record<string, string>, id: string, keys: string[]): R
 }
 
 function labelOf(id: string): string {
-  return KEY_COMMANDS.find((c) => c.id === id)?.label ?? useApp.getState().prefs.customCommands.find((c) => customKeyId(c.id) === id)?.name ?? id
+  return (
+    KEY_COMMANDS.find((c) => c.id === id)?.label ?? useApp.getState().prefs.customCommands.find((c) => customKeyId(c.id) === id)?.name ?? id
+  )
 }
 
 function KeyRow({ id, label }: { id: string; label: string }): React.JSX.Element {
@@ -101,7 +116,12 @@ function KeyRow({ id, label }: { id: string; label: string }): React.JSX.Element
 
   const assign = (combo: string, from?: string): void => {
     let next = withKeys(useApp.getState().prefs.keymap, id, [combo])
-    if (from) next = withKeys(next, from, keysOf(from, next).filter((k) => k.toLowerCase() !== combo.toLowerCase()))
+    if (from)
+      next = withKeys(
+        next,
+        from,
+        keysOf(from, next).filter((k) => k.toLowerCase() !== combo.toLowerCase())
+      )
     setPrefs({ keymap: next })
     setNote(null)
   }
@@ -122,7 +142,11 @@ function KeyRow({ id, label }: { id: string; label: string }): React.JSX.Element
       const problem = comboProblem(combo)
       if (problem) return setNote({ text: problem })
       const s = useApp.getState().prefs
-      const other = commandFor(combo, s.keymap, s.customCommands.map((c) => customKeyId(c.id)))
+      const other = commandFor(
+        combo,
+        s.keymap,
+        s.customCommands.map((c) => customKeyId(c.id))
+      )
       setRecording(false)
       if (other && other !== id) return setNote({ text: `${combo} is the shortcut for ${labelOf(other)}.`, take: { combo, from: other } })
       assign(combo)
@@ -166,7 +190,11 @@ function KeyRow({ id, label }: { id: string; label: string }): React.JSX.Element
             </IconButton>
           ) : null}
           {!sameKeys(keys, defaults) && !recording ? (
-            <IconButton size="sm" label={`Put back ${defaults.length ? defaults.join(' or ') : 'no shortcut'} for ${label}`} onClick={() => setPrefs({ keymap: withKeys(keymap, id, defaults) })}>
+            <IconButton
+              size="sm"
+              label={`Put back ${defaults.length ? defaults.join(' or ') : 'no shortcut'} for ${label}`}
+              onClick={() => setPrefs({ keymap: withKeys(keymap, id, defaults) })}
+            >
               <RotateCcw size={14} />
             </IconButton>
           ) : null}

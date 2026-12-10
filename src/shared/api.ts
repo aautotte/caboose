@@ -65,7 +65,11 @@ import type {
 type R = { repoId: string }
 
 /** A page on the git host: the repository, a branch (local or remote, by short name), a commit, or a new pull request for a branch. */
-export type WebTarget = { kind: 'repo' } | { kind: 'branch'; name: string } | { kind: 'commit'; sha: string } | { kind: 'pr'; branch: string }
+export type WebTarget =
+  | { kind: 'repo' }
+  | { kind: 'branch'; name: string }
+  | { kind: 'commit'; sha: string }
+  | { kind: 'pr'; branch: string }
 
 export interface Api {
   'dialog.pickFolder': { in: { title: string }; out: string | null }
@@ -80,7 +84,10 @@ export interface Api {
   'group.delete': { in: { groupId: string }; out: null }
   'repo.forget': { in: R; out: null }
   'repo.clone': { in: { url: string; dest: string; opId: string; depth?: number; branch?: string; sparse?: string[] }; out: RepoSummary }
-  'repo.init': { in: { parentDir: string; name: string; defaultBranch: string; gitignore: string | null; license: string | null }; out: RepoSummary }
+  'repo.init': {
+    in: { parentDir: string; name: string; defaultBranch: string; gitignore: string | null; license: string | null }
+    out: RepoSummary
+  }
   'op.cancel': { in: { opId: string }; out: null }
 
   'graph.load': { in: R & { skip: number; limit: number; filter?: GraphFilter }; out: GraphPage }
@@ -92,7 +99,10 @@ export interface Api {
   'commit.recentMessages': { in: R & { limit: number }; out: { summary: string; body: string }[] }
   'commit.messages': { in: R & { shas: string[] }; out: { sha: string; message: string }[] }
   /** `context`: lines shown around each change (git's default when unset); `full` shows the whole file instead. */
-  'diff.get': { in: R & { path: string; oldPath?: string; source: DiffSource; force?: boolean; full?: boolean; ignoreWs?: boolean; context?: number }; out: FileDiff }
+  'diff.get': {
+    in: R & { path: string; oldPath?: string; source: DiffSource; force?: boolean; full?: boolean; ignoreWs?: boolean; context?: number }
+    out: FileDiff
+  }
   /** An image's two versions, for a diff that is binary. */
   'diff.images': { in: R & { path: string; oldPath?: string; source: DiffSource }; out: ImageDiff }
   'search.commits': { in: R & { query: string }; out: string[] }
@@ -117,7 +127,10 @@ export interface Api {
 
   'worktrees.list': { in: R; out: Worktree[] }
   /** Checks out `branch` in a new folder, or a new branch `newBranch` starting at `at` (tracking it with `track`), or `at` detached. */
-  'worktrees.add': { in: R & { path: string; branch?: string; newBranch?: string; at?: string; track?: boolean; opId: string }; out: { path: string } }
+  'worktrees.add': {
+    in: R & { path: string; branch?: string; newBranch?: string; at?: string; track?: boolean; opId: string }
+    out: { path: string }
+  }
   /** Without `force`, a worktree with uncommitted changes is left alone and `dirty` says so. Closes its tab first; `closed` is that tab. */
   'worktrees.remove': { in: R & { path: string; force: boolean }; out: { removed: boolean; dirty: boolean; closed: string | null } }
   'worktrees.lock': { in: R & { path: string; locked: boolean }; out: null }
@@ -127,7 +140,10 @@ export interface Api {
 
   'index.stage': { in: R & { paths: string[] | 'all' }; out: null }
   'index.unstage': { in: R & { paths: string[] | 'all' }; out: null }
-  'commit.create': { in: R & { summary: string; body: string; amend: boolean; noVerify: boolean; messageOnly?: boolean }; out: { sha: string } }
+  'commit.create': {
+    in: R & { summary: string; body: string; amend: boolean; noVerify: boolean; messageOnly?: boolean }
+    out: { sha: string }
+  }
   'worktree.discard': { in: R & { paths: string[] | 'all' }; out: null }
   'worktree.cleanPreview': { in: R; out: CleanPreview }
   'worktree.clean': { in: R & { tracked: boolean; untracked: boolean; ignored: boolean }; out: { removed: number } }
@@ -158,7 +174,10 @@ export interface Api {
   'branch.fastForward': { in: R & { name: string; to?: string; fetch: boolean; create?: boolean; opId: string }; out: OpResult }
   /** Points a local branch that isn't checked out at `to` (a reset with no files involved). Undoable. */
   'branch.move': { in: R & { name: string; to: string }; out: null }
-  'branch.deleteMany': { in: R & { names: string[]; force: boolean }; out: { deleted: string[]; unmerged: string[]; failed: { name: string; message: string }[] } }
+  'branch.deleteMany': {
+    in: R & { names: string[]; force: boolean }
+    out: { deleted: string[]; unmerged: string[]; failed: { name: string; message: string }[] }
+  }
   /** Deletes the branch `name` on `remote`; returns the commit it pointed at, if known. */
   'branch.deleteRemote': { in: R & { remote: string; name: string; opId: string }; out: string | null }
   /** One push that deletes several branches on `remote`. */
@@ -176,13 +195,20 @@ export interface Api {
 
   'conflict.get': { in: R & { path: string }; out: ConflictFile }
   /** Before starting: would merging `from` into `into`, rebasing `branch` onto `onto`, or pulling, conflict? */
-  'conflict.forecast': { in: R & ({ kind: 'merge'; into: string; from: string } | { kind: 'rebase'; branch: string; onto: string } | { kind: 'pull'; rebase: boolean }); out: ConflictForecast }
+  'conflict.forecast': {
+    in: R &
+      ({ kind: 'merge'; into: string; from: string } | { kind: 'rebase'; branch: string; onto: string } | { kind: 'pull'; rebase: boolean })
+    out: ConflictForecast
+  }
   'conflict.resolve': { in: R & { path: string; content: string }; out: null }
   'conflict.take': { in: R & { path: string; side: 'ours' | 'theirs' }; out: null }
   /** The file merged again each other way git can, from the same two sides; nothing is written. Empty when it can't be. */
   'conflict.again': { in: R & { path: string }; out: MergeAgain[] }
   /** For each conflict: the commits on each side that changed its lines (1-based, inclusive, in that side's file). */
-  'conflict.why': { in: R & { path: string; ranges: Array<{ ours: [number, number] | null; theirs: [number, number] | null }> }; out: Array<{ ours: ConflictWhy | null; theirs: ConflictWhy | null }> }
+  'conflict.why': {
+    in: R & { path: string; ranges: Array<{ ours: [number, number] | null; theirs: [number, number] | null }> }
+    out: Array<{ ours: ConflictWhy | null; theirs: ConflictWhy | null }>
+  }
   'op.continue': { in: R; out: OpResult }
   'op.abort': { in: R; out: null }
   'op.skip': { in: R; out: OpResult }
@@ -195,7 +221,16 @@ export interface Api {
 
   /** Stage, unstage or discard one hunk, or some of its lines. `header` must match what the user saw. */
   'index.applyPatch': {
-    in: R & { path: string; source: 'worktree' | 'index'; hunk: number; header: string; lines: number[] | null; action: 'stage' | 'unstage' | 'discard'; full: boolean; context?: number }
+    in: R & {
+      path: string
+      source: 'worktree' | 'index'
+      hunk: number
+      header: string
+      lines: number[] | null
+      action: 'stage' | 'unstage' | 'discard'
+      full: boolean
+      context?: number
+    }
     out: null
   }
   /** `local`: to .git/info/exclude, for this computer only, instead of .gitignore. */
@@ -214,9 +249,15 @@ export interface Api {
   'patch.apply': { in: R & { source: PatchSource; target: PatchTarget }; out: { commits: number } }
 
   /** `paths`: only these files. `keepIndex`: what's staged is stashed and also stays in the folder, staged. */
-  'stash.save': { in: R & { message: string; stagedOnly: boolean; includeUntracked: boolean; paths?: string[]; keepIndex?: boolean }; out: OpResult }
+  'stash.save': {
+    in: R & { message: string; stagedOnly: boolean; includeUntracked: boolean; paths?: string[]; keepIndex?: boolean }
+    out: OpResult
+  }
   /** One block, or some of its lines, of a file's unstaged changes: stashed, and taken out of the file. */
-  'stash.lines': { in: R & { path: string; hunk: number; header: string; lines: number[] | null; full: boolean; context?: number; message: string }; out: OpResult }
+  'stash.lines': {
+    in: R & { path: string; hunk: number; header: string; lines: number[] | null; full: boolean; context?: number; message: string }
+    out: OpResult
+  }
   /** A new branch from the commit the stash was made on, checked out, with the stash applied there and deleted. */
   'stash.branch': { in: R & { sha: string; name: string }; out: null }
   'stash.apply': { in: R & { sha: string }; out: OpResult }
@@ -279,7 +320,14 @@ export interface Api {
    * be placed there).
    */
   'history.patchOut': {
-    in: R & { sha: string; path: string; oldPath?: string; part: { hunk: number; header: string; lines: number[] | null; full: boolean; context?: number } | null; action: 'remove' | 'split' | 'stage'; message?: string }
+    in: R & {
+      sha: string
+      path: string
+      oldPath?: string
+      part: { hunk: number; header: string; lines: number[] | null; full: boolean; context?: number } | null
+      action: 'remove' | 'split' | 'stage'
+      message?: string
+    }
     out: OpResult & { staged?: boolean }
   }
   'history.move': { in: R & { sha: string; direction: 'up' | 'down' }; out: OpResult }
@@ -291,7 +339,17 @@ export interface Api {
   'identity.effective': { in: R; out: EffectiveIdentity | null }
   'profile.list': { in: Record<string, never>; out: Profile[] }
   'profile.create': { in: { name: string }; out: Profile }
-  'profile.update': { in: { id: string; name?: string; authorName?: string | null; authorEmail?: string | null; signingKey?: string | null; sshKey?: string | null }; out: Profile }
+  'profile.update': {
+    in: {
+      id: string
+      name?: string
+      authorName?: string | null
+      authorEmail?: string | null
+      signingKey?: string | null
+      sshKey?: string | null
+    }
+    out: Profile
+  }
   'profile.delete': { in: { id: string }; out: null }
   'profile.switch': { in: { id: string }; out: null }
   'gpu.get': { in: Record<string, never>; out: GpuState }
@@ -305,7 +363,10 @@ export interface Api {
   'graph.setColumns': { in: R & { columns: GraphColumn[] }; out: null }
   'repoPrefs.get': { in: R; out: Record<string, unknown> }
   'repoPrefs.set': { in: R & { key: string; value: unknown }; out: null }
-  'gitConfig.get': { in: { repoId?: string }; out: { global: Partial<Record<GitConfigKey, string>>; repo: Partial<Record<GitConfigKey, string>> | null } }
+  'gitConfig.get': {
+    in: { repoId?: string }
+    out: { global: Partial<Record<GitConfigKey, string>>; repo: Partial<Record<GitConfigKey, string>> | null }
+  }
   'gitConfig.set': { in: { repoId?: string; key: GitConfigKey; value: string | null }; out: null }
   'commit.template': { in: R; out: string | null }
   /** The web page on the remote's git host (GitHub, GitLab, Bitbucket, Azure DevOps): `web.open` opens it in the browser too. */

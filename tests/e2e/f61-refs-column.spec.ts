@@ -11,12 +11,17 @@ test.beforeAll(async () => {
   h = await launch('refs-column', {
     open: [join(seed, 'refs-column')],
     setup: (env) => {
-      const repo = makeRepo(env, 'refs-column', [['Start', { 'a.txt': 'a\n' }], ['Second', { 'b.txt': 'b\n' }]])
+      const repo = makeRepo(env, 'refs-column', [
+        ['Start', { 'a.txt': 'a\n' }],
+        ['Second', { 'b.txt': 'b\n' }]
+      ])
       gitIn(env, repo, 'branch', name, 'HEAD~1')
     }
   })
   await h.page.getByRole('tab', { name: 'refs-column' }).click()
-  await grid(h.page).getByRole('row', { name: /^Start/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Start/ })
+    .waitFor()
 })
 test.afterAll(async () => {
   await h.close()
@@ -44,7 +49,12 @@ test('F61-H1: drag the Branch / tag column wider to see a long name; it stays af
   await expect.poll(width).toBe(start + 300)
   await expect.poll(cut).toBe(false)
   // The rows follow the header.
-  const cellW = () => grid(h.page).getByRole('row', { name: /^Start/ }).getByRole('gridcell').first().evaluate((el) => Math.round(el.getBoundingClientRect().width))
+  const cellW = () =>
+    grid(h.page)
+      .getByRole('row', { name: /^Start/ })
+      .getByRole('gridcell')
+      .first()
+      .evaluate((el) => Math.round(el.getBoundingClientRect().width))
   await expect.poll(cellW).toBe(start + 300)
 
   // Remembered for this repository.

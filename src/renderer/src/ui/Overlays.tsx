@@ -21,7 +21,6 @@ const menuItem =
 
 type MenuParts = typeof RMenu | typeof RContext
 
-
 function renderEntries(P: MenuParts, entries: MenuEntry[]): ReactNode {
   return entries.map((e, i) => {
     if (e.type === 'separator') return <P.Separator key={i} className="my-1 h-px bg-border" />
@@ -31,7 +30,9 @@ function renderEntries(P: MenuParts, entries: MenuEntry[]): ReactNode {
           <P.SubTrigger className={cn(menuItem, 'text-text')}>
             <span className="w-4 text-muted">{e.icon}</span>
             <span className="flex-1">{e.label}</span>
-            <span aria-hidden className="text-muted">›</span>
+            <span aria-hidden className="text-muted">
+              ›
+            </span>
           </P.SubTrigger>
           <P.Portal>
             <P.SubContent className={menuPanel} sideOffset={4}>
@@ -149,7 +150,9 @@ export function Dialog({
             // still held the focus then. Rather than the Close button, start on the first text field.
             const box = e.currentTarget as HTMLElement
             if (box.contains(document.activeElement)) return e.preventDefault()
-            const field = box.querySelector<HTMLElement>('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled]):not([aria-hidden=true]), textarea:not([disabled])')
+            const field = box.querySelector<HTMLElement>(
+              'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled]):not([aria-hidden=true]), textarea:not([disabled])'
+            )
             if (field) {
               e.preventDefault()
               field.focus()
@@ -159,7 +162,10 @@ export function Dialog({
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <RDialog.Title className="text-lg text-text">{title}</RDialog.Title>
-            <RDialog.Close aria-label="Close" className="grid size-6 place-items-center rounded-md text-muted hover:bg-row-hover hover:text-text">
+            <RDialog.Close
+              aria-label="Close"
+              className="grid size-6 place-items-center rounded-md text-muted hover:bg-row-hover hover:text-text"
+            >
               <X size={14} />
             </RDialog.Close>
           </div>
@@ -247,7 +253,9 @@ export function ConfirmDialog({
           {check.note ? <p className="pl-[22px] text-sm text-muted">{check.note}</p> : null}
         </div>
       ) : null}
-      {undoable === null ? null : <p className="text-sm text-muted">{undoable ? 'You can undo this with Ctrl+Z.' : 'This can’t be undone.'}</p>}
+      {undoable === null ? null : (
+        <p className="text-sm text-muted">{undoable ? 'You can undo this with Ctrl+Z.' : 'This can’t be undone.'}</p>
+      )}
     </Dialog>
   )
 }
@@ -287,7 +295,10 @@ export function ToastProvider({ children }: { children: ReactNode }): React.JSX.
             type={t.tone === 'error' ? 'foreground' : 'background'}
             duration={t.tone === 'error' ? Infinity : 4000}
             onOpenChange={(open) => !open && setItems((prev) => prev.filter((x) => x.id !== t.id))}
-            className={cn('flex w-90 gap-3 rounded-md border border-l-(length:--gc-stripe-w) border-border bg-surface-raised p-3 shadow-pop', stripe[t.tone])}
+            className={cn(
+              'flex w-90 gap-3 rounded-md border border-l-(length:--gc-stripe-w) border-border bg-surface-raised p-3 shadow-pop',
+              stripe[t.tone]
+            )}
           >
             <div className="flex-1">
               <RToast.Title className="text-base font-medium text-text">{t.title}</RToast.Title>
@@ -300,7 +311,10 @@ export function ToastProvider({ children }: { children: ReactNode }): React.JSX.
                 </RToast.Action>
               ) : null}
             </div>
-            <RToast.Close aria-label="Dismiss" className="grid size-5 place-items-center rounded-sm text-muted hover:bg-row-hover hover:text-text">
+            <RToast.Close
+              aria-label="Dismiss"
+              className="grid size-5 place-items-center rounded-sm text-muted hover:bg-row-hover hover:text-text"
+            >
               <X size={12} />
             </RToast.Close>
           </RToast.Root>

@@ -29,7 +29,15 @@ const ALLOWED = [/Failed to load resource/i]
 
 export async function launch(
   name: string,
-  opts: { open?: string[]; reseed?: boolean; extraEnv?: Record<string, string>; setup?: (env: NodeJS.ProcessEnv) => void; keepUserData?: boolean; exe?: string; appData?: string } = {}
+  opts: {
+    open?: string[]
+    reseed?: boolean
+    extraEnv?: Record<string, string>
+    setup?: (env: NodeJS.ProcessEnv) => void
+    keepUserData?: boolean
+    exe?: string
+    appData?: string
+  } = {}
 ): Promise<Harness> {
   const home = join(seed, `home-${name}`)
   const env: NodeJS.ProcessEnv = {
@@ -69,16 +77,20 @@ export async function launch(
   // The IPC layer logs unexpected exceptions as "<channel> <stack>"; git failures are expected and not logged.
   electronApp.process().stderr?.on('data', (d: Buffer) => {
     const s = d.toString()
-    if (/^\s*[a-z]+\.[a-zA-Z]+ .*Error/m.test(s) || /Uncaught|TypeError|ReferenceError/.test(s)) problems.push(`main: ${s.trim().slice(0, 500)}`)
+    if (/^\s*[a-z]+\.[a-zA-Z]+ .*Error/m.test(s) || /Uncaught|TypeError|ReferenceError/.test(s))
+      problems.push(`main: ${s.trim().slice(0, 500)}`)
   })
-  const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-  const gitOr = (cwd: string, ...args: string[]) => (): string => {
-    try {
-      return git(cwd, ...args)
-    } catch {
-      return ''
+  const git = (cwd: string, ...args: string[]): string =>
+    execFileSync('git', args, { cwd, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  const gitOr =
+    (cwd: string, ...args: string[]) =>
+    (): string => {
+      try {
+        return git(cwd, ...args)
+      } catch {
+        return ''
+      }
     }
-  }
   return {
     electronApp,
     page,
@@ -104,7 +116,8 @@ export async function ciSize(electronApp: ElectronApplication): Promise<void> {
     const w = BrowserWindow.getAllWindows()[0]
     if (!w) return
     const area = screen.getPrimaryDisplay().workArea
-    if (process.platform === 'darwin') w.setBounds({ x: area.x, y: area.y, width: Math.min(1024, area.width), height: Math.min(768, area.height) })
+    if (process.platform === 'darwin')
+      w.setBounds({ x: area.x, y: area.y, width: Math.min(1024, area.width), height: Math.min(768, area.height) })
     else w.setSize(1024, 768)
   })
   // Without a window manager (xvfb on Linux) the new size lands a moment later: wait for the page to have it, so
@@ -232,7 +245,8 @@ export async function repoId(page: Page, path: string): Promise<string> {
 /** Opens a file's diff as a click would (GC_TEST=1 only). */
 export async function openDiffNow(page: Page, repoId: string, path: string, source: { kind: 'worktree' | 'index' }): Promise<void> {
   await page.evaluate(
-    ([r, p, s]) => (window as unknown as { __gcOpenDiff: (r: string, p: string, s: unknown) => void }).__gcOpenDiff(r as string, p as string, s),
+    ([r, p, s]) =>
+      (window as unknown as { __gcOpenDiff: (r: string, p: string, s: unknown) => void }).__gcOpenDiff(r as string, p as string, s),
     [repoId, path, source] as const
   )
 }

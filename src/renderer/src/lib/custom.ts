@@ -104,7 +104,11 @@ export function parseCommand(line: string): ParsedCommand {
  * The arguments with the values in. `answers` are the prompts' values by label. A commit, branch or file that would
  * make up a whole argument starting with "-" is refused unless a "--" comes before it: git would take it as an option.
  */
-export function fillCommand(p: ParsedCommand, ctx: CommandContext & { head?: string }, answers: Record<string, string>): { args: string[] } | { problem: string } {
+export function fillCommand(
+  p: ParsedCommand,
+  ctx: CommandContext & { head?: string },
+  answers: Record<string, string>
+): { args: string[] } | { problem: string } {
   if (p.problem) return { problem: p.problem }
   const missing = p.needs.find((n) => !ctx[n])
   if (missing) return { problem: missingText[missing] }
@@ -113,7 +117,9 @@ export function fillCommand(p: ParsedCommand, ctx: CommandContext & { head?: str
   for (const a of p.args) {
     const whole = /^\{(commit|branch|file|head)\}$/.exec(a)
     if (whole && !pathsFollow && ctx[whole[1] as Need]!.startsWith('-'))
-      return { problem: `“${ctx[whole[1] as Need]}” starts with “-”, so git would read it as an option. Put -- before {${whole[1]}} in the command.` }
+      return {
+        problem: `“${ctx[whole[1] as Need]}” starts with “-”, so git would read it as an option. Put -- before {${whole[1]}} in the command.`
+      }
     out.push(
       a.replace(PLACEHOLDER, (_, name: string) => {
         if (!name.startsWith('?')) return ctx[name as Need]!

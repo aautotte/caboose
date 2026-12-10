@@ -34,7 +34,10 @@ test.beforeAll(async () => {
   })
   await h.page.getByRole('tab', { name: 'scrolltogether', exact: true }).click()
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()
-  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /long\.txt/ }).click()
+  await h.page
+    .getByRole('listbox', { name: /Not staged/ })
+    .getByRole('option', { name: /long\.txt/ })
+    .click()
   await tool().waitFor()
   await expect(column('Base lines')).toBeVisible()
 })

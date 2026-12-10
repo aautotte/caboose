@@ -41,7 +41,9 @@ test('F71-H1: Reset author to you amends the newest commit; changes in the folde
   await subMenu(h.page, commitRow(h.page, 'Top'), 'Author', 'Reset author to you')
   await expect(toasts().getByText(/^You’re now the author of [0-9a-f]{7}$/)).toBeVisible()
   await reloaded()
-  expect(people()).toBe('Top|E2E <e2e@example.com>|E2E\nAdd c|Pat <pat@example.com>|E2E\nAdd b|Pat <pat@example.com>|E2E\nBase|E2E <e2e@example.com>|E2E')
+  expect(people()).toBe(
+    'Top|E2E <e2e@example.com>|E2E\nAdd c|Pat <pat@example.com>|E2E\nAdd b|Pat <pat@example.com>|E2E\nBase|E2E <e2e@example.com>|E2E'
+  )
   expect(h.git(repo, 'status', '--porcelain')).toBe('M a.txt')
   h.git(repo, 'checkout', '--', 'a.txt')
   await refocus()
@@ -57,7 +59,9 @@ test('F71-H2: Set author on an older commit replays the ones after it; you stay 
   await dialog(h.page).getByRole('button', { name: 'Set author' }).click()
   await expect(toasts().getByText(/^Sam is now the author of [0-9a-f]{7}$/)).toBeVisible()
   await reloaded()
-  expect(people()).toBe('Top|E2E <e2e@example.com>|E2E\nAdd c|Pat <pat@example.com>|E2E\nAdd b|Sam <sam@example.com>|E2E\nBase|E2E <e2e@example.com>|E2E')
+  expect(people()).toBe(
+    'Top|E2E <e2e@example.com>|E2E\nAdd c|Pat <pat@example.com>|E2E\nAdd b|Sam <sam@example.com>|E2E\nBase|E2E <e2e@example.com>|E2E'
+  )
   expect(h.git(repo, 'show', 'HEAD~2:b.txt')).toBe('b')
 })
 

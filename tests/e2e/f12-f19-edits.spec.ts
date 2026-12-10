@@ -25,7 +25,11 @@ async function dismissToasts(): Promise<void> {
   // Always the first: dismissing one moves the others up, and they also leave on their own, so a list of them taken
   // beforehand points at ones that are gone, and each click would wait out its timeout.
   const dismiss = toasts().getByRole('button', { name: 'Dismiss' })
-  while (await dismiss.count()) await dismiss.first().click({ timeout: 1000 }).catch(() => {})
+  while (await dismiss.count())
+    await dismiss
+      .first()
+      .click({ timeout: 1000 })
+      .catch(() => {})
 }
 
 // ---------- F13 (uses the seed's uncommitted changes) ----------
@@ -33,7 +37,9 @@ async function dismissToasts(): Promise<void> {
 test('F13-E1 stash only the staged changes', async () => {
   await toolbar('Stash your changes').click()
   await dialog(h.page).getByLabel('Name (optional)').fill('staged only')
-  await dialog(h.page).getByRole('radio', { name: /^Staged only/ }).click()
+  await dialog(h.page)
+    .getByRole('radio', { name: /^Staged only/ })
+    .click()
   await dialog(h.page).getByRole('button', { name: 'Stash', exact: true }).click()
   // The seed already has a stash; wait for this one.
   await expect.poll(h.gitOr(demo, 'log', '-1', '-g', '--format=%gs', 'stash@{0}')).toContain('staged only')
@@ -126,7 +132,9 @@ test('F18-E1 a hard reset throws uncommitted work away, and Undo brings it back'
   const before = headSha()
   await toGraph(h.page)
   await menu(h.page, commitRow(h.page, 'Update the changelog (5)'), /^Reset main to this commit/)
-  await dialog(h.page).getByRole('radio', { name: /Discard changes/ }).check()
+  await dialog(h.page)
+    .getByRole('radio', { name: /Discard changes/ })
+    .check()
   await dialog(h.page).getByRole('button', { name: 'Reset', exact: true }).click()
   await expect.poll(() => existsSync(join(demo, 'precious.txt'))).toBe(false)
   await toolbar(/^Undo: Reset to/).click()
@@ -176,7 +184,10 @@ test('F14-E2 undo history survives restarting the app', async () => {
   await openWip(h.page)
   await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
   await h.page.getByLabel('Commit summary').fill('Before the restart')
-  await h.page.getByRole('form', { name: 'Commit' }).getByRole('button', { name: /^Commit/ }).click()
+  await h.page
+    .getByRole('form', { name: 'Commit' })
+    .getByRole('button', { name: /^Commit/ })
+    .click()
   await expect.poll(() => subject()).toBe('Before the restart')
   // The undo entry is written just after git commits; quit only once the app shows it.
   await expect(toolbar(/^Undo: Commit “Before the restart”/)).toBeVisible()
@@ -185,7 +196,9 @@ test('F14-E2 undo history survives restarting the app', async () => {
   await h.close()
   h = await launch('edits', { open: [demo], reseed: false, keepUserData: true })
   await h.page.getByRole('tab', { name: 'demo' }).click()
-  await grid(h.page).getByRole('row', { name: /^Before the restart/ }).waitFor()
+  await grid(h.page)
+    .getByRole('row', { name: /^Before the restart/ })
+    .waitFor()
   await toolbar(/^Undo: Commit “Before the restart”/).click()
   await expect.poll(headSha).toBe(h.git(demo, 'rev-parse', `${committed}~1`))
 })
