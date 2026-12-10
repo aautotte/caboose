@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dialog, gitIn, grid, launch, openDiffNow, repoId, makeRepo, menu, openWip, seed, toGraph, writeAndCommit, type Harness } from './harness'
+import { dialog, gitIn, grid, invoke, launch, openDiffNow, repoId, makeRepo, menu, openWip, seed, toGraph, writeAndCommit, type Harness } from './harness'
 
 let h: Harness
 let repo = ''
@@ -201,6 +201,34 @@ test('F10-E3 a binary conflict offers whole-file choices', async () => {
   await expect.poll(() => existsSync(join(repo, '.git', 'MERGE_HEAD'))).toBe(false)
   // makeRepo writes strings as UTF-8; compare bytes the same way.
   expect(readFileSync(join(repo, 'bin.dat')).equals(Buffer.from(bin(9), 'utf8'))).toBe(true)
+})
+
+test('F10-E7 a conflict in a file that isn’t UTF-8 offers whole versions, and saving merged text over it is refused', async () => {
+  // Windows-1252: é is the single byte E9. Read as UTF-8 and written back, it became EF BF BD everywhere in the file.
+  const latin = (line1: string): Buffer => Buffer.from(`${line1}\nCafé au lait\nfin\n`, 'latin1')
+  const commitLatin = (msg: string, line1: string): void => {
+    writeFileSync(join(repo, 'latin.txt'), latin(line1))
+    h.git(repo, 'add', 'latin.txt')
+    h.git(repo, 'commit', '-q', '-m', msg)
+  }
+  commitLatin('Add a Windows-1252 file', 'début')
+  h.git(repo, 'switch', '-q', '-c', 'latinbranch')
+  commitLatin('Latin on a branch', 'début (branche)')
+  h.git(repo, 'switch', '-q', 'main')
+  commitLatin('Latin on main', 'début (main)')
+  await expect(local(/^latinbranch/)).toBeVisible()
+  await menu(h.page, local(/^latinbranch/), /^Merge into main$/)
+  await dialog(h.page).getByRole('button', { name: 'Merge anyway' }).click()
+  await openWip(h.page)
+  await h.page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /latin\.txt/ }).click()
+  await expect(h.page.getByText('latin.txt isn’t UTF-8 text')).toBeVisible()
+  const id = await repoId(h.page, repo)
+  const saved = await invoke(h.page, 'conflict.resolve', { repoId: id, path: 'latin.txt', content: 'début (main)\nCafé au lait\nfin\n' })
+  expect(saved.ok).toBe(false)
+  await h.page.getByRole('button', { name: 'Keep main' }).click()
+  await h.page.getByRole('region', { name: 'Paused operation' }).getByRole('button', { name: 'Continue' }).click()
+  await expect.poll(() => existsSync(join(repo, '.git', 'MERGE_HEAD'))).toBe(false)
+  expect(readFileSync(join(repo, 'latin.txt')).equals(latin('début (main)'))).toBe(true)
 })
 
 test('F10-E4 a cherry-pick that conflicts can be resolved and continued', async () => {
