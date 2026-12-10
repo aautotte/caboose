@@ -117,8 +117,11 @@ test('F26-H1 edit the message of an older commit from its details', async () => 
   await details().getByRole('button', { name: 'Edit message' }).click()
   await expect(details()).toContainText('get new IDs')
   await details().getByLabel('Commit summary').fill('Add c (reworded)')
+  // A line starting with # is the user's, kept as typed.
+  await details().getByLabel('Commit description').fill('#12 follows up on this')
   await details().getByRole('button', { name: 'Save message' }).click()
   await expect.poll(subjects).toBe('Add e\nAdd d\nAdd c (reworded)\nAdd b\nStart')
+  expect(h.git(repo, 'log', '-1', '--format=%b', 'main~2')).toBe('#12 follows up on this')
   expect(tree()).toBe(before)
   await expect(row('Add c (reworded)')).toHaveAttribute('aria-selected', 'true')
 })

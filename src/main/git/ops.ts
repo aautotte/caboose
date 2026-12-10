@@ -1143,7 +1143,11 @@ export class RepoOps {
     const s = summary.trim()
     if (!s) throw invalid('Add a summary first.')
     const msg = body.trim() ? `${s}\n\n${body.trim()}\n` : `${s}\n`
-    const args = ['commit', '-F', '-', '--cleanup=strip']
+    // Kept as typed, apart from blank lines and trailing spaces. "strip" also dropped every line starting with #: a
+    // summary like "#482 crash on startup" left nothing and the commit failed; "#123" lines and Markdown headings in
+    // the description vanished. Every message here is the user's own (never one with git's # instructions), and the
+    // same goes for squash merges, rewording and splitting below.
+    const args = ['commit', '-F', '-', '--cleanup=whitespace']
     if (amend) args.push('--amend')
     if (amend && messageOnly) args.push('--only') // reword HEAD without taking staged changes
     if (noVerify) args.push('--no-verify')
@@ -1301,7 +1305,7 @@ export class RepoOps {
       return { result: 'nothing', message: 'Those changes are already on this branch.' }
     }
     try {
-      await this.mut(['commit', '-F', '-', '--cleanup=strip', ...(noVerify ? ['--no-verify'] : [])], { stdin: message.trim() + '\n' })
+      await this.mut(['commit', '-F', '-', '--cleanup=whitespace', ...(noVerify ? ['--no-verify'] : [])], { stdin: message.trim() + '\n' })
     } catch (e) {
       await back()
       throw e
@@ -2313,7 +2317,7 @@ export class RepoOps {
       if (s.action === 'reword') {
         const msgFile = join(tmpDir, `msg-${i}.txt`)
         writeFileSync(msgFile, (s.message ?? '').trim() + '\n')
-        lines.push(`pick ${s.sha}`, `exec git commit --amend --only -q ${noVerify ? '--no-verify ' : ''}--cleanup=strip -F ${shq(msgFile)}`)
+        lines.push(`pick ${s.sha}`, `exec git commit --amend --only -q ${noVerify ? '--no-verify ' : ''}--cleanup=whitespace -F ${shq(msgFile)}`)
       } else lines.push(`${s.action} ${s.sha}`)
       for (const c of s.exec ?? []) lines.push(`exec ${c}`)
       for (const b of stacked) if (b.sha === s.sha) lines.push(`update-ref refs/heads/${b.name}`)
@@ -2436,7 +2440,7 @@ export class RepoOps {
     if (input.action === 'split') {
       const msgFile = join(dir, 'message.txt')
       writeFileSync(msgFile, message + '\n')
-      exec.push(`git apply --cached --whitespace=nowarn ${shq(patchFile)} && git commit -q --no-verify --cleanup=strip -F ${shq(msgFile)} && git reset -q --hard`)
+      exec.push(`git apply --cached --whitespace=nowarn ${shq(patchFile)} && git commit -q --no-verify --cleanup=whitespace -F ${shq(msgFile)} && git reset -q --hard`)
     }
     try {
       const result = await this.rewrite(onto, tmpDir, (rows) => rows.map((r) => (r.sha === full ? { sha: r.sha, action: 'pick', exec } : { sha: r.sha, action: 'pick' })))
