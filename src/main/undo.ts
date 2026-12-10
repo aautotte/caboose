@@ -273,7 +273,11 @@ export class UndoStack {
         if (dir === 'back') {
           if (await ops.tryGit(['rev-parse', '-q', '--verify', `refs/tags/${name}`])) throw moved()
           await ops.mut(['update-ref', `refs/tags/${name}`, before.sha!])
-        } else await ops.deleteTag(name)
+        } else {
+          // Moved since (git tag -f in a terminal): deleting it now would lose where it points, as with several tags.
+          if ((await ops.tryGit(['rev-parse', '-q', '--verify', `refs/tags/${name}`]))?.trim() !== before.sha) throw moved()
+          await ops.deleteTag(name)
+        }
         return after
       }
       case 'remote_remove': {

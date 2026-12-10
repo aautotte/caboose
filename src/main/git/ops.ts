@@ -100,6 +100,34 @@ const unified = (full: boolean | undefined, context: number | undefined): string
   full ? ['--unified=1000000'] : context === undefined ? [] : [`--unified=${context}`]
 const MAX_PATCH_BYTES = 50_000_000
 /**
+ * A path from a diff header as git wrote it: in double quotes, C-style, when it has a tab, a quote or a backslash (or,
+ * without core.quotePath=false, any character outside ASCII, as octal bytes).
+ */
+export function unquotePath(s: string): string {
+  if (!s.startsWith('"') || !s.endsWith('"')) return s
+  const bytes: number[] = []
+  const named: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 }
+  // Whole characters (an emoji is two UTF-16 units), escapes as the bytes they stand for.
+  const body = Array.from(s.slice(1, -1))
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]
+    if (c !== '\\') {
+      bytes.push(...Buffer.from(c, 'utf8'))
+      continue
+    }
+    const octal = body.slice(i + 1, i + 4).join('')
+    if (/^[0-7]{3}$/.test(octal)) {
+      bytes.push(parseInt(octal, 8))
+      i += 3
+    } else {
+      const next = body[i + 1] ?? ''
+      bytes.push(...(next in named ? [named[next]] : Buffer.from(next, 'utf8')))
+      i += 1
+    }
+  }
+  return Buffer.from(bytes).toString('utf8')
+}
+/**
  * A path as git should take it: as it is. git reads `[`, `*` and `?` in a path as a pattern, so a file named
  * `app/[id]/page.tsx` also matched `app/i/page.tsx`: its diff showed the other file's changes, and a discard saved
  * both, so undoing it failed. (Not through GIT_LITERAL_PATHSPECS: hooks would inherit it.)
@@ -2024,8 +2052,10 @@ export class RepoOps {
       if (st.changes.some((c) => c.conflicted)) {
         return { result: 'conflicts', message: pop ? 'The stash was kept, because applying it hit conflicts.' : undefined }
       }
-      // --index fails when the staged part no longer applies cleanly; retry without restoring the index.
-      if (e instanceof GcFail && /index|could not restore/i.test(e.detail ?? '')) await this.mut(['stash', 'apply', '-q', sha])
+      // --index fails when the staged part no longer applies cleanly ("conflicts in index. Try without --index."):
+      // retry without restoring the index. Not on any message that says "index": "could not write index" (another
+      // process held the lock) retried this way and dropped the staged part for nothing.
+      if (e instanceof GcFail && /conflicts in index|could not restore untracked/i.test(e.detail ?? '')) await this.mut(['stash', 'apply', '-q', sha])
       else throw e
     }
     if (pop) await this.mut(['stash', 'drop', '-q', `stash@{${index}}`])
@@ -2559,14 +2589,15 @@ export class RepoOps {
    */
   async fixupTarget(): Promise<{ shas: string[]; summaries: Record<string, string>; addOnly: boolean }> {
     const staged = await this.hasStaged()
-    const raw = await this.git(['diff', ...(staged ? ['--cached'] : []), '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/'])
+    // Names as they are (café.md, not "caf\303\251.md"): blame was given the quoted one and found nothing.
+    const raw = await this.git(['-c', 'core.quotePath=false', 'diff', ...(staged ? ['--cached'] : []), '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/'])
     const shas = new Set<string>()
     const summaries: Record<string, string> = {}
     let addOnly = false
     let path: string | null = null
     for (const line of raw.split('\n')) {
       if (line.startsWith('--- ')) {
-        path = line === '--- /dev/null' ? null : line.slice(6)
+        path = line === '--- /dev/null' ? null : unquotePath(line.slice(4)).slice(2)
         continue
       }
       const h = /^@@ -(\d+)(?:,(\d+))? /.exec(line)
