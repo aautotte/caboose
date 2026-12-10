@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { launch, makeRepo, openWip, seed, subMenu, type Harness } from './harness'
+import { launch, makeRepo, openWip, seed, seeEdits, subMenu, type Harness } from './harness'
 
 let h: Harness
 let repo = ''
@@ -52,6 +52,7 @@ test('F22-H1: Ctrl-click two new files, then Ignore › These 2 files adds a lin
 test('F22-H2: Shift picks a range; files of one kind offer All *.ext files', async () => {
   writeFileSync(join(repo, 'x1.tmp'), '1\n')
   writeFileSync(join(repo, 'x2.tmp'), '2\n')
+  await seeEdits(h.page)
   await file(/x1\.tmp/).click()
   await file(/x2\.tmp/).click({ modifiers: ['Shift'] })
   await expect(h.page.getByRole('heading', { name: /Not staged/ })).toContainText('2 selected')

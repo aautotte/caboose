@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { commitRow, demo, grid, invoke, launch, makeRepo, openWip, repoId, type Harness } from './harness'
+import { commitRow, demo, grid, invoke, launch, makeRepo, openWip, repoId, seeEdits, type Harness } from './harness'
 
 let h: Harness
 let crlf = ''
@@ -159,6 +159,7 @@ test('F04-E10 the next message, typed right after committing, is kept', async ()
   await h.page.getByLabel('Commit description').fill('')
   // A file for the next commit, created after staging so the first commit doesn't take it.
   writeFileSync(join(demo, 'after.txt'), 'after\n')
+  await seeEdits(h.page)
   await expect(h.page.getByRole('heading', { name: 'Not staged · 1' })).toBeVisible()
   await commitButton().click()
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()

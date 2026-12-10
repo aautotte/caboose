@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { commitRow, dialog, gitIn, launch, makeRepo, menu, seed, subMenu, writeAndCommit, type Harness } from './harness'
+import { commitRow, dialog, gitIn, launch, makeRepo, menu, seed, seeEdits, subMenu, writeAndCommit, type Harness } from './harness'
 
 let h: Harness
 const repo = join(seed, 'patches')
@@ -97,6 +97,7 @@ test('F76-H3: Apply a patch starts from the clipboard and applies its commits wi
 test('F76-H4: uncommitted changes, new file too, copied as a patch apply back to the working files; undo, redo', async () => {
   writeFileSync(join(repo, 'a.txt'), '1\n2\nthree\n')
   writeFileSync(join(repo, 'n.txt'), 'new\n')
+  await seeEdits(h.page)
   await menu(h.page, wip(), 'Copy all changes as patch')
   await expect(toasts().getByText('Copied the changes as a patch')).toBeVisible()
   h.git(repo, 'checkout', '--', 'a.txt')

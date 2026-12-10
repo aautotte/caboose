@@ -221,8 +221,8 @@ test('F39-H3: the same from a branch on a commit in the graph', async () => {
   const row = h.page.getByRole('grid', { name: 'Commit history' }).getByRole('row', { name: /^Graph push/ }).first()
   await row.click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'solo', exact: true }).click()
-  await h.page.getByRole('menuitem', { name: 'Push to' }).click()
   // Two submenus deep, as in F38-H4.
+  await h.page.getByRole('menuitem', { name: 'Push to' }).press('Enter')
   await h.page.getByRole('menu').last().getByRole('menuitem', { name: /^fork/ }).press('Enter')
   await expect(toasts().getByText('Pushed solo to fork', { exact: true })).toBeVisible()
   expect(remoteHead(fork, 'solo')).toBe(head())
