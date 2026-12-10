@@ -61,7 +61,7 @@ test('F76-H1: Patch › Copy as patch copies the commit as git format-patch does
 
 test('F76-H2: two commits picked are one patch, oldest first, CRLF lines kept; Save as patch file writes it', async () => {
   await commitRow(h.page, 'Feature twó').click()
-  await commitRow(h.page, 'Feature one').click({ modifiers: ['Control'] })
+  await commitRow(h.page, 'Feature one').click({ modifiers: ['ControlOrMeta'] })
   await subMenu(h.page, commitRow(h.page, 'Feature one'), 'Patch', 'Copy 2 commits as patch')
   await expect(toasts().getByText('Copied 2 commits as a patch')).toBeVisible()
   const text = await clip()

@@ -61,7 +61,7 @@ const read = (p: string): string => readFileSync(join(repo, p), 'utf8')
 
 test('F95-H1: two picked files are stashed, a new one included; the others stay, and pop brings them back', async () => {
   await row('Not staged', 'b.txt').click()
-  await row('Not staged', 'new.txt').click({ modifiers: ['Control'] })
+  await row('Not staged', 'new.txt').click({ modifiers: ['ControlOrMeta'] })
   await row('Not staged', 'new.txt').click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'Stash 2 files…' }).click()
   const d = dialog(h.page)

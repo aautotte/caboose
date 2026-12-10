@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dialog, gitIn, launch, makeRepo, seed, type Harness } from './harness'
+import { dialog, gitIn, launch, makeRepo, seed, seeEdits, type Harness } from './harness'
 
 let h: Harness
 const libOrigin = join(seed, 'push-lib.git')
@@ -40,6 +40,7 @@ const toolbar = (name: string | RegExp) => h.page.getByRole('toolbar', { name: '
 const toasts = () => h.page.getByRole('region', { name: /Notifications/ })
 async function commitAll(summary: string): Promise<void> {
   await h.page.keyboard.press('Escape')
+  await seeEdits(h.page)
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()
   await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
   await h.page.getByLabel('Commit summary').fill(summary)

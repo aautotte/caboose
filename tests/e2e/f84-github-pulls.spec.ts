@@ -66,6 +66,8 @@ const opened = () => h.electronApp.evaluate(() => (globalThis as unknown as { op
 const clipboard = () => h.electronApp.evaluate(({ clipboard }) => clipboard.readText())
 const head = (): string => h.git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
 const account = () => h.page.getByRole('region', { name: 'Settings' }).getByRole('status', { name: 'GitHub account' })
+/** The saved sign-ins (none until one is saved: the folder is made then). */
+const savedTokens = (): string[] => (existsSync(join(userData, 'accounts')) ? readdirSync(join(userData, 'accounts')) : [])
 
 test('F84-H1: signed out, the panel offers to sign in; the device flow shows a code, opens GitHub, and waits for the approval', async () => {
   await expect(panel().getByText('Sign in to see acme/widgets’s.')).toBeVisible()
@@ -83,11 +85,12 @@ test('F84-H1: signed out, the panel offers to sign in; the device flow shows a c
   gh.approve()
   await expect(dialog(h.page)).toHaveCount(0, { timeout: 15_000 })
   await expect(toasts()).toContainText('Signed in to GitHub as octo')
-  // Kept encrypted: the token isn't in the file as text.
-  const dir = join(userData, 'accounts')
-  const files = readdirSync(dir)
-  expect(files).toHaveLength(1)
-  expect(readFileSync(join(dir, files[0])).toString('latin1')).not.toContain('gho_device_1')
+  // Kept encrypted: the token isn't in the file as text. Without the system's encryption (a Linux runner has no
+  // keyring), it isn't written at all and lasts until Caboose quits.
+  const encrypts = await h.electronApp.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable())
+  const files = savedTokens()
+  expect(files).toHaveLength(encrypts ? 1 : 0)
+  for (const f of files) expect(readFileSync(join(userData, 'accounts', f)).toString('latin1')).not.toContain('gho_device_1')
 })
 
 test('F84-H2: the pull requests, with their checks, reviews and drafts; the branch in the graph says #12', async () => {
@@ -126,7 +129,7 @@ test('F84-H4: signing out puts the panel back to "sign in"; a refused authorizat
   await expect(account()).toContainText('Signed in as octo (Octo Cat)')
   await h.page.getByRole('region', { name: 'GitHub' }).getByRole('button', { name: 'Sign out' }).click()
   await expect(account()).toContainText('Not signed in')
-  expect(readdirSync(join(userData, 'accounts'))).toHaveLength(0)
+  expect(savedTokens()).toHaveLength(0)
   await expect(panel().getByText('Sign in to see acme/widgets’s.')).toBeVisible()
 
   await h.page.getByRole('button', { name: 'Sign in to GitHub…' }).click()

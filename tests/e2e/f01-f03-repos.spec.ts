@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { demo, dialog, grid, invoke, launch, makeRepo, seed, type Harness } from './harness'
+import { demo, dialog, grid, invoke, launch, makeRepo, seed, seeEdits, type Harness } from './harness'
 
 let h: Harness
 let unicodeRepo = ''
@@ -91,6 +91,7 @@ test('F01-E4 accents, spaces and emoji in the folder, file names and messages', 
   await h.page.getByRole('tab', { name: 'café ☕ repo' }).click()
   await expect(grid(h.page).getByRole('row', { name: /^Première version — déjà là 🎉/ })).toBeVisible()
   writeFileSync(join(unicodeRepo, 'notes – ünïcode ✓.md'), 'ça marche\n')
+  await seeEdits(h.page)
   await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()
   await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
   await h.page.getByLabel('Commit summary').fill('Ajouté — ✓ 日本語')
