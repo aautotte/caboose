@@ -106,6 +106,9 @@ export async function ciSize(electronApp: ElectronApplication): Promise<void> {
       return width > 0 && (await page.evaluate(() => window.innerWidth)) === width
     })
     .toBe(true)
+  // DEBUG(ci): the screen and window the runner gives us.
+  if (process.env.CI)
+    console.log('DEBUG size', JSON.stringify(await electronApp.evaluate(({ BrowserWindow, screen }) => ({ work: screen.getPrimaryDisplay().workAreaSize, size: screen.getPrimaryDisplay().size, scale: screen.getPrimaryDisplay().scaleFactor, win: BrowserWindow.getAllWindows()[0]?.getSize(), content: BrowserWindow.getAllWindows()[0]?.getContentSize() }))))
 }
 
 export interface AxeIssue {

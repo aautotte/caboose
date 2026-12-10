@@ -81,11 +81,28 @@ test('F79-H1: dragging a tab past the middle of another moves it there; a short 
   await expect.poll(tabNames).toEqual(['ta', 'tb', 'tc', 'tr'])
   // A press that moves a couple of pixels is a click: it opens the tab and moves nothing.
   const b = await settledBox(tab('tc'))
+  // DEBUG(ci): what the pointer events hit on the Linux runner.
+  await h.page.evaluate(() => {
+    const log: string[] = []
+    ;(window as unknown as { evLog: string[] }).evLog = log
+    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mouseup', 'click', 'pointercancel', 'lostpointercapture'])
+      window.addEventListener(t, (e) => {
+        const m = e as MouseEvent
+        const el = e.target as HTMLElement
+        log.push(`${t} ${m.clientX},${m.clientY} btn=${m.button} buttons=${m.buttons} ${el.tagName}#${el.id} "${(el.textContent ?? '').slice(0, 20)}" prevented=${e.defaultPrevented}`)
+      }, true)
+  })
   await h.page.mouse.move(b.x + 20, b.y + b.height / 2)
   await h.page.mouse.down()
   await h.page.mouse.move(b.x + 23, b.y + b.height / 2)
   await h.page.mouse.up()
-  await expect(tab('tc')).toHaveAttribute('aria-selected', 'true')
+  try {
+    await expect(tab('tc')).toHaveAttribute('aria-selected', 'true')
+  } catch (err) {
+    console.log('DEBUG box', JSON.stringify(b), 'events: ' + (await h.page.evaluate(() => (window as unknown as { evLog: string[] }).evLog.join(' | '))))
+    console.log('DEBUG selected', await h.page.evaluate(() => [...document.querySelectorAll('[role=tab]')].map((t) => `${t.textContent}=${t.getAttribute('aria-selected')}`).join(' ')))
+    throw err
+  }
   expect(await tabNames()).toEqual(['ta', 'tb', 'tc', 'tr'])
 
   // Not quite to tc's middle: ta only gets past tb.
