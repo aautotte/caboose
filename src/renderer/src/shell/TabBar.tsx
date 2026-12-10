@@ -48,6 +48,7 @@ export function TabBar(): React.JSX.Element {
       <div role="tablist" aria-label="Open repositories" className="flex min-w-0 flex-1 items-stretch overflow-x-auto">
         <Tooltip content="Repositories" shortcut={homeKey}>
           <button
+            type="button"
             id="tab-home"
             role="tab"
             aria-selected={active === 'home'}
@@ -79,6 +80,7 @@ export function TabBar(): React.JSX.Element {
                 )}
               >
                 <button
+                  type="button"
                   id={`tab-${t.id}`}
                   role="tab"
                   aria-selected={active === t.id}
@@ -115,6 +117,7 @@ export function TabBar(): React.JSX.Element {
       <ProfileButton />
       <Tooltip content="Open another repository" shortcut={homeKey}>
         <button
+          type="button"
           aria-label="Open another repository"
           onClick={() => act.setActive('home')}
           className="grid w-9 shrink-0 place-items-center text-muted hover:bg-row-hover hover:text-text"
@@ -135,6 +138,7 @@ function ProfileButton(): React.JSX.Element | null {
     <DropdownMenu
       trigger={
         <button
+          type="button"
           aria-label={`Profile: ${current.name}`}
           className="flex max-w-40 shrink-0 items-center gap-1.5 border-l border-border px-3 text-sm text-muted hover:bg-row-hover hover:text-text"
         >

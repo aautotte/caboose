@@ -190,8 +190,8 @@ function CreateBranchDialog({ d }: { d: Extract<D, { kind: 'createBranch' }> }):
   )
 }
 
-/** git stash branch: a branch from the commit the stash was made on, where its changes apply cleanly. */
 /** Colours and cursor moves a hook printed for a terminal: here they'd show as stray characters. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes start with ESC.
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g
 
 /**
@@ -237,6 +237,7 @@ function ErrorDetailDialog({ d }: { d: Extract<D, { kind: 'errorDetail' }> }): R
   )
 }
 
+/** git stash branch: a branch from the commit the stash was made on, where its changes apply cleanly. */
 function StashBranchDialog({ d }: { d: Extract<D, { kind: 'stashBranch' }> }): React.JSX.Element {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)

@@ -46,7 +46,7 @@ export function MessageTools({ repoId }: { repoId: string }): React.JSX.Element 
   }, [commits])
   const shown = people.filter((p) => addCoAuthor(draft.body, p) !== draft.body).slice(0, PEOPLE)
 
-  const useMessage = (m: { summary: string; body: string }): void => {
+  const pickMessage = (m: { summary: string; body: string }): void => {
     const was = { summary: draft.summary, body: draft.body }
     act.setDraft(repoId, m)
     if ((was.summary.trim() || was.body.trim()) && (was.summary !== m.summary || was.body !== m.body)) {
@@ -57,7 +57,7 @@ export function MessageTools({ repoId }: { repoId: string }): React.JSX.Element 
     ? recent.map((m) => ({
         type: 'item',
         label: m.summary.length > 60 ? `${m.summary.slice(0, 59)}…` : m.summary,
-        onSelect: () => useMessage(m)
+        onSelect: () => pickMessage(m)
       }))
     : [{ type: 'item', label: recent ? 'No messages on this branch yet' : 'Loading…', disabled: true }]
   const peopleItems: MenuEntry[] = [

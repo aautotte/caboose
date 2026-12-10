@@ -27,7 +27,6 @@ import {
   SquareTerminal,
   Tag,
   Trash2,
-  GitMerge,
   GitPullRequestArrow,
   Upload,
   X,
@@ -85,7 +84,7 @@ function Section({
   children: ReactNode
   empty: string
   action?: { label: string; onClick: () => void; icon?: ReactNode; disabled?: boolean }
-  eye?: Eye
+  eye?: EyeToggle
   /** Right-click on the header. */
   menu?: MenuEntry[]
   /** A line under the header, e.g. what's running. */
@@ -101,6 +100,7 @@ function Section({
   const header = (
     <div className="flex items-center pr-1">
       <button
+        type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex h-(--gc-list-row-h) flex-1 items-center gap-1 px-2 text-xs font-medium text-muted hover:text-text"
@@ -308,13 +308,13 @@ function FlowBar({ repoId }: { repoId: string }): React.JSX.Element | null {
   )
 }
 
-interface Eye {
+interface EyeToggle {
   hidden: boolean
   onToggle: () => void
 }
 
 /** The eye at the end of a row: hides or shows that branch, or everything under a folder or remote. Shown on hover, and always while hidden. */
-function EyeButton({ eye, name }: { eye: Eye; name: string }): React.JSX.Element {
+function EyeButton({ eye, name }: { eye: EyeToggle; name: string }): React.JSX.Element {
   return (
     <button
       type="button"
@@ -371,7 +371,7 @@ function Row({
   faded?: boolean
   pinned?: boolean
   level?: number
-  eye?: Eye
+  eye?: EyeToggle
 }): React.JSX.Element {
   const offerMenu = useMenuOffer(menu)
   return (
@@ -687,7 +687,7 @@ function FolderRow({
   indent: number
   open: boolean
   onToggle: (open?: boolean) => void
-  eye: Eye | null
+  eye: EyeToggle | null
   menu: () => MenuEntry[]
   count: number
 }): React.JSX.Element {
@@ -865,7 +865,7 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
   }, [repoId])
   const isOpen = (key: string): boolean => !!f || !collapsed.has(key)
   // HEAD can't be hidden, so the eye of a group looks at the others only.
-  const eyeFor = (list: Ref[]): Eye | null => {
+  const eyeFor = (list: Ref[]): EyeToggle | null => {
     const can = list.filter((r) => !r.isHead)
     if (!can.length) return null
     const hidden = can.every((r) => view.hidden.includes(r.name))
@@ -879,7 +879,7 @@ export function LeftPanel({ repoId, width }: { repoId: string; width: number }):
         )
     }
   }
-  const eyeOne = (r: Ref): Eye | undefined => {
+  const eyeOne = (r: Ref): EyeToggle | undefined => {
     if (r.isHead) return undefined
     const hidden = view.hidden.includes(r.name)
     return { hidden, onToggle: () => void act.setRefView(repoId, r.name, hidden ? 'normal' : 'hidden') }
@@ -1502,7 +1502,7 @@ function SubmoduleSection({ repoId, match }: { repoId: string; match: (s: string
   const subs = useRepo(repoId, (r) => r.submodules)
   const changes = useRepo(repoId, (r) => r.status?.changes)
   const running = useRepo(repoId, (r) => r.subOp)
-  if (!subs || !subs.settings.on || !subs.list.length) return null
+  if (!subs?.settings.on || !subs.list.length) return null
   const { list, settings } = subs
   const stateOf = (m: Submodule): SubState => {
     if (!m.setUp) return 'not set up'
@@ -1657,7 +1657,7 @@ function SubmoduleSection({ repoId, match }: { repoId: string; match: (s: string
           >
             <Spinner size={12} />
             <span className="min-w-0 flex-1 truncate">
-              {running.phase && running.phase.startsWith('Setting up') ? running.phase : running.label}
+              {running.phase?.startsWith('Setting up') ? running.phase : running.label}
               {running.percent !== undefined ? ` · ${progressAmount(running)}` : ''}
             </span>
             <Button size="sm" variant="ghost" onClick={() => void call('op.cancel', { opId: running.opId })}>

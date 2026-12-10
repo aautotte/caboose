@@ -121,7 +121,7 @@ test('F07-E4 fetching from a server that can’t be reached shows in the status 
 
 test('F06-N1 cancelling the password prompt fails the push cleanly; a wrong password is reported', async () => {
   let attempts = 0
-  const server: Server = createServer((req, res) => {
+  const server: Server = createServer((_req, res) => {
     attempts++
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="e2e"' })
     res.end()

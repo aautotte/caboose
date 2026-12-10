@@ -226,7 +226,12 @@ export function CommitPanel({ repoId, sha }: { repoId: string; sha: string }): R
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <span>{d.parents.length === 0 ? 'First commit' : d.parents.length > 1 ? 'Parents' : 'Parent'}</span>
           {d.parents.map((p) => (
-            <button key={p} onClick={() => act.select(repoId, p)} className="font-mono text-xs text-accent-text hover:underline">
+            <button
+              type="button"
+              key={p}
+              onClick={() => act.select(repoId, p)}
+              className="font-mono text-xs text-accent-text hover:underline"
+            >
               {shortSha(p)}
             </button>
           ))}

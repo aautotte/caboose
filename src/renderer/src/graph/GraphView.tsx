@@ -15,7 +15,6 @@ import {
   FolderPlus,
   GitCompare,
   GitBranch,
-  GitMerge,
   GitPullRequestArrow,
   ListFilter,
   ListOrdered,
@@ -26,7 +25,6 @@ import {
   Tag,
   Trash2,
   Undo,
-  Upload,
   UserPen
 } from 'lucide-react'
 import type { CommitRow, GraphColumn, GraphColumnKey, PullRequest, Ref } from '../../../shared/types'

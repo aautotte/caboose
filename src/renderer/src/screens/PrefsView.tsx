@@ -91,6 +91,7 @@ export function PrefsView({ repoId }: { repoId: string }): React.JSX.Element {
         <nav aria-label="Settings sections" className="hidden w-52 shrink-0 border-r border-border bg-surface p-2 @2xl:block">
           {shownSections.map((s) => (
             <button
+              type="button"
               key={s.id}
               aria-current={active === s.id ? 'true' : undefined}
               onClick={() => document.getElementById(`prefs-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
@@ -893,7 +894,7 @@ function GitHubAccount(): React.JSX.Element {
             <Button size="sm" variant="primary" onClick={() => act.openDialog({ kind: 'githubSignIn' })}>
               Sign in to GitHub…
             </Button>
-            <Button size="sm" onClick={() => void act.useGhCliSignIn()}>
+            <Button size="sm" onClick={() => void act.signInWithGhCli()}>
               Use the gh CLI’s sign-in
             </Button>
           </div>

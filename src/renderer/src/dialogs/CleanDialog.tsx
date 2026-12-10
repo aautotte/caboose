@@ -3,7 +3,7 @@ import type { CleanPreview } from '../../../shared/types'
 import { Button, Checkbox, Dialog } from '@/ui'
 import { call } from '@/lib/api'
 import { plural } from '@/lib/format'
-import { type Dialog as D } from '@/store'
+import type { Dialog as D } from '@/store'
 import * as act from '@/actions'
 
 const close = (): void => act.closeDialog()

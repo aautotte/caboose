@@ -177,7 +177,7 @@ export function ApplyPatchDialog({ d }: { d: Extract<D, { kind: 'applyPatch' }> 
           </ul>
         ) : null}
 
-        {preview && preview.files.length ? (
+        {preview?.files.length ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-muted">Apply it</legend>
             {targets.map((t) => (

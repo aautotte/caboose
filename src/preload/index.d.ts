@@ -1,8 +1,6 @@
 import type { Api, Channel, Events } from '../shared/api'
 import type { Result } from '../shared/types'
 
-export {}
-
 declare global {
   interface Window {
     gc: {

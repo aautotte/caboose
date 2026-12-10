@@ -170,6 +170,7 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
           <RMenu.Root>
             <RMenu.Trigger asChild>
               <button
+                type="button"
                 aria-label="Pull options"
                 className="grid h-9 w-4 place-items-center rounded-md text-muted hover:bg-row-hover hover:text-text"
               >
@@ -233,6 +234,7 @@ export function Toolbar({ repoId }: { repoId: string }): React.JSX.Element {
             <RMenu.Root>
               <RMenu.Trigger asChild>
                 <button
+                  type="button"
                   aria-label="Push to another remote"
                   disabled={!head?.branch || !!busy.push}
                   className="grid h-9 w-4 place-items-center rounded-md text-muted enabled:hover:bg-row-hover enabled:hover:text-text disabled:text-disabled"

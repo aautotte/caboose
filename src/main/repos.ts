@@ -187,7 +187,7 @@ export class Repos {
 
   reorder(repoIds: string[]): void {
     const stmt = this.db.prepare('UPDATE repositories SET tab_order = ?, updated_at = ? WHERE id = ? AND is_open = 1')
-    repoIds.forEach((id, i) => stmt.run(i, now(), id))
+    for (const [i, id] of repoIds.entries()) stmt.run(i, now(), id)
   }
 
   update(repoId: string, patch: { alias?: string | null; isFavorite?: boolean; groupId?: string | null }): RepoSummary {
