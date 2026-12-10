@@ -22,7 +22,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.scripts.json",
     "tokens": "node scripts/tokens.mjs",
     "design": "electron-vite dev -- --view=design",
     "design:shots": "electron-vite build && electron . --view=design --screenshot=docs/screenshots/design",
