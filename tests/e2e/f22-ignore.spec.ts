@@ -65,6 +65,7 @@ test('F22-H2: Shift picks a range; files of one kind offer All *.ext files', asy
 test('F22-H3: a file deep in folders offers each parent folder; names with brackets and spaces are escaped', async () => {
   writeFileSync(join(repo, 'src/gen/out/a.js'), 'a changed\n')
   writeFileSync(join(repo, 'my [draft].md'), 'd\n')
+  await seeEdits(h.page)
   await file(/ a\.js/).click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'Ignore' }).click()
   const sub = h.page.getByRole('menu').last()
