@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { appState, axe, dialog, invoke, launch, makeRepo, openDiffNow, openWip, repoId, seed, type Harness } from './harness'
+import { appState, axe, dialog, invoke, launch, makeRepo, openDiffNow, openWip, repoId, seed, seeEdits, type Harness } from './harness'
 
 let h: Harness
 let repo = ''
@@ -155,6 +155,7 @@ test.describe('profiles and diff controls', () => {
 
   test('F35-H1: hide whitespace changes; blocks can’t be staged while they’re hidden', async () => {
     writeFileSync(join(repo, 'a.txt'), 'one\n    two\nthree changed\n')
+    await seeEdits(h.page)
     const diff = h.page.getByRole('region', { name: 'Changes in a.txt' })
     // The previous test's commit can still be reloading the repository, which puts the graph back: open it again then.
     await expect(async () => {
