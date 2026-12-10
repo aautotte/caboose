@@ -274,8 +274,12 @@ export function MergeTool({ repoId, path }: { repoId: string; path: string }): R
     return (
       <EmptyState
         icon={FileWarning}
-        title={`${splitPath(path).name} is a binary file`}
-        body="Binary files can’t be merged line by line. Keep one whole version."
+        title={file.notUtf8 ? `${splitPath(path).name} isn’t UTF-8 text` : `${splitPath(path).name} is a binary file`}
+        body={
+          file.notUtf8
+            ? 'It uses another encoding (Windows-1252, say). Merged line by line here, its accented characters would be damaged. Keep one whole version, or merge it in your merge tool.'
+            : 'Binary files can’t be merged line by line. Keep one whole version.'
+        }
         actions={
           <>
             <Button onClick={() => void takeAll('ours')}>Keep {labels.ours}</Button>
