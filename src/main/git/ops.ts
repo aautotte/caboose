@@ -105,6 +105,8 @@ const MAX_PATCH_BYTES = 50_000_000
  * both, so undoing it failed. (Not through GIT_LITERAL_PATHSPECS: hooks would inherit it.)
  */
 const lit = (path: string): string => `:(literal)${path}`
+/** How long a command that rewrites the working tree (a switch, a hard reset) may take: far jumps in big repositories. */
+export const SWITCH_TIMEOUT_MS = 30 * 60_000
 /** git's empty tree: what "all changes" are diffed against before the first commit. */
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
@@ -1202,11 +1204,8 @@ export class RepoOps {
    */
   async checkout(ref: string, opId?: string, onProgress?: RunOptions['onProgress']): Promise<void> {
     this.safeRev(ref)
-    // Parallel checkout (one worker per core): on Windows it writes the files of a far jump about a quarter faster.
-    // A repository or user that set checkout.workers keeps its own setting.
-    const [set, local] = await Promise.all([this.tryGit(['config', '--get', 'checkout.workers']), this.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${ref}`])])
-    const workers = set ? [] : ['-c', 'checkout.workers=0']
-    const run = (args: string[]): Promise<string> => this.mut([...workers, 'switch', '--progress', ...args], { opId, onProgress, timeoutMs: 30 * 60_000 })
+    const [workers, local] = await Promise.all([this.checkoutWorkers(), this.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${ref}`])])
+    const run = (args: string[]): Promise<void> => this.switchTo(args, { opId, onProgress, workers })
     if (local) return void (await run([ref]))
     const remote = await this.tryGit(['rev-parse', '-q', '--verify', `refs/remotes/${ref}`])
     if (remote) {
@@ -1217,7 +1216,24 @@ export class RepoOps {
       if (exists) return void (await run([name]))
       return void (await run(['-c', name, '--track', ref]))
     }
-    await this.mut([...workers, 'switch', '--detach', ref])
+    await run(['--detach', ref])
+  }
+
+  /** Parallel checkout (one worker per core): on Windows it writes the files of a far jump about a quarter faster. */
+  private async checkoutWorkers(): Promise<string[]> {
+    // A repository or user that set checkout.workers keeps its own setting.
+    return (await this.tryGit(['config', '--get', 'checkout.workers'])) ? [] : ['-c', 'checkout.workers=0']
+  }
+
+  /**
+   * `git switch` as a far jump in a big repository needs it: parallel checkout, git's progress when there's somewhere to
+   * show it, and half an hour, not the two minutes other commands get. Stopped halfway, a switch leaves the files
+   * half-written. Checking out a tag or commit, undoing a switch and Git Flow's switches all went through the short
+   * limit.
+   */
+  async switchTo(args: string[], o: { opId?: string; onProgress?: RunOptions['onProgress']; workers?: string[] } = {}): Promise<void> {
+    const workers = o.workers ?? (await this.checkoutWorkers())
+    await this.mut([...workers, 'switch', ...(o.onProgress ? ['--progress'] : []), ...args], { opId: o.opId, onProgress: o.onProgress, timeoutMs: SWITCH_TIMEOUT_MS })
   }
 
   async renameBranch(name: string, newName: string): Promise<void> {

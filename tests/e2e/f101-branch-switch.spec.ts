@@ -99,3 +99,18 @@ test('F101-H3 checkout.workers set in the repository is kept', async () => {
   expect(ran.find(isSwitch)!.argv).not.toContain('checkout.workers=0')
   h.git(repo, 'config', '--unset', 'checkout.workers')
 })
+
+test('F101-H4 checking out a commit (detached) and undoing it switch the same way as a branch, with the long time limit', async () => {
+  const far = h.git(repo, 'rev-parse', 'far')
+  const t = Date.now()
+  const r = await invoke(h.page, 'branch.checkout', { repoId: id, ref: far, opId: 'f101-h4-detach' })
+  expect(r.ok).toBe(true)
+  expect(h.git(repo, 'rev-parse', 'HEAD')).toBe(far)
+  const undo = await invoke(h.page, 'undo.undo', { repoId: id })
+  expect(undo.ok).toBe(true)
+  expect(h.git(repo, 'branch', '--show-current')).toBe('main')
+  // Both went through the switch a branch gets (parallel checkout here): no longer a plain switch with two minutes.
+  const switches = (await ranSince(t)).filter(isSwitch)
+  expect(switches.map((e) => e.argv.slice(e.argv.indexOf('switch')).join(' '))).toEqual(['switch --progress --detach ' + far, 'switch main'])
+  for (const e of switches) expect(e.argv).toContain('checkout.workers=0')
+})
