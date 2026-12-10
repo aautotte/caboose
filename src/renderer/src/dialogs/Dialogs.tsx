@@ -117,6 +117,11 @@ function branchNameProblem(name: string, existing: string[]): string | undefined
   if (/\s/.test(name)) return 'Use dashes or slashes instead of spaces.'
   if (/\.\.|[~^:?*[\\]|@\{|^-|\/$|\.lock$|^\/|\/\//.test(name)) return 'That name has characters Git doesn’t allow in branch names.'
   if (existing.includes(name)) return 'A branch with that name already exists.'
+  // git keeps each branch as a file under its folders: "feature" and "feature/x" can't both be there.
+  const inside = existing.find((b) => b.startsWith(`${name}/`))
+  if (inside) return `“${inside}” uses “${name}” as a folder, so it can’t be a branch too.`
+  const above = existing.find((b) => name.startsWith(`${b}/`))
+  if (above) return `“${above}” is a branch, so it can’t be a folder too.`
   return undefined
 }
 

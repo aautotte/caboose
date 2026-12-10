@@ -36,7 +36,15 @@ const MAX_TAIL = 8 * 1024
 // e.g. "Updating files:  45% (58234/129384)" or "Receiving objects:  12% (123/1000), 1.2 MiB | 3 MiB/s".
 const PROGRESS = /^([A-Za-z ]+):\s+(\d+)%(?:\s+\((\d+)\/(\d+)\))?/
 const CLONING = /^Cloning into '(.+)'/
-const LOCKED = /index\.lock|cannot lock ref|could not write index|unable to write new index file/i
+/**
+ * Another git process holding the index or a ref: its lock file is named. Not "cannot lock ref" alone: git says that
+ * too when a branch name clashes with another ("'refs/heads/feature' exists; cannot create 'refs/heads/feature/x'")
+ * or a ref moved, and those were retried for nothing, then reported as another process running.
+ */
+const LOCKED = /index\.lock|\.lock'?: File exists|could not write index|unable to write new index file/i
+/** A branch (tag, remote branch) whose name is a folder of another's, or the other way round. */
+const CLASH = /'refs\/(heads|tags|remotes)\/([^']+)' exists; cannot create 'refs\/(?:heads|tags|remotes)\/([^']+)'/
+const NOUN = { heads: ['branch', 'branches'], tags: ['tag', 'tags'], remotes: ['remote branch', 'remote branches'] } as const
 
 /**
  * Runs the system git. argv arrays only, never a shell. Every call is logged to activity_log.
@@ -247,6 +255,12 @@ function gitError(args: string[], stderr: string, code: number): GcFail {
   }
   if (/Please tell me who you are|unable to auto-detect email|empty ident name/i.test(text)) {
     return new GcFail('git', 'Git needs your name and email before it can commit. Add them in Settings, under “Your name and email”.', text)
+  }
+  const clash = CLASH.exec(text)
+  if (clash) {
+    const [, kind, there, wanted] = clash
+    const [one, many] = NOUN[kind as keyof typeof NOUN]
+    return new GcFail('git', `Can’t create ${one} “${wanted}” while “${there}” exists: one name can’t be both a ${one} and a folder of ${many}. Pick another name, or rename or delete “${there}” first.`, text)
   }
   if (LOCKED.test(text)) {
     return new GcFail('busy', 'Another Git process is running in this repository. Try again in a moment.', text)
