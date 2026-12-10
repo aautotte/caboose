@@ -4,6 +4,7 @@ import { test, expect, _electron as electron, type ElectronApplication, type Pag
 import { execFileSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { seeEdits } from './harness'
 
 const app = resolve(__dirname, '..', '..')
 const seed = join(app, '.seed')
@@ -53,6 +54,7 @@ test('undo a commit keeps the changes staged, redo puts it back', async () => {
   const before = git('demo', 'rev-parse', 'HEAD')
   await page.getByRole('tab', { name: 'demo' }).click()
   execFileSync(process.execPath, ['-e', `require('fs').appendFileSync(${JSON.stringify(join(seed, 'demo', 'README.md'))}, '\\nUndo test.\\n')`])
+  await seeEdits(page)
   await page.getByRole('row', { name: /Uncommitted changes/ }).click()
   await page.getByRole('button', { name: 'Stage all', exact: true }).click()
   await expect.poll(() => git('demo', 'diff', '--cached', '--name-only')).toContain('README.md')
@@ -71,6 +73,7 @@ test('undo a commit keeps the changes staged, redo puts it back', async () => {
 
 test('discard is undoable', async () => {
   execFileSync(process.execPath, ['-e', `require('fs').writeFileSync(${JSON.stringify(join(seed, 'demo', 'scratch.txt'))}, 'temp')`])
+  await seeEdits(page)
   await page.getByRole('row', { name: /Uncommitted changes/ }).click()
   await page.getByRole('button', { name: 'Discard all changes' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click()

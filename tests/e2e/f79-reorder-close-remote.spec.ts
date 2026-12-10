@@ -51,6 +51,20 @@ const tablist = () => h.page.getByRole('tablist', { name: 'Open repositories' })
 const tab = (name: string) => tablist().getByRole('tab', { name, exact: true })
 const tabNames = async (): Promise<string[]> => (await tablist().getByRole('tab').allTextContents()).filter(Boolean)
 
+/** Where `l` is once it has stopped moving: the tabs settle their widths while the repositories open. */
+async function settledBox(l: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  let last = ''
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await l.boundingBox())
+      const same = now === last
+      last = now
+      return same
+    }, { intervals: [150] })
+    .toBe(true)
+  return JSON.parse(last)
+}
+
 /** Presses on `from`, moves the pointer in small steps to `x`/`y` (absolute), and lets go, or presses Esc first. */
 async function drag(from: Locator, to: { x?: number; y?: number }, opts: { escape?: boolean } = {}): Promise<void> {
   const b = (await from.boundingBox())!
@@ -66,7 +80,7 @@ async function drag(from: Locator, to: { x?: number; y?: number }, opts: { escap
 test('F79-H1: dragging a tab past the middle of another moves it there; a short wobble is still a click; Esc puts it back', async () => {
   await expect.poll(tabNames).toEqual(['ta', 'tb', 'tc', 'tr'])
   // A press that moves a couple of pixels is a click: it opens the tab and moves nothing.
-  const b = (await tab('tc').boundingBox())!
+  const b = await settledBox(tab('tc'))
   await h.page.mouse.move(b.x + 20, b.y + b.height / 2)
   await h.page.mouse.down()
   await h.page.mouse.move(b.x + 23, b.y + b.height / 2)
