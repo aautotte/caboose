@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { axe, commitRow, dialog, gitIn, grid, launch, makeRepo, openWip, seed, toGraph, type Harness } from './harness'
+import { axe, commitRow, dialog, gitIn, grid, invoke, launch, makeRepo, openWip, seed, toGraph, type Harness } from './harness'
 
 let h: Harness
 const repo = join(seed, 'commands')
@@ -245,4 +245,19 @@ test('F78-H8: deleting a command takes its shortcut too, and Put it back returns
   await dialog(h.page).getByRole('button', { name: 'Save' }).click()
   await expect(commandsList().getByRole('listitem').nth(2)).toContainText('Tip of the branch')
   await expect(keysOf('Tip of the branch')).toHaveText('AltT')
+})
+
+test('F78-E9: sixty long commands are all saved, and still there after a restart', async () => {
+  // Each command is one setting entry; at 10,000 characters (about 45 commands, or a few long ones) every edit after
+  // that was refused without a word, and lost at the next start.
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: `bulk-${i}`, name: `Bulk ${i}`, command: `log --oneline ${'-n1 '.repeat(900)}`, confirm: false, output: false }))
+  const r = await invoke(h.page, 'prefs.set', { key: 'customCommands', value: many })
+  expect(r.ok).toBe(true)
+  h.expectClean()
+  await h.close()
+  h = await launch('commands', { open: [repo], reseed: false, keepUserData: true })
+  await h.page.getByRole('tab', { name: 'commands', exact: true }).click()
+  await grid(h.page).waitFor()
+  const kept = await h.page.evaluate(() => (window as unknown as { __gcState: () => { prefs: { customCommands: Array<{ id: string }> } } }).__gcState().prefs.customCommands.length)
+  expect(kept).toBe(60)
 })
