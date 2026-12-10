@@ -219,7 +219,9 @@ test.describe('graphics fallback', () => {
     let g = await launch('gpu', { open: [] })
     try {
       const before = await invoke<{ enabled: boolean }>(g.page, 'gpu.get', {})
-      test.skip(!before.ok || !before.value.enabled, 'no graphics acceleration on this machine to fall back from')
+      // A virtual display (xvfb on a Linux runner) draws in software even with acceleration on: nothing to fall back from.
+      const compositing = await g.electronApp.evaluate(({ app }) => String(app.getGPUFeatureStatus().gpu_compositing))
+      test.skip(!before.ok || !before.value.enabled || !compositing.startsWith('enabled'), 'no graphics acceleration on this machine to fall back from')
       // Chromium's own debug page makes the GPU process crash on purpose.
       await g.electronApp.evaluate(({ BrowserWindow }) => {
         const w = new BrowserWindow({ show: false })
