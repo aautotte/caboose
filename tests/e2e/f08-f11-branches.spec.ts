@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dialog, gitIn, grid, launch, openDiffNow, repoId, makeRepo, menu, openWip, seed, toGraph, writeAndCommit, type Harness } from './harness'
+import { dialog, gitIn, grid, invoke, launch, openDiffNow, repoId, makeRepo, menu, openWip, seed, toGraph, writeAndCommit, type Harness } from './harness'
 
 let h: Harness
 let repo = ''
@@ -91,6 +91,27 @@ test('F08-E4 accented branch names work', async () => {
   await dialog(h.page).getByRole('button', { name: 'Create branch' }).click()
   await expect.poll(head).toBe('feature/café')
   h.git(repo, 'switch', '-q', 'main')
+})
+
+test('F08-E6 a name that clashes with a folder of branches says so, instead of “another Git process is running”', async () => {
+  // The dialog says it before anything is tried (feature/new-thing and feature/café exist).
+  await grid(h.page).focus()
+  await h.page.keyboard.press('Control+b')
+  await dialog(h.page).getByLabel('Branch name').fill('feature')
+  await expect(dialog(h.page).getByText(/^“feature\/.+” uses “feature” as a folder, so it can’t be a branch too\.$/)).toBeVisible()
+  await expect(dialog(h.page).getByRole('button', { name: 'Create branch' })).toBeDisabled()
+  await dialog(h.page).getByLabel('Branch name').fill('main/hotfix')
+  await expect(dialog(h.page).getByText('“main” is a branch, so it can’t be a folder too.')).toBeVisible()
+  await h.page.keyboard.press('Escape')
+  // Where git finds it (a rename, a tag, Git Flow, a fetch): its reason, tried once. It was taken for another
+  // process holding a lock, tried four times, and reported as that.
+  const id = await repoId(h.page, repo)
+  const t = Date.now()
+  const r = await invoke(h.page, 'branch.create', { repoId: id, name: 'feature', at: 'main', checkout: false })
+  expect(r.ok).toBe(false)
+  if (!r.ok) expect(r.error.message).toMatch(/^Can’t create branch “feature” while “feature\/.+” exists: one name can’t be both a branch and a folder of branches\./)
+  const ran = await invoke<Array<{ argv: string[]; repoId: string; startedAt: number }>>(h.page, 'activity.list', { limit: 200 })
+  if (ran.ok) expect(ran.value.filter((e) => e.repoId === id && e.startedAt >= t && e.argv.includes('branch') && e.argv.includes('feature'))).toHaveLength(1)
 })
 
 test('F08-E3 switching branches with local changes in the way keeps them and explains', async () => {
