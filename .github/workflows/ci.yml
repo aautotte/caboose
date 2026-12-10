@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,7 +36,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # GitHub has few macOS runners, and a shard left waiting for one is cancelled: pull requests run on Windows
+        # and Linux, and macOS runs on main, nightly and by hand.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "macos-latest", "ubuntu-latest"]') }}
         # Playwright splits by spec file; four shards keep each job near a quarter of the ~24 min suite.
         shard: [1, 2, 3, 4]
     steps:
