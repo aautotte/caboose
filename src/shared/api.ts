@@ -1,4 +1,4 @@
-// The IPC contract. Every channel: input and output types. Main validates inputs with zod (main/ipc/schemas.ts).
+// The IPC contract. Every channel: input and output types. Main validates inputs with zod (main/ipc/index.ts).
 import type {
   ActivityEntry,
   DeviceCode,
