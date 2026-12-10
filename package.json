@@ -23,6 +23,8 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.scripts.json",
+    "lint": "biome check",
+    "format": "biome format --write",
     "tokens": "node scripts/tokens.mjs",
     "design": "electron-vite dev -- --view=design",
     "design:shots": "electron-vite build && electron . --view=design --screenshot=docs/screenshots/design",
@@ -48,6 +50,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
