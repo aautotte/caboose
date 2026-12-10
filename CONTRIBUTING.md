@@ -19,6 +19,7 @@ If `npm run dev` fails to start, see [Troubleshooting](README.md#troubleshooting
 
 ```bash
 npm run typecheck
+npm run lint       # Biome: lint rules and formatting; `npm run format` fixes the formatting
 npm run e2e
 ```
 

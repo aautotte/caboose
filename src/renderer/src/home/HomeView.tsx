@@ -113,6 +113,7 @@ function ActionCard({
 }): React.JSX.Element {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-keyshortcuts={shortcut}
       className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-left hover:border-border-input hover:bg-row-hover"
@@ -236,6 +237,7 @@ function RepoRow({ r, groups, onChange }: { r: RepoSummary; groups: RepoGroup[];
       <li className="group flex items-center gap-3 border-b border-border bg-surface px-3 py-2 last:border-b-0 hover:bg-row-hover">
         <FolderGit2 size={18} aria-hidden className={cn('shrink-0', r.missing ? 'text-disabled' : 'text-muted')} />
         <button
+          type="button"
           disabled={r.missing}
           onClick={() => void act.openRepo(r.path)}
           className="flex min-w-0 flex-1 flex-col text-left disabled:cursor-not-allowed"

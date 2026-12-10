@@ -336,7 +336,7 @@ export class Watcher {
         this.firstSeen.delete(repoId)
         this.files.delete(repoId)
         this.timers.delete(repoId)
-        if (!set || !set.size) return
+        if (!set?.size) return
         // Only files changed, all of them ignored: nothing to show.
         if (set.size === 1 && set.has('worktree') && files) {
           void this.allIgnored(repoId, files).then((ignored) => {

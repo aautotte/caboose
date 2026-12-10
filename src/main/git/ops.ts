@@ -2566,7 +2566,7 @@ export class RepoOps {
 
   async cherryPick(shas: string[]): Promise<OpResult> {
     if (!shas.length) throw invalid('Pick at least one commit.')
-    shas.forEach((s) => this.safeRev(s))
+    for (const s of shas) this.safeRev(s)
     try {
       await this.mut(['cherry-pick', ...shas])
       return { result: 'ok' }

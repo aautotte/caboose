@@ -36,6 +36,7 @@ export function StatusBar({ repoId }: { repoId: string }): React.JSX.Element {
         <span>Not on any remote yet</span>
       ) : null}
       <button
+        type="button"
         onClick={() => void act.fetchAll(repoId)}
         className={fetchFailed ? 'flex items-center gap-1 text-warning hover:underline' : 'hover:text-text hover:underline'}
       >
@@ -49,7 +50,7 @@ export function StatusBar({ repoId }: { repoId: string }): React.JSX.Element {
           {op.total ? ` ${op.step}/${op.total}` : ''}
         </span>
       ) : null}
-      <button onClick={() => act.openLog()} className="hover:text-text hover:underline">
+      <button type="button" onClick={() => act.openLog()} className="hover:text-text hover:underline">
         Git log
       </button>
     </footer>

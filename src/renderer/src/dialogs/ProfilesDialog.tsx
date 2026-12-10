@@ -4,7 +4,7 @@ import type { Profile, SshKey } from '../../../shared/types'
 import { Button, Dialog, Field, Select, TextInput } from '@/ui'
 import { cn } from '@/ui/cn'
 import { call } from '@/lib/api'
-import { type Dialog as D } from '@/store'
+import type { Dialog as D } from '@/store'
 import * as act from '@/actions'
 import { toast } from '@/ui/toastBus'
 

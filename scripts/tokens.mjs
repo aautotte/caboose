@@ -24,7 +24,9 @@ function fixed(t) {
   for (const [k, v] of Object.entries(t.type)) {
     lines.push(`--gc-text-${k}: ${v.size}px;`, `--gc-text-${k}--line-height: ${v.line}px;`, `--gc-text-${k}--font-weight: ${v.weight};`)
   }
-  t.space.forEach((v, i) => lines.push(`--gc-space-${i}: ${v}px;`))
+  t.space.forEach((v, i) => {
+    lines.push(`--gc-space-${i}: ${v}px;`)
+  })
   for (const [k, v] of Object.entries(t.radius)) lines.push(`--gc-radius-${k}: ${v}px;`)
   for (const [k, v] of Object.entries(t.motion)) lines.push(`--gc-motion-${k}: ${v};`)
   for (const [k, v] of Object.entries(t.layout)) lines.push(`--gc-${k}: ${v}px;`)

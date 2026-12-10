@@ -309,7 +309,7 @@ async function readStatus(repoId: string): Promise<void> {
     const r = useApp.getState().repos[repoId]
     const dirty = status.changes.length > 0
     // The graph's top row comes and goes with uncommitted changes; the lanes have to move with it.
-    if (r && r.layout && dirty !== (r.status?.changes.length ?? 0) > 0) {
+    if (r?.layout && dirty !== (r.status?.changes.length ?? 0) > 0) {
       const commits = r.commits
       const layout = await layoutFor(commits, dirty, r.refs, r.refView.pinned, !!graphFilter(r))
       if (!isLatest(statusSeq, repoId, seq) || useApp.getState().repos[repoId]?.commits !== commits) return
@@ -779,7 +779,7 @@ async function readRepo(repoId: string, opts: { keepSelection?: boolean }): Prom
 
 export async function loadMore(repoId: string): Promise<void> {
   const r = useApp.getState().repos[repoId]
-  if (!r || !r.hasMore || r.loading) return
+  if (!r?.hasMore || r.loading) return
   patchRepo(repoId, { loading: true })
   const skip = r.commits.filter((c) => c.kind === 'commit').length
   const filter = graphFilter(r)
@@ -1123,7 +1123,7 @@ export function patchProblem(repoId: string, sha: string): string | null {
   const commits = useApp.getState().repos[repoId]?.commits ?? []
   const parents = commits.find((c) => c.sha === sha)?.parents
   if (!headLine(repoId).includes(sha)) return 'Only commits on the checked-out branch’s own line can be changed.'
-  if (!parents || parents.length !== 1)
+  if (parents?.length !== 1)
     return parents?.length ? 'Merge commits can’t be changed here.' : 'The very first commit can’t be changed here.'
   if (mergeAbove(repoId, sha)) return 'There’s a merge commit after this one on the branch, and rewriting would flatten it.'
   return null
@@ -3135,7 +3135,7 @@ export function signedInToGitHub(user: GitHubUser): void {
   reloadAllPulls()
 }
 
-export async function useGhCliSignIn(): Promise<void> {
+export async function signInWithGhCli(): Promise<void> {
   const user = await attempt(() => call('github.useGhCli', {}), 'Couldn’t use the gh CLI’s sign-in')
   if (user) signedInToGitHub(user)
 }
