@@ -94,9 +94,19 @@ export async function launch(
   }
 }
 
-/** GitHub's Windows runners have a 1024x768 screen, which caps the window there; tests run at that size everywhere. */
+/**
+ * GitHub's Windows runners have a 1024x768 screen, which caps the window there; tests run at that size everywhere.
+ * The macOS runner's screen is 1024x768 too, but a window there has to fit below the menu bar and above the Dock:
+ * one that ran past them had its menus and dialogs placed off screen. There it fills that area instead.
+ */
 export async function ciSize(electronApp: ElectronApplication): Promise<void> {
-  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1024, 768))
+  await electronApp.evaluate(({ BrowserWindow, screen }) => {
+    const w = BrowserWindow.getAllWindows()[0]
+    if (!w) return
+    const area = screen.getPrimaryDisplay().workArea
+    if (process.platform === 'darwin') w.setBounds({ x: area.x, y: area.y, width: Math.min(1024, area.width), height: Math.min(768, area.height) })
+    else w.setSize(1024, 768)
+  })
   // Without a window manager (xvfb on Linux) the new size lands a moment later: wait for the page to have it, so
   // a test doesn't measure something before it moves.
   const page = await electronApp.firstWindow()
@@ -106,9 +116,6 @@ export async function ciSize(electronApp: ElectronApplication): Promise<void> {
       return width > 0 && (await page.evaluate(() => window.innerWidth)) === width
     })
     .toBe(true)
-  // DEBUG(ci): the screen and window the runner gives us.
-  if (process.env.CI)
-    console.log('DEBUG size', JSON.stringify(await electronApp.evaluate(({ BrowserWindow, screen }) => ({ work: screen.getPrimaryDisplay().workAreaSize, size: screen.getPrimaryDisplay().size, scale: screen.getPrimaryDisplay().scaleFactor, win: BrowserWindow.getAllWindows()[0]?.getSize(), content: BrowserWindow.getAllWindows()[0]?.getContentSize() }))))
 }
 
 export interface AxeIssue {
