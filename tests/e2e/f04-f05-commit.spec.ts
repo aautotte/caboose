@@ -1,7 +1,7 @@
 // F04 stage everything and commit, F05 stage part of a file: edge and negative cases.
 // (The happy paths are in slice.spec.ts and features.spec.ts.)
 import { test, expect } from '@playwright/test'
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { commitRow, demo, grid, invoke, launch, makeRepo, openWip, repoId, type Harness } from './harness'
 
@@ -169,6 +169,39 @@ test('F04-E10 the next message, typed right after committing, is kept', async ()
   await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
   await commitButton().click()
   await expect.poll(h.gitOr(demo, 'log', '-1', '--format=%s')).toBe('Typed straight away')
+})
+
+test('F04-E13 the changes, picked again while a commit runs, stay open for the next message', async () => {
+  // A hook that holds the commit, so the click lands while git is still committing.
+  const hook = join(demo, '.git', 'hooks', 'pre-commit')
+  writeFileSync(hook, '#!/bin/sh\nsleep 2\n', { mode: 0o755 })
+  writeFileSync(join(demo, 'slow.txt'), 'slow\n')
+  await openWip(h.page)
+  await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
+  await expect.poll(h.gitOr(demo, 'diff', '--cached', '--name-only')).toBe('slow.txt')
+  await h.page.getByLabel('Commit summary').fill('Held by the hook')
+  // A file for the next commit, so the changes row is still there afterwards.
+  writeFileSync(join(demo, 'next.txt'), 'next\n')
+  await expect(h.page.getByRole('heading', { name: 'Not staged · 1' })).toBeVisible()
+  await commitButton().click()
+  await h.page.getByRole('row', { name: /Uncommitted changes/ }).click()
+  // The panel must not close and open again when the commit ends: a message typed in that moment was lost.
+  await h.page.evaluate(() => {
+    const w = window as unknown as { summaryGone: boolean }
+    w.summaryGone = false
+    new MutationObserver(() => {
+      if (!document.getElementById('commit-summary')) w.summaryGone = true
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await expect.poll(h.gitOr(demo, 'log', '-1', '--format=%s'), { timeout: 15_000 }).toBe('Held by the hook')
+  await h.page.getByLabel('Commit summary').fill('The next one')
+  await h.page.waitForTimeout(1500)
+  await expect(h.page.getByLabel('Commit summary')).toHaveValue('The next one')
+  expect(await h.page.evaluate(() => (window as unknown as { summaryGone: boolean }).summaryGone)).toBe(false)
+  rmSync(hook)
+  await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
+  await commitButton().click()
+  await expect.poll(h.gitOr(demo, 'log', '-1', '--format=%s')).toBe('The next one')
 })
 
 test('F04-E8 commit and push on a branch with no upstream asks to publish it', async () => {
