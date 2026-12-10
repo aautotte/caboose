@@ -47,6 +47,37 @@ test('F04-E3 a failing pre-commit hook leaves nothing committed and keeps the me
   await expect(h.page.getByLabel('Commit summary')).toHaveValue('Blocked by the hook')
 })
 
+test('F04-E11 a hook that explains itself over several lines: Show details shows all of it', async () => {
+  const hook = join(demo, '.git', 'hooks', 'pre-commit')
+  const before = readFileSync(hook, 'utf8')
+  // As pre-commit prints a failed check (on stdout: git passes it on as stderr), with a colour a terminal would show.
+  writeFileSync(
+    hook,
+    '#!/bin/sh\necho "cz check commit message..........................Failed"\necho "- hook id: cz-check"\necho "- exit code: 14"\necho\nprintf \'\\033[31mcommit validation: failed!\\033[0m\\n\'\necho "  type-empty: type may not be empty"\nexit 14\n'
+  )
+  chmodSync(hook, 0o755)
+  try {
+    await h.page.getByLabel('Commit summary').fill('Blocked with a long story')
+    await commitButton().click()
+    // The toast says which check failed, in one line…
+    const toast = h.page.getByRole('region', { name: /Notifications/ }).getByRole('listitem').filter({ hasText: 'Cz check commit message: Failed' })
+    await expect(toast).toBeVisible()
+    // …and Show details has the rest.
+    await toast.getByRole('button', { name: 'Show details' }).click()
+    const dialog = h.page.getByRole('dialog', { name: 'Commit failed' })
+    const text = await dialog.getByLabel('Error details').innerText()
+    for (const line of ['- hook id: cz-check', '- exit code: 14', 'commit validation: failed!', 'type-empty: type may not be empty']) expect(text).toContain(line)
+    expect(text).not.toContain('\u001b')
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+    await expect(dialog).toBeHidden()
+    await expect(h.page.getByLabel('Commit summary')).toHaveValue('Blocked with a long story')
+  } finally {
+    writeFileSync(hook, before)
+    // What F04-E4 commits next.
+    await h.page.getByLabel('Commit summary').fill('Blocked by the hook')
+  }
+})
+
 test('F04-E4 skip hooks commits despite the hook', async () => {
   await h.page.getByRole('checkbox', { name: 'Skip hooks' }).click()
   await commitButton().click()
