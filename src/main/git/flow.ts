@@ -63,7 +63,7 @@ export async function flowStart(o: RepoOps, kind: FlowKind, name: string): Promi
     const open = (await o.tryGit(['for-each-ref', '--format=%(refname:short)', `refs/heads/${c.prefix[kind]}`]))?.trim()
     if (open) throw invalid(`Finish ${open.split('\n')[0]} first: Git Flow has one ${kind} at a time.`)
   }
-  await o.mut(['switch', '-c', branch, base])
+  await o.switchTo(['-c', branch, base])
   return branch
 }
 
@@ -83,7 +83,7 @@ export async function flowFinish(o: RepoOps, kind: FlowKind, name: string, opts:
   const done: FlowFinished = { merged: [], tag: null, deleted: false }
   const mergeInto = async (target: string): Promise<void> => {
     if ((await o.tryGit(['merge-base', '--is-ancestor', branch, target])) !== null) return
-    await o.mut(['switch', target])
+    await o.switchTo([target])
     try {
       await o.mut(['merge', '--no-ff', '--no-edit', '-m', `Merge branch '${branch}' into ${target}`, branch])
     } catch (e) {
@@ -105,7 +105,7 @@ export async function flowFinish(o: RepoOps, kind: FlowKind, name: string, opts:
     }
     await mergeInto(c.develop)
   }
-  if ((await o.status()).branch !== c.develop) await o.mut(['switch', c.develop])
+  if ((await o.status()).branch !== c.develop) await o.switchTo([c.develop])
   if (!opts.keep) {
     try {
       await o.mut(['branch', '-d', branch])

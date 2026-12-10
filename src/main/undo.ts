@@ -2,7 +2,7 @@ import type { Remote, ResetMode, UndoPeek } from '../shared/types'
 import type { Db } from './db'
 import { now, uuid } from './db'
 import { GcFail } from './errors'
-import { UNDO_REFS, type RepoOps } from './git/ops'
+import { SWITCH_TIMEOUT_MS, UNDO_REFS, type RepoOps } from './git/ops'
 
 export type UndoType =
   | 'checkout'
@@ -192,8 +192,8 @@ export class UndoStack {
       }
       case 'checkout': {
         if (cur.sha !== from.sha || cur.branch !== from.branch) throw moved()
-        if (to.branch) await ops.mut(['switch', to.branch])
-        else if (to.sha) await ops.mut(['switch', '--detach', to.sha])
+        if (to.branch) await ops.switchTo([to.branch])
+        else if (to.sha) await ops.switchTo(['--detach', to.sha])
         return after
       }
       case 'branch_delete': {
@@ -343,8 +343,8 @@ export class UndoStack {
         }
         // Stacked branches the rebase moved along: each must still be where it left them.
         for (const t of from.tips ?? []) if ((await ops.tryGit(['rev-parse', '-q', '--verify', `refs/heads/${t.name}`]))?.trim() !== t.sha) throw moved()
-        if (to.branch && to.branch !== cur.branch) await ops.mut(['switch', to.branch])
-        await ops.mut(['reset', '-q', '--hard', to.sha!])
+        if (to.branch && to.branch !== cur.branch) await ops.switchTo([to.branch])
+        await ops.mut(['reset', '-q', '--hard', to.sha!], { timeoutMs: SWITCH_TIMEOUT_MS })
         for (const t of to.tips ?? []) await ops.mut(['update-ref', `refs/heads/${t.name}`, t.sha])
         return after
       }
