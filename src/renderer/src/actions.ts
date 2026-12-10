@@ -1260,12 +1260,16 @@ async function runCheckout(repoId: string, ref: string): Promise<void> {
   const done = (): void => patchRepo(repoId, (r) => ({ busy: { ...r.busy, checkout: undefined }, progress: null }))
   try {
     await call('branch.checkout', { repoId, ref, opId: newOpId() })
-    // The branch it's on, as soon as git is done: reading the status and the graph can take a while longer on a big
-    // repository, and the dot stayed on the old branch all that time. The commits shown don't change with a switch.
+    // Everything is read again straight away: the watcher's own refresh for the switch comes a moment later, and if
+    // this one hadn't started by then, the repository was read twice.
+    const loading = loadRepo(repoId, { keepSelection: true })
+    // Meanwhile the branch it's on, as soon as git is done: reading the status and the graph can take a while longer on
+    // a big repository, and the dot stayed on the old branch all that time. The commits shown don't change with a switch.
     const refs = await call('refs.list', { repoId }).catch(() => null)
-    if (refs) patchRepo(repoId, { refs })
+    if (refs && loads.has(repoId)) patchRepo(repoId, { refs })
     done()
     toast({ tone: 'success', title: `Switched to ${refLabel(ref)}` })
+    return loading
   } catch (err) {
     done()
     // A worktree made a moment ago (in a terminal, say) that the list here doesn't show yet.
@@ -1273,9 +1277,7 @@ async function runCheckout(repoId: string, ref: string): Promise<void> {
     await loadRepo(repoId, { keepSelection: true })
     if (m) return checkedOutElsewhere(repoId, m[1], { path: m[2], missing: !(await call('worktrees.list', { repoId }).catch(() => [])).some((w) => w.branch === m[1] && !w.missing) })
     fail(err, `Couldn’t switch to ${refLabel(ref)}`)
-    return
   }
-  await loadRepo(repoId, { keepSelection: true })
 }
 
 export async function createBranch(repoId: string, name: string, at: string, checkoutAfter: boolean): Promise<boolean> {
