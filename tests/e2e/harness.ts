@@ -97,6 +97,15 @@ export async function launch(
 /** GitHub's Windows runners have a 1024x768 screen, which caps the window there; tests run at that size everywhere. */
 export async function ciSize(electronApp: ElectronApplication): Promise<void> {
   await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1024, 768))
+  // Without a window manager (xvfb on Linux) the new size lands a moment later: wait for the page to have it, so
+  // a test doesn't measure something before it moves.
+  const page = await electronApp.firstWindow()
+  await expect
+    .poll(async () => {
+      const [width] = await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getContentSize() ?? [0])
+      return width > 0 && (await page.evaluate(() => window.innerWidth)) === width
+    })
+    .toBe(true)
 }
 
 export interface AxeIssue {
@@ -144,8 +153,17 @@ export async function toGraph(page: Page): Promise<void> {
   await grid(page).waitFor()
 }
 
+/**
+ * Shows files a test wrote itself. On Linux the app watches only git's own folders (see src/main/watch.ts), so an
+ * edit shows when the window gets the focus back, as it would after switching from an editor.
+ */
+export async function seeEdits(page: Page): Promise<void> {
+  if (process.platform === 'linux') await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+}
+
 export async function openWip(page: Page): Promise<void> {
   await toGraph(page)
+  await seeEdits(page)
   await page.getByRole('row', { name: /Uncommitted changes/ }).click()
 }
 

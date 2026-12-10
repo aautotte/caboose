@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dialog, gitIn, launch, makeRepo, seed, type Harness } from './harness'
+import { dialog, gitIn, launch, makeRepo, seed, seeEdits, type Harness } from './harness'
 
 let h: Harness
 const parent = join(seed, 'fol-parent')
@@ -109,6 +109,7 @@ test('F46-H15: a submodule with changes inside: the checkout asks first, and the
   // c was set up before, so it comes back with the branch.
   await expect.poll(at('c')).toBe(commitOf('c', 'main~2'))
   rmSync(join(lib('a'), 'mine.txt'))
+  await seeEdits(h.page)
   // Once the app has seen the file go, libs/a is only out of step, and can be updated.
   await expect(row('a')).toHaveAccessibleName('libs/a, out of step')
   await pick(row('a'), 'Update to the expected commit')

@@ -69,7 +69,7 @@ test('F64-H4: swap puts the other side first', async () => {
 
 test('F64-H5: two commits picked in the graph compare from the older to the newer; the palette asks for any two', async () => {
   await commitRow(h.page, 'Change b').click()
-  await commitRow(h.page, 'Start').click({ modifiers: ['Control'] })
+  await commitRow(h.page, 'Start').click({ modifiers: ['ControlOrMeta'] })
   await h.page.getByRole('region', { name: 'Details' }).getByRole('button', { name: 'Compare these two' }).click()
   await expect(view().getByRole('status', { name: 'Comparison summary' })).toHaveText(/has 1 commit .* doesn’t; .* has 0 commits/)
   await expect(files('Different').getByText('b.txt', { exact: true })).toBeVisible()

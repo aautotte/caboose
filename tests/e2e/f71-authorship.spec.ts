@@ -71,7 +71,7 @@ test('F71-H3: Add co-author adds the trailer; on two commits, one that has it al
   // The rewritten commit is selected right after: pick the two once it is.
   await expect(commitRow(h.page, 'Add c')).toHaveAttribute('aria-selected', 'true')
   await commitRow(h.page, 'Add c').click()
-  await commitRow(h.page, 'Add b').click({ modifiers: ['Control'] })
+  await commitRow(h.page, 'Add b').click({ modifiers: ['ControlOrMeta'] })
   await subMenu(h.page, commitRow(h.page, 'Add b'), 'Author', 'Add co-author…')
   await dialog(h.page).getByRole('combobox', { name: 'Co-author' }).fill('Kim <kim@example.com>')
   await dialog(h.page).getByRole('button', { name: 'Add co-author' }).click()

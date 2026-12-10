@@ -37,7 +37,7 @@ test('F22-H1: Ctrl-click two new files, then Ignore › These 2 files adds a lin
   writeFileSync(join(repo, 'keep.txt'), 'k\n')
   await openWip(h.page)
   await file(/a\.log/).click()
-  await file(/notes\.txt/).click({ modifiers: ['Control'] })
+  await file(/notes\.txt/).click({ modifiers: ['ControlOrMeta'] })
   await expect(h.page.getByRole('heading', { name: /Not staged/ })).toContainText('2 selected')
   await expect(file(/a\.log/)).toHaveAttribute('aria-selected', 'true')
   await expect(file(/keep\.txt/)).toHaveAttribute('aria-selected', 'false')

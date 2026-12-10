@@ -152,8 +152,8 @@ test('F38-H4: a tag on a commit has the same menu in the graph', async () => {
   const row = h.page.getByRole('grid', { name: 'Commit history' }).getByRole('row', { name: /v1\.0/ }).first()
   await row.click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'v1.0' }).click()
-  await h.page.getByRole('menuitem', { name: 'Push tag to' }).click()
-  // Two submenus deep: in a small window the last one can open over its parent, so pick from the keyboard.
+  // Two submenus deep: in a small window each can open over its parent, so go on from the keyboard.
+  await h.page.getByRole('menuitem', { name: 'Push tag to' }).press('Enter')
   await h.page.getByRole('menu').last().getByRole('menuitem', { name: 'origin', exact: true }).press('Enter')
   await expect(toasts().getByText('Pushed tag v1.0 to origin', { exact: true })).toBeVisible()
   expect(tagOn(origin, 'v1.0')).toBe('v1.0')

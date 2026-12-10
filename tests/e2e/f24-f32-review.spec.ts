@@ -65,7 +65,7 @@ test('F24-H1 Ctrl and Shift-click select several commits; Esc goes back to one',
   await row('Add c').click({ modifiers: ['Shift'] })
   await expect(details().getByRole('heading', { name: '3 commits selected' })).toBeVisible()
   await expect(grid(h.page).locator('[role=row][aria-selected=true]')).toHaveCount(3)
-  await row('Add d').click({ modifiers: ['Control'] })
+  await row('Add d').click({ modifiers: ['ControlOrMeta'] })
   await expect(details().getByRole('heading', { name: '2 commits selected' })).toBeVisible()
   await expect(row('Add d')).toHaveAttribute('aria-selected', 'false')
   await grid(h.page).press('Escape')
@@ -86,7 +86,7 @@ test('F24-E1 Shift+arrows grow the selection from the keyboard', async () => {
 
 test('F25-E1 commits that are not side by side cannot be squashed, and the panel says why', async () => {
   await row('Add e').click()
-  await row('Add c').click({ modifiers: ['Control'] })
+  await row('Add c').click({ modifiers: ['ControlOrMeta'] })
   await expect(details().getByRole('button', { name: 'Squash into one…' })).toBeDisabled()
   await expect(details()).toContainText('Pick commits that sit next to each other.')
   await grid(h.page).press('Escape')

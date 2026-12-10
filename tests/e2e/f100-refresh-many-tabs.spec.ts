@@ -68,6 +68,7 @@ test('F100-H1 a commit and an edit in a tab not on screen read nothing until it 
 })
 
 test('F100-H2 files written under an ignored folder are not read; a change next to them is', async () => {
+  test.skip(process.platform === 'linux', 'On Linux the app watches only git’s own folders (src/main/watch.ts).')
   await ranSince(Date.now(), shownId)
   const t = Date.now()
   mkdirSync(join(shown, 'out'), { recursive: true })

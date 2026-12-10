@@ -4,7 +4,7 @@ import { test, expect, _electron as electron, type ElectronApplication, type Pag
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { ciSize } from './harness'
+import { ciSize, seeEdits } from './harness'
 
 const app = resolve(__dirname, '..', '..')
 const seed = join(app, '.seed')
@@ -211,6 +211,7 @@ test('open a file in the editor command from Settings', async () => {
   await toGraph()
   // The signing test committed everything; make a change to open.
   writeFileSync(join(demo, 'README.md'), '# skycast\n\nEdited for the editor test.\n')
+  await seeEdits(page)
   await page.getByRole('row', { name: /Uncommitted changes/ }).click()
   await menu(page.getByRole('listbox', { name: /Not staged/ }).getByRole('option', { name: /README\.md/ }), 'Open in editor')
   await expect.poll(() => existsSync(marker(join(demo, 'README.md')))).toBe(true)

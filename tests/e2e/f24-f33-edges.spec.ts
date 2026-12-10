@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { axe, dialog, gitIn, grid, launch, makeRepo, menu, openWip, seed, toGraph, writeAndCommit, type Harness } from './harness'
+import { axe, dialog, gitIn, grid, launch, makeRepo, menu, openWip, seed, seeEdits, toGraph, writeAndCommit, type Harness } from './harness'
 
 let h: Harness
 let repo = ''
@@ -78,11 +78,12 @@ async function dismissToasts(): Promise<void> {
 
 test('F24-E2 Ctrl-click on the uncommitted-changes row selects only that row', async () => {
   writeFileSync(join(repo, 'h.txt'), 'h changed\n')
+  await seeEdits(h.page)
   await grid(h.page).getByRole('row', { name: /^Uncommitted changes/ }).waitFor()
   await row('Top').click()
   await row('Edit line 1').click({ modifiers: ['Shift'] })
   await expect(details().getByRole('heading', { name: '3 commits selected' })).toBeVisible()
-  await grid(h.page).getByRole('row', { name: /^Uncommitted changes/ }).click({ modifiers: ['Control'] })
+  await grid(h.page).getByRole('row', { name: /^Uncommitted changes/ }).click({ modifiers: ['ControlOrMeta'] })
   await expect(details().getByRole('heading', { name: /commits selected/ })).toHaveCount(0)
   await expect(grid(h.page).locator('[role=row][aria-selected=true]')).toHaveCount(1)
 })
@@ -157,7 +158,7 @@ test('S13-E1 several Git settings saved at once all stick', async () => {
 test('F25-E2 a merge commit in the selection disables squash, with the reason', async () => {
   await row('Merge side').click()
   // Ctrl, not Shift: a Shift span would also take in the side branch's commit drawn between them.
-  await row('Add f').click({ modifiers: ['Control'] })
+  await row('Add f').click({ modifiers: ['ControlOrMeta'] })
   await expect(details().getByRole('button', { name: 'Squash into one…' })).toBeDisabled()
   await expect(details()).toContainText('Merge commits can’t be squashed here.')
   await grid(h.page).press('Escape')
