@@ -254,5 +254,7 @@ function gitError(args: string[], stderr: string, code: number): GcFail {
   const cmd = args.find((a, i) => a !== '-c' && args[i - 1] !== '-c')
   const first = (lines.find((l) => /^(fatal|error):/.test(l)) ?? lines[0] ?? `git ${cmd} failed (exit ${code})`)
     .replace(/^(fatal|error):\s*/, '')
+    // A hook runner's "my-check........Failed": the dots fill a terminal's width, and in a toast they wrapped.
+    .replace(/\s*\.{4,}\s*/, ': ')
   return new GcFail('git', first.charAt(0).toUpperCase() + first.slice(1), text)
 }

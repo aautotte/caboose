@@ -107,6 +107,8 @@ export const DEFAULT_COLUMNS: GraphColumn[] = [
 
 export type Dialog =
   | { kind: 'clone' }
+  /** Everything git (and the hooks it ran) said about a failure: the toast only has room for one line of it. */
+  | { kind: 'errorDetail'; title: string; detail: string }
   | { kind: 'init' }
   | { kind: 'createBranch'; repoId: string; at: string; atLabel: string }
   | { kind: 'renameBranch'; repoId: string; name: string }

@@ -32,6 +32,8 @@ export function DialogHost(): React.JSX.Element | null {
       return <PublishDialog d={d} />
     case 'shortcuts':
       return <ShortcutSheet />
+    case 'errorDetail':
+      return <ErrorDetailDialog d={d} />
     case 'stash':
       return <StashDialog d={d} />
     case 'stashBranch':
@@ -166,6 +168,48 @@ function CreateBranchDialog({ d }: { d: Extract<D, { kind: 'createBranch' }> }):
 }
 
 /** git stash branch: a branch from the commit the stash was made on, where its changes apply cleanly. */
+/** Colours and cursor moves a hook printed for a terminal: here they'd show as stray characters. */
+const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g
+
+/**
+ * The whole message of a failure: a hook (a commit message check, a linter) explains itself over several lines, and the
+ * toast showed only the first, often just "my-check.......Failed".
+ */
+function ErrorDetailDialog({ d }: { d: Extract<D, { kind: 'errorDetail' }> }): React.JSX.Element {
+  const text = d.detail.replace(ANSI, '').trim()
+  const [copied, setCopied] = useState(false)
+  const repoId = useApp((s) => (s.active !== 'home' ? s.active : null))
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && act.closeDialog()}
+      title={d.title}
+      footer={
+        <>
+          {repoId ? (
+            <Button
+              onClick={() => {
+                act.closeDialog()
+                act.openLog()
+              }}
+            >
+              Open Git activity
+            </Button>
+          ) : null}
+          <Button onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy'}</Button>
+          <Button variant="primary" onClick={() => act.closeDialog()}>
+            Close
+          </Button>
+        </>
+      }
+    >
+      <pre aria-label="Error details" tabIndex={0} className="max-h-[60vh] overflow-auto rounded-md bg-surface-sunken p-2 font-mono text-xs break-words whitespace-pre-wrap text-text">
+        {text}
+      </pre>
+    </Dialog>
+  )
+}
+
 function StashBranchDialog({ d }: { d: Extract<D, { kind: 'stashBranch' }> }): React.JSX.Element {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)

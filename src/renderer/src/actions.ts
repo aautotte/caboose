@@ -20,7 +20,7 @@ export function fail(err: unknown, title?: string): void {
     tone: 'error',
     title: title ?? e?.message ?? 'Something went wrong',
     body: title ? e?.message : undefined,
-    action: e?.detail ? { label: 'Show details', onClick: () => openLog() } : undefined
+    action: e?.detail ? { label: 'Show details', onClick: () => openDialog({ kind: 'errorDetail', title: title ?? 'What git said', detail: e.detail! }) } : undefined
   })
 }
 
