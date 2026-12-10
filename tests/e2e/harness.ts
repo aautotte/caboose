@@ -110,6 +110,9 @@ export async function ciSize(electronApp: ElectronApplication): Promise<void> {
   // Without a window manager (xvfb on Linux) the new size lands a moment later: wait for the page to have it, so
   // a test doesn't measure something before it moves.
   const page = await electronApp.firstWindow()
+  // The window is shown once it's ready to draw; until then it gets no animation frames, and a click waits for an
+  // element to be "stable" (the same over two frames) forever. A slow runner got that far before it was shown.
+  await expect.poll(() => page.evaluate(() => document.visibilityState), { timeout: 30_000 }).toBe('visible')
   await expect
     .poll(async () => {
       const [width] = await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getContentSize() ?? [0])

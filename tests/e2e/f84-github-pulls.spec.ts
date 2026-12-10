@@ -22,7 +22,7 @@ test.beforeAll(async () => {
   h = await launch('github', {
     open: [repo],
     // The gh CLI answers with this, never with a sign-in of the computer running the tests.
-    extraEnv: { GC_GITHUB_WEB: gh.url, GC_GITHUB_API: gh.url, GH_TOKEN: 'gho_cli_token', GH_CONFIG_DIR: join(seed, 'gh-config-empty') },
+    extraEnv: { GC_GITHUB_WEB: gh.url, GC_GITHUB_API: gh.url, GH_TOKEN: 'gho_cli_token', GH_CONFIG_DIR: join(seed, 'gh-config-empty'), GH_NO_UPDATE_NOTIFIER: '1' },
     setup: (env) => {
       for (const d of [origin, repo]) rmSync(d, { recursive: true, force: true })
       const src = makeRepo(env, 'gh-src', [['Start', { 'README.md': 'widgets\n' }]])
@@ -145,8 +145,7 @@ test('F84-H4: signing out puts the panel back to "sign in"; a refused authorizat
 test('F84-H5: the gh CLI’s sign-in is used when asked; a token GitHub stops accepting signs out', async () => {
   test.skip(!['gh', join(process.env.ProgramFiles ?? 'C:\\Program Files', 'GitHub CLI', 'gh.exe')].some((c) => c === 'gh' ? process.env.PATH?.split(';').some((p) => existsSync(join(p, 'gh.exe')) || existsSync(join(p, 'gh'))) : existsSync(c)), 'the gh CLI isn’t installed here')
   await h.page.getByRole('button', { name: 'Use the gh CLI’s sign-in' }).click()
-  // The app gives `gh auth token` up to 15 s; its first start on a CI runner can take most of that.
-  await expect(account()).toContainText('Signed in as octo', { timeout: 20_000 })
+  await expect(account()).toContainText('Signed in as octo')
   await expect(pull(12)).toBeVisible()
   expect(gh.requests.filter((r) => r.path === '/graphql').at(-1)!.auth).toBe('Bearer gho_cli_token')
 
