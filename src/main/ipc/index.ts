@@ -829,9 +829,12 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   )
 
   // ---------- preferences, identity ----------
+  // Generous: your commands (up to 4,000 characters each) and the shortcuts are each one setting. At 10,000 characters
+  // (about 45 commands) every edit after that was refused, and gone at the next start.
+  const MAX_SETTING = 1_000_000
   handle('prefs.getAll', z.object({}), () => prefs.getAll())
   handle('prefs.set', z.object({ key: z.string().regex(/^[a-zA-Z][\w.]{0,63}$/), value: z.unknown() }), ({ key, value }) => {
-    if (JSON.stringify(value ?? null).length > 10_000) throw new GcFail('invalid', 'That setting is too large.')
+    if (JSON.stringify(value ?? null).length > MAX_SETTING) throw new GcFail('invalid', 'That setting is too large to save.')
     prefs.set(key, value)
     return null
   })
@@ -924,7 +927,7 @@ export function registerIpc({ db, runner, repos, undo, prefs, refView, repoPrefs
   handle('graph.setColumns', z.object({ ...R, columns: z.array(column).max(3) }), ({ repoId, columns }) => (layouts.set(repoId, columns), null))
   handle('repoPrefs.get', z.object(R), ({ repoId }) => repoPrefs.getAll(repoId))
   handle('repoPrefs.set', z.object({ ...R, key: z.string().regex(/^[a-zA-Z][\w.]{0,63}$/), value: z.unknown() }), ({ repoId, key, value }) => {
-    if (JSON.stringify(value ?? null).length > 10_000) throw new GcFail('invalid', 'That setting is too large.')
+    if (JSON.stringify(value ?? null).length > MAX_SETTING) throw new GcFail('invalid', 'That setting is too large to save.')
     repoPrefs.set(repoId, key, value)
     return null
   })

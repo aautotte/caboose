@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { AuthPromptEvent, CommitRow, DiffSource, GitHubUser, PullsResult, FlowConfig, FlowKind, GraphColumn, Profile, PullMode, RefViewState, RepoSummary, Refs, Status, UndoPeek, LfsState, Submodule, SubmoduleSettings, Worktree } from '../../shared/types'
-import { call } from './lib/api'
+import { ApiError, call } from './lib/api'
+import { toast } from './ui/toastBus'
 import type { Layout } from './graph/lanes'
 import type { CommandContext, CustomCommand } from './lib/custom'
 import type { CommitRules } from './lib/commitRules'
@@ -347,7 +348,9 @@ export function setPrefs(patch: Partial<Prefs>): void {
   useApp.setState({ prefs })
   cachePrefs(prefs)
   if (patch.theme) document.documentElement.dataset.theme = patch.theme
-  for (const [key, value] of Object.entries(patch)) void call('prefs.set', { key, value }).catch(() => {})
+  // A setting that wasn't saved works until the app restarts, then is gone: say so now.
+  for (const [key, value] of Object.entries(patch))
+    void call('prefs.set', { key, value }).catch((e) => toast({ tone: 'error', title: 'Couldn’t save that setting', body: e instanceof ApiError ? e.message : undefined }))
 }
 
 /** Loads saved preferences from the database. The first run moves any older localStorage copy across. */
