@@ -275,7 +275,10 @@ export type DiffSource =
 
 export interface ConflictFile {
   path: string
+  /** Merged as whole files only: binary, or text that isn't UTF-8 (`notUtf8`). */
   binary: boolean
+  /** Text in another encoding (Windows-1252, say): merged line by line here, every character outside ASCII was damaged. */
+  notUtf8?: boolean
   base: string | null
   ours: string | null
   theirs: string | null

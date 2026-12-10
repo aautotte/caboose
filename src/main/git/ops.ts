@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
@@ -1466,11 +1467,18 @@ export class RepoOps {
 
   async conflict(rawPath: string): Promise<ConflictFile> {
     const path = this.safePath(rawPath)
-    const stage = async (n: number): Promise<string | null> => this.tryGit(['show', `:${n}:${path}`])
-    const [base, ours, theirs, op] = await Promise.all([stage(1), stage(2), stage(3), this.opState()])
+    // As bytes first: text that isn't UTF-8 can't go through the merge tool's strings and come back the same.
+    const stage = (n: number): Promise<Buffer | null> =>
+      this.runner.run({ cwd: this.repo.path, repoId: this.repo.id, args: ['show', `:${n}:${path}`] }).then((r) => r.bytes, () => null)
+    const [baseB, oursB, theirsB, op] = await Promise.all([stage(1), stage(2), stage(3), this.opState()])
     const abs = join(this.repo.path, path)
-    const merged = existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : ''
-    const binary = [base, ours, theirs, merged].some((t) => t !== null && t.includes('\0'))
+    const mergedB = existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : Buffer.alloc(0)
+    const all = [baseB, oursB, theirsB, mergedB].filter((b): b is Buffer => b !== null)
+    const hasNul = all.some((b) => b.includes(0))
+    const notUtf8 = !hasNul && !all.every((b) => isUtf8(b))
+    const binary = hasNul || notUtf8
+    const text = (b: Buffer | null): string | null => (b === null ? null : b.toString('utf8'))
+    const [base, ours, theirs, merged] = [text(baseB), text(oursB), text(theirsB), mergedB.toString('utf8')]
     const st = await this.status()
     const theirsLabel =
       op.kind === 'merge'
@@ -1482,7 +1490,7 @@ export class RepoOps {
             : 'Incoming'
     const oursLabel = op.kind === 'rebase' ? (op.onto?.slice(0, 7) ?? 'Base') : (st.branch ?? 'HEAD')
     const diff3 = !binary && base !== null && ours !== null && theirs !== null ? await this.diff3(base, ours, theirs) : null
-    return { path, binary, base, ours, theirs, merged, diff3, oursLabel, theirsLabel }
+    return { path, binary, ...(notUtf8 ? { notUtf8 } : {}), base, ours, theirs, merged, diff3, oursLabel, theirsLabel }
   }
 
   /**
@@ -1548,7 +1556,11 @@ export class RepoOps {
 
   async resolve(rawPath: string, content: string): Promise<void> {
     const path = this.safePath(rawPath)
-    writeFileSync(join(this.repo.path, path), content)
+    // The merge tool's text is UTF-8: written over a file in another encoding, every character outside ASCII turned
+    // into U+FFFD, not only in the conflicts. (Those files are offered as whole versions; this is the safety net.)
+    const abs = join(this.repo.path, path)
+    if (existsSync(abs) && !isUtf8(readFileSync(abs))) throw invalid(`${path} isn’t UTF-8 text, so saving it from here would damage its characters. Keep one whole version, or use your merge tool.`)
+    writeFileSync(abs, content)
     await this.mut(['add', '--', lit(path)])
   }
 
