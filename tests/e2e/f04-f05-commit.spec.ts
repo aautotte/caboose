@@ -73,6 +73,17 @@ test('F04-E5 long summaries with accents and emoji are kept exactly; the counter
   expect(h.git(demo, 'log', '-1', '--format=%b')).toBe('Ligne 1\n\nLigne 3 avec 日本語')
 })
 
+test('F04-E12 lines starting with # are kept: an issue number as the summary, a Markdown heading in the description', async () => {
+  writeFileSync(join(demo, 'notes.txt'), 'y\n')
+  await openWip(h.page)
+  await h.page.getByLabel('Commit summary').fill('#482 crash on startup')
+  await h.page.getByLabel('Commit description').fill('# Notes\n\n#123 is fixed too')
+  await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
+  await commitButton().click()
+  await expect.poll(h.gitOr(demo, 'log', '-1', '--format=%s')).toBe('#482 crash on startup')
+  expect(h.git(demo, 'log', '-1', '--format=%b')).toBe('# Notes\n\n#123 is fixed too')
+})
+
 test('F04-E6 double-clicking Commit makes one commit', async () => {
   writeFileSync(join(demo, 'twice.txt'), 'twice\n')
   await openWip(h.page)
