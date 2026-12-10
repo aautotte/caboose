@@ -189,7 +189,8 @@ test('F04-E8 commit and push on a branch with no upstream asks to publish it', a
 test('F04-N1 git doesn’t know who you are: the error says how to fix it', async () => {
   h.git(demo, 'config', '--unset', 'user.name')
   h.git(demo, 'config', '--unset', 'user.email')
-  writeFileSync(join(h.home, '.gitconfig'), '[init]\n\tdefaultBranch = main\n')
+  // useConfigOnly: git doesn't guess a name and email from the machine (a macOS runner's host name passes for one).
+  writeFileSync(join(h.home, '.gitconfig'), '[init]\n\tdefaultBranch = main\n[user]\n\tuseConfigOnly = true\n')
   writeFileSync(join(demo, 'anon.txt'), 'who?\n')
   await openWip(h.page)
   await h.page.getByRole('button', { name: 'Stage all', exact: true }).click()
