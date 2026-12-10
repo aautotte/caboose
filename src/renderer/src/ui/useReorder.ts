@@ -95,7 +95,9 @@ export function useReorder({ axis, count, onMove }: { axis: 'x' | 'y'; count: nu
     }
 
     const onMoveEvt = (ev: PointerEvent): void => {
-      if (ev.pointerId !== p.pointerId) return
+      // A move without the button held isn't part of this press: X11 sends one from the system cursor, wherever it
+      // is, and taken as a drag it turned a click into a drop.
+      if (ev.pointerId !== p.pointerId || !(ev.buttons & 1)) return
       p.last = coord(ev)
       if (!p.pos) {
         if (Math.abs(p.last - p.start) < THRESHOLD) return
