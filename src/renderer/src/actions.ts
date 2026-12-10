@@ -722,7 +722,11 @@ export function setFilter(repoId: string, next: { path?: string; author?: string
 
 // ---------- selection and views ----------
 
+/** How many times each repository's selection was picked, so a commit can tell whether the user picked while it ran. */
+const picks = new Map<string, number>()
+
 export function select(repoId: string, sel: string | null): void {
+  picks.set(repoId, (picks.get(repoId) ?? 0) + 1)
   patchRepo(repoId, { selected: sel, multi: [] })
 }
 
@@ -1159,14 +1163,16 @@ export async function commit(repoId: string, input: CommitInput): Promise<boolea
 
 async function runCommit(repoId: string, input: CommitInput): Promise<boolean> {
   patchRepo(repoId, (r) => ({ busy: { ...r.busy, commit: 'Committing' } }))
+  const picked = picks.get(repoId)
   try {
     await call('commit.create', { repoId, summary: input.summary, body: input.body, amend: input.amend, noVerify: input.noVerify, messageOnly: input.messageOnly })
     // The message is used up and the changes view is done, unless the user already started the next message
-    // while git was committing; then both stay as they are.
+    // while git was committing; then both stay as they are. A view picked while it ran (the changes again, to
+    // write the next one) stays open too: closing it lost what was being typed there.
     if (!input.messageOnly) {
       patchRepo(repoId, (r) =>
         r.draft.summary === input.summary && r.draft.body === input.body
-          ? { draft: { summary: '', body: '' }, selected: r.selected === 'wip' ? null : r.selected }
+          ? { draft: { summary: '', body: '' }, selected: r.selected === 'wip' && picks.get(repoId) === picked ? null : r.selected }
           : {}
       )
     }
