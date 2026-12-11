@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  commitRow,
   dialog,
   gitIn,
   grid,
@@ -144,6 +145,41 @@ test('F08-E6 a name that clashes with a folder of branches says so, instead of �
     expect(
       ran.value.filter((e) => e.repoId === id && e.startedAt >= t && e.argv.includes('branch') && e.argv.includes('feature'))
     ).toHaveLength(1)
+})
+
+test('F08-H2 Rename… puts the cursor in the name, selected, from the branch list and from the graph’s menus', async () => {
+  const locals = h.page.getByRole('tree', { name: 'Local branches' })
+  const row = commitRow(h.page, 'Main edits line 3, del.txt and bin.dat')
+  const input = dialog(h.page).getByLabel('New name')
+  h.git(repo, 'branch', 'rename-me')
+  await toGraph(h.page)
+  // Focused, and still a moment later: a menu that closes after the dialog opened (from a submenu) took it back.
+  const focusedAndSelected = async (): Promise<void> => {
+    await expect(input).toBeFocused()
+    await h.page.waitForTimeout(300)
+    await expect(input).toBeFocused()
+    expect(await input.evaluate((e: HTMLInputElement) => [e.selectionStart, e.selectionEnd])).toEqual([0, 'rename-me'.length])
+  }
+  const pick = async (): Promise<void> => {
+    await h.page.getByRole('menuitem', { name: 'rename-me' }).click()
+    await h.page.getByRole('menu').last().getByRole('menuitem', { name: 'Rename…', exact: true }).click()
+  }
+
+  await row.click({ button: 'right' })
+  await pick()
+  await focusedAndSelected()
+  await h.page.keyboard.press('Escape')
+  await row.getByRole('button', { name: /more on this commit/ }).click()
+  await pick()
+  await focusedAndSelected()
+  await h.page.keyboard.press('Escape')
+  await menu(h.page, locals.getByRole('treeitem', { name: /^rename-me/ }), 'Rename…')
+  await focusedAndSelected()
+  // Typing replaces the name.
+  await h.page.keyboard.type('renamed')
+  await h.page.keyboard.press('Enter')
+  await expect(locals.getByRole('treeitem', { name: /^renamed/ })).toBeVisible()
+  h.git(repo, 'branch', '-D', 'renamed')
 })
 
 test('F08-E3 switching branches with local changes in the way keeps them and explains', async () => {
