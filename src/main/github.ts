@@ -155,22 +155,32 @@ export class GitHub {
       process.platform === 'win32'
         ? ['gh', join(process.env.ProgramFiles ?? 'C:\\Program Files', 'GitHub CLI', 'gh.exe')]
         : ['gh', '/opt/homebrew/bin/gh', '/usr/local/bin/gh', '/usr/bin/gh']
-    const run = (cmd: string): Promise<{ missing: boolean; token: string }> =>
+    // gh's first run after a restart can take over 20 s on Windows (seen on CI runners). The tests shorten this to see
+    // the message, read at each sign-in so they can change it while the app runs.
+    const limit = (TEST && Number(process.env.GC_GH_TIMEOUT_MS)) || 30_000
+    const run = (cmd: string): Promise<{ missing: boolean; slow: boolean; token: string }> =>
       new Promise((resolve) => {
-        execFile(cmd, ['auth', 'token', '--hostname', 'github.com'], { windowsHide: true, timeout: 15_000 }, (err, out) => {
-          resolve({ missing: !!err && (err as NodeJS.ErrnoException).code === 'ENOENT', token: err ? '' : out.trim() })
+        execFile(cmd, ['auth', 'token', '--hostname', 'github.com'], { windowsHide: true, timeout: limit }, (err, out) => {
+          resolve({
+            missing: !!err && (err as NodeJS.ErrnoException).code === 'ENOENT',
+            slow: !!err && !!(err as { killed?: boolean }).killed,
+            token: err ? '' : out.trim()
+          })
         })
       })
     let found = false
+    let slow = false
     let token = ''
     for (const cmd of where) {
       const r = await run(cmd)
       if (r.missing) continue
       found = true
+      slow = r.slow
       token = r.token
       break
     }
     if (!found) throw invalid('The gh CLI isn’t installed (or isn’t where Caboose can find it).')
+    if (slow) throw invalid('The gh CLI took too long to answer. Try again, or sign in here instead.')
     if (!token) throw invalid('The gh CLI isn’t signed in to github.com. Run gh auth login, or sign in here instead.')
     const u = (await this.api(token, '/user')) as { login: string; name: string | null }
     this.save(token)
