@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { axe, commitRow, gitIn, launch, makeRepo, openDiffNow, repoId, seed, toGraph, type Harness } from './harness'
+import { appState, axe, commitRow, gitIn, launch, makeRepo, openDiffNow, repoId, seed, seeEdits, toGraph, type Harness } from './harness'
 
 /** A w × h PNG of one colour, made here so the test needs no image files. */
 function png(w: number, h: number, rgb: [number, number, number]): Buffer {
@@ -73,6 +73,11 @@ const figure = (name: string, label: 'Before' | 'After') =>
   view(name)
     .getByRole('figure')
     .filter({ has: h.page.getByText(label, { exact: true }) })
+/** The paths the app lists as changed. */
+const changed = async (): Promise<string[]> =>
+  (
+    (await appState<{ repos: Record<string, { status?: { changes: Array<{ path: string }> } }> }>(h.page)).repos[id]?.status?.changes ?? []
+  ).map((c) => c.path)
 
 test('F94-H1: a changed image shows before and after, side by side, with their sizes', async () => {
   await openDiffNow(h.page, id, 'logo.png', { kind: 'worktree' })
@@ -94,6 +99,22 @@ test('F94-H2: Swipe and Onion skin put the new version over the old, as far as t
   await expect(after).toHaveCSS('opacity', '0.25')
   expect(await axe(h.page)).toEqual([])
   await view('logo.png').getByRole('radio', { name: 'Side by side' }).click()
+})
+
+test('F94-E1: the sizes stay when a change on disk reloads the view', async () => {
+  await expect(figure('logo.png', 'Before')).toContainText('6 × 3')
+  writeFileSync(join(repo, 'note.txt'), 'note\n')
+  await seeEdits(h.page)
+  await expect.poll(changed).toContain('note.txt')
+  // The reload comes just after the status: the sizes have to be there, and stay, through it.
+  for (let i = 0; i < 10; i++) {
+    await expect(figure('logo.png', 'Before')).toContainText('6 × 3', { timeout: 1_000 })
+    await expect(figure('logo.png', 'After')).toContainText('8 × 4', { timeout: 1_000 })
+    await h.page.waitForTimeout(100)
+  }
+  rmSync(join(repo, 'note.txt'))
+  await seeEdits(h.page)
+  await expect.poll(changed).not.toContain('note.txt')
 })
 
 test('F94-H3: in a commit, the image as its parent had it and as the commit left it', async () => {
