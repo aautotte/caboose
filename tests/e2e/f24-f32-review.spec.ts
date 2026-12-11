@@ -270,8 +270,7 @@ test('F33-H1 delete a branch on the remote; the local branch stays', async () =>
   const origin = join(seed, 'rewrite-origin.git')
   // Offered on a local branch that tracks one too.
   await menu(h.page, local(/^right/), 'Set upstream…')
-  await dialog(h.page).getByRole('combobox', { name: 'Remote branch' }).click()
-  await h.page.getByRole('option', { name: 'origin/right' }).click()
+  await dialog(h.page).getByRole('option', { name: 'origin/right' }).click()
   await dialog(h.page).getByRole('button', { name: 'Set upstream' }).click()
   await expect.poll(h.gitOr(repo, 'rev-parse', '--abbrev-ref', 'right@{upstream}')).toBe('origin/right')
   await local(/^right/).click({ button: 'right' })
