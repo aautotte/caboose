@@ -60,15 +60,22 @@ test('F72-H2: a new URL and a separate push URL', async () => {
 })
 
 test('F72-H3: undo puts the URL back and drops the push URL, then the old name; redo does both again', async () => {
+  // Each key undoes or redoes what the toolbar's button names: wait for it to name the next step, or a slow runner
+  // undoes nothing.
+  await expect(h.page.getByRole('button', { name: 'Undo: Change the URL of github' })).toBeVisible()
   await h.page.keyboard.press('Control+z')
   // No push URL of its own left: pushes go to the URL again.
   await expect.poll(h.gitOr(repo, 'config', '--get-all', 'remote.github.pushurl')).toBe('')
   expect(urls('github')).toBe(`${slash(up1)} ${slash(up1)}`)
+  await expect(h.page.getByRole('button', { name: 'Undo: Rename remote origin to github' })).toBeVisible()
   await h.page.keyboard.press('Control+z')
   await expect.poll(() => h.git(repo, 'remote')).toBe('origin')
-  expect(h.git(repo, 'rev-parse', '--abbrev-ref', 'main@{upstream}')).toBe('origin/main')
+  // git renames the remote before what tracks it: the remote can be back a moment before main's upstream is.
+  await expect.poll(h.gitOr(repo, 'rev-parse', '--abbrev-ref', 'main@{upstream}')).toBe('origin/main')
+  await expect(h.page.getByRole('button', { name: 'Redo: Rename remote origin to github' })).toBeVisible()
   await h.page.keyboard.press('Control+y')
   await expect.poll(() => h.git(repo, 'remote')).toBe('github')
+  await expect(h.page.getByRole('button', { name: 'Redo: Change the URL of github' })).toBeVisible()
   await h.page.keyboard.press('Control+y')
   await expect.poll(() => urls('github')).toBe(`${slash(up2)} ${slash(up1)}`)
 })
