@@ -1463,7 +1463,14 @@ export class RepoOps {
   async renameBranch(name: string, newName: string): Promise<void> {
     this.safeRev(name)
     await this.safeBranchName(newName)
+    // git moves the upstream with the branch, still under the old name: feature/auth would track origin/feature/login.
+    // One that tracked its own name on a remote follows the rename (the remote branch comes with the next push); one
+    // that tracks another name, or a local branch ('.'), keeps it.
+    const remote = (await this.tryGit(['config', '--get', `branch.${name}.remote`]))?.trim()
+    const merge = (await this.tryGit(['config', '--get', `branch.${name}.merge`]))?.trim()
     await this.mut(['branch', '-m', name, newName])
+    if (remote && remote !== '.' && merge === `refs/heads/${name}`)
+      await this.mut(['config', `branch.${newName}.merge`, `refs/heads/${newName}`])
   }
 
   async deleteBranch(name: string, force: boolean): Promise<string> {

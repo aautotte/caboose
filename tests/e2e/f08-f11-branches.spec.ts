@@ -100,6 +100,33 @@ test('F08-H1 new branch from the keyboard, switched to straight away', async () 
   await expect(local(/^main/)).toHaveAttribute('aria-current', 'true')
 })
 
+test('F08-H3 renaming a branch points its upstream at the new name; one tracking another name keeps it', async () => {
+  const upstreamOf = (b: string): string[] => [h.git(repo, 'config', `branch.${b}.remote`), h.git(repo, 'config', `branch.${b}.merge`)]
+  h.git(repo, 'branch', 'old-name', 'main')
+  h.git(repo, 'push', '-q', '-u', 'origin', 'old-name')
+  h.git(repo, 'branch', '--track', 'follows-topic', 'origin/topic')
+  for (const [from, to] of [
+    ['old-name', 'new-name'],
+    ['follows-topic', 'still-topic']
+  ]) {
+    await menu(h.page, local(new RegExp(`^${from}`)), 'Rename…')
+    await dialog(h.page).getByLabel('New name').fill(to)
+    await dialog(h.page).getByRole('button', { name: 'Rename' }).click()
+    await expect(local(new RegExp(`^${to}`))).toBeVisible()
+  }
+  expect(upstreamOf('new-name')).toEqual(['origin', 'refs/heads/new-name'])
+  expect(upstreamOf('still-topic')).toEqual(['origin', 'refs/heads/topic'])
+  // The remote is left as it was: the old branch is still there, and the new name comes with the next push.
+  expect(h.git(join(seed, 'branchy-origin.git'), 'branch', '--list', 'old-name', 'new-name')).toBe('old-name')
+  // Its push publishes it under the new name.
+  await menu(h.page, local(/^new-name/), 'Push')
+  await dialog(h.page).getByRole('button', { name: 'Publish branch' }).click()
+  await expect.poll(() => h.git(join(seed, 'branchy-origin.git'), 'branch', '--list', 'new-name')).toBe('new-name')
+  expect(h.git(repo, 'rev-parse', '--abbrev-ref', 'new-name@{upstream}')).toBe('origin/new-name')
+  h.git(repo, 'branch', '-D', 'new-name', 'still-topic')
+  h.git(repo, 'push', '-q', 'origin', '--delete', 'old-name', 'new-name')
+})
+
 test('F08-E1 a name with a space is rejected inline', async () => {
   await h.page.keyboard.press('Control+b')
   await dialog(h.page).getByLabel('Branch name').fill('has space')
