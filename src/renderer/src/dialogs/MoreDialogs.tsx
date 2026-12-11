@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { KeyRound } from 'lucide-react'
+import { Command, useCommandState } from 'cmdk'
 import type { Remote, ResetMode } from '../../../shared/types'
 import { Button, Checkbox, Dialog, Field, SegmentedControl, Select, TextArea, TextInput } from '@/ui'
 import { cn } from '@/ui/cn'
@@ -679,6 +680,32 @@ export function ResetDialog({ d }: { d: Extract<D, { kind: 'reset' }> }): React.
   )
 }
 
+/**
+ * The upstream dialog's filtered list. With nothing matching, the list goes (an empty listbox isn't valid ARIA) and a
+ * line says so instead.
+ */
+function BranchList({ branches, onPick }: { branches: string[]; onPick: (b: string) => void }): React.JSX.Element {
+  const none = useCommandState((s) => s.filtered.count === 0)
+  return (
+    <>
+      {none ? <p className="px-2 py-3 text-base text-muted">No remote branch matches</p> : null}
+      <Command.List hidden={none} className="max-h-48 overflow-y-auto p-1">
+        {branches.map((r) => (
+          <Command.Item
+            key={r}
+            value={r}
+            onSelect={onPick}
+            title={r}
+            className="flex h-7 cursor-default items-center rounded-sm px-2 text-base text-text data-[selected=true]:bg-row-selected"
+          >
+            <span className="truncate">{r}</span>
+          </Command.Item>
+        ))}
+      </Command.List>
+    </>
+  )
+}
+
 /** F21: link a local branch to a remote branch for pull / push and ahead / behind counts. */
 export function UpstreamDialog({ d }: { d: Extract<D, { kind: 'upstream' }> }): React.JSX.Element {
   const refs = useApp((s) => s.repos[d.repoId]?.refs)
@@ -686,8 +713,10 @@ export function UpstreamDialog({ d }: { d: Extract<D, { kind: 'upstream' }> }): 
   const current = refs?.refs.find((r) => r.kind === 'local' && r.short === d.branch)?.upstream?.replace('refs/remotes/', '')
   const guess = current ?? remoteBranches.find((r) => r.endsWith(`/${d.branch}`)) ?? remoteBranches[0] ?? ''
   const [upstream, setUpstream] = useState(guess)
+  const [query, setQuery] = useState('')
+  const ok = remoteBranches.includes(upstream)
   const submit = async (): Promise<void> => {
-    if (upstream && (await act.setUpstream(d.repoId, d.branch, upstream))) close()
+    if (ok && (await act.setUpstream(d.repoId, d.branch, upstream))) close()
   }
   return (
     <Dialog
@@ -697,7 +726,7 @@ export function UpstreamDialog({ d }: { d: Extract<D, { kind: 'upstream' }> }): 
       footer={
         <>
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={!upstream} onClick={() => void submit()}>
+          <Button variant="primary" disabled={!ok} onClick={() => void submit()}>
             Set upstream
           </Button>
         </>
@@ -708,12 +737,31 @@ export function UpstreamDialog({ d }: { d: Extract<D, { kind: 'upstream' }> }): 
           <p className="text-base text-text">
             Pull and push on {d.branch} will use this remote branch, and the counts next to it compare against it.
           </p>
-          <Select
+          {/* A filter over the list rather than a drop-down: with hundreds of remote branches, scrolling to one took
+              too long. The highlighted branch is the one picked; the pointer only picks on a click. */}
+          <Command
             label="Remote branch"
             value={upstream}
             onValueChange={setUpstream}
-            options={remoteBranches.map((r) => ({ value: r, label: r }))}
-          />
+            filter={(value, search) => (value.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0)}
+            disablePointerSelection
+            loop
+            className="overflow-hidden rounded-md border border-border-input"
+          >
+            <Command.Input
+              value={query}
+              onValueChange={setQuery}
+              autoFocus
+              aria-label="Filter remote branches"
+              placeholder="Filter remote branches"
+              spellCheck={false}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && ok) void submit()
+              }}
+              className="h-8 w-full border-b border-border bg-surface-sunken px-2 text-base text-text outline-none placeholder:text-muted"
+            />
+            <BranchList branches={remoteBranches} onPick={setUpstream} />
+          </Command>
         </>
       ) : (
         <p className="text-base text-text">There are no remote branches yet. Fetch, or publish {d.branch} with Push.</p>

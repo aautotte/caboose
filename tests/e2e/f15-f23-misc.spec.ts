@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  axe,
   commitRow,
   demo,
   dialog,
@@ -235,13 +236,25 @@ test('F21-E3 set a branch’s upstream', async () => {
   h.git(demo, 'branch', 'no-upstream', 'main')
   await expect(h.page.getByRole('treeitem', { name: /^no-upstream/ })).toBeVisible()
   await menu(h.page, h.page.getByRole('treeitem', { name: /^no-upstream/ }), 'Set upstream…')
-  await dialog(h.page).getByRole('combobox', { name: 'Remote branch' }).click()
-  await h.page.getByRole('option', { name: 'origin/main' }).click()
+  await dialog(h.page).getByRole('option', { name: 'origin/main' }).click()
+  await expect(dialog(h.page).getByRole('option', { name: 'origin/main' })).toHaveAttribute('aria-selected', 'true')
   await dialog(h.page).getByRole('button', { name: 'Set upstream' }).click()
   await expect.poll(h.gitOr(demo, 'rev-parse', '--abbrev-ref', 'no-upstream@{upstream}')).toBe('origin/main')
 })
 
-test('F21-E4 with hundreds of remote branches, the last one can still be picked as upstream', async () => {
+test('F21-E5 a filter that matches no remote branch says so, and nothing can be set', async () => {
+  await menu(h.page, h.page.getByRole('treeitem', { name: /^no-upstream/ }), 'Change upstream…')
+  await expect(dialog(h.page).getByRole('option', { name: 'origin/main' })).toHaveAttribute('aria-selected', 'true')
+  await dialog(h.page).getByRole('combobox').fill('not-there')
+  await expect(dialog(h.page).getByText('No remote branch matches')).toBeVisible()
+  await expect(dialog(h.page).getByRole('option')).toHaveCount(0)
+  await expect(dialog(h.page).getByRole('button', { name: 'Set upstream' })).toBeDisabled()
+  expect(await axe(h.page)).toEqual([])
+  await h.page.keyboard.press('Escape')
+  expect(h.git(demo, 'rev-parse', '--abbrev-ref', 'no-upstream@{upstream}')).toBe('origin/main')
+})
+
+test('F21-E4 with hundreds of remote branches, a filter finds the one to set as upstream', async () => {
   const names = Array.from({ length: 300 }, (_, i) => `refs/remotes/origin/many/b-${String(i).padStart(3, '0')}`)
   const sha = h.git(demo, 'rev-parse', 'main').trim()
   const refs = (cmd: (n: string) => string): void =>
@@ -254,20 +267,14 @@ test('F21-E4 with hundreds of remote branches, the last one can still be picked 
       )
       .toBe(true)
     await menu(h.page, h.page.getByRole('treeitem', { name: /^no-upstream/ }), 'Change upstream…')
-    await dialog(h.page).getByRole('combobox', { name: 'Remote branch' }).click()
-    // The list fits in the window and scrolls: it used to run off the bottom, and what was below couldn't be reached.
-    // (Measured again until it holds: Radix draws the list off-screen first, until it's placed under the field.)
-    const list = h.page.getByRole('listbox')
-    await expect(h.page.getByRole('option', { name: 'origin/main' })).toBeInViewport()
-    const height = await h.page.evaluate(() => innerHeight)
-    await expect
-      .poll(async () => {
-        const box = await list.boundingBox()
-        return box !== null && box.y >= 0 && box.y + box.height <= height
-      })
-      .toBe(true)
-    await h.page.getByRole('option', { name: 'origin/many/b-299' }).click()
-    await dialog(h.page).getByRole('button', { name: 'Set upstream' }).click()
+    // Filtered: picking one out of hundreds in a drop-down meant scrolling through them all. Matches anywhere in the
+    // name, in any case; the first match is picked, and Enter sets it.
+    await dialog(h.page).getByRole('combobox').fill('B-29')
+    await expect(dialog(h.page).getByRole('option')).toHaveCount(10)
+    await dialog(h.page).getByRole('combobox').fill('b-299')
+    await expect(dialog(h.page).getByRole('option')).toHaveCount(1)
+    await expect(dialog(h.page).getByRole('option', { name: 'origin/many/b-299' })).toHaveAttribute('aria-selected', 'true')
+    await dialog(h.page).getByRole('combobox').press('Enter')
     await expect.poll(h.gitOr(demo, 'rev-parse', '--abbrev-ref', 'no-upstream@{upstream}')).toBe('origin/many/b-299')
   } finally {
     h.git(demo, 'branch', '--set-upstream-to=origin/main', 'no-upstream')

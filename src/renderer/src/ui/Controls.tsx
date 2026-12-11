@@ -98,12 +98,15 @@ export function Select({
       <RSelect.Trigger
         aria-label={label}
         className={cn(
-          'inline-flex h-7 min-w-36 items-center justify-between gap-2 rounded-md border border-border bg-surface-raised px-2.5 text-base text-text',
+          'inline-flex h-7 max-w-full min-w-36 items-center justify-between gap-2 rounded-md border border-border bg-surface-raised px-2.5 text-base text-text',
           'hover:bg-row-hover disabled:cursor-not-allowed disabled:text-disabled'
         )}
       >
-        <RSelect.Value />
-        <RSelect.Icon>
+        {/* One line, from the left: a long branch name wrapped onto two centred lines and ran out of the field. */}
+        <span className="min-w-0 truncate text-left">
+          <RSelect.Value />
+        </span>
+        <RSelect.Icon className="shrink-0">
           <ChevronDown size={14} className="text-muted" />
         </RSelect.Icon>
       </RSelect.Trigger>

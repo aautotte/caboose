@@ -48,6 +48,33 @@ async function start(kind: 'feature' | 'release' | 'hotfix', name: string): Prom
   await expect(dialog(h.page)).toHaveCount(0)
 }
 
+test('F81-N1: a long branch name in a drop-down stays on one line, inside the field', async () => {
+  const long = 'bugfix/EMZ-12754-gsdk-4.3-when-sent-a-zcl-gp-configuration-message-with-flag-disable-default-response'
+  git('branch', long)
+  await expect(local('bugfix folder')).toBeVisible()
+  await h.page.getByRole('button', { name: /^Local branches/ }).click({ button: 'right' })
+  await h.page.getByRole('menuitem', { name: 'Set up Git Flow…' }).click()
+  const field = dialog(h.page).getByRole('combobox', { name: 'Production branch' })
+  await field.click()
+  await h.page.getByRole('option', { name: long }).click()
+  await expect(field).toHaveText(long)
+  // It used to wrap onto two centred lines and run out of the field.
+  const [box, line] = await field.evaluate((el) => {
+    const text = el.firstElementChild!.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    return [
+      { left: r.left, right: r.right, height: r.height },
+      { left: text.left, right: text.right, height: text.height }
+    ]
+  })
+  expect(line.height).toBeLessThan(box.height)
+  expect(line.left).toBeGreaterThanOrEqual(box.left)
+  expect(line.right).toBeLessThanOrEqual(box.right)
+  await dialog(h.page).getByRole('button', { name: 'Cancel' }).click()
+  git('branch', '-D', long)
+  await expect(local('bugfix folder')).toHaveCount(0)
+})
+
 test('F81-H1: Set up Git Flow names the branches and prefixes, writes git-flow’s config, and makes develop from main', async () => {
   await expect(flowBlock()).toHaveCount(0)
   await h.page.getByRole('button', { name: /^Local branches/ }).click({ button: 'right' })
