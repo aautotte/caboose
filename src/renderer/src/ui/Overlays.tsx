@@ -51,12 +51,20 @@ function renderEntries(P: MenuParts, entries: MenuEntry[]): ReactNode {
   })
 }
 
+/**
+ * A menu gives the focus back to what opened it as it closes. When its item opened a dialog, that would take the
+ * focus out of the dialog's first field: from a submenu, the menu closes after the dialog has focused it.
+ */
+const unlessDialogOpened = (e: Event): void => {
+  if (document.querySelector('[role="dialog"], [role="alertdialog"]')) e.preventDefault()
+}
+
 export function DropdownMenu({ trigger, items }: { trigger: ReactNode; items: MenuEntry[] }): React.JSX.Element {
   return (
     <RMenu.Root>
       <RMenu.Trigger asChild>{trigger}</RMenu.Trigger>
       <RMenu.Portal>
-        <RMenu.Content className={menuPanel} sideOffset={4} align="start">
+        <RMenu.Content className={menuPanel} sideOffset={4} align="start" onCloseAutoFocus={unlessDialogOpened}>
           {renderEntries(RMenu, items)}
         </RMenu.Content>
       </RMenu.Portal>
@@ -69,7 +77,9 @@ export function ContextMenu({ children, items }: { children: ReactNode; items: M
     <RContext.Root>
       <RContext.Trigger asChild>{children}</RContext.Trigger>
       <RContext.Portal>
-        <RContext.Content className={menuPanel}>{renderEntries(RContext, items)}</RContext.Content>
+        <RContext.Content className={menuPanel} onCloseAutoFocus={unlessDialogOpened}>
+          {renderEntries(RContext, items)}
+        </RContext.Content>
       </RContext.Portal>
     </RContext.Root>
   )
@@ -104,7 +114,9 @@ export function SharedContextMenu({ children }: { children: ReactNode }): React.
           {children}
         </RContext.Trigger>
         <RContext.Portal>
-          <RContext.Content className={menuPanel}>{items ? renderEntries(RContext, items()) : null}</RContext.Content>
+          <RContext.Content className={menuPanel} onCloseAutoFocus={unlessDialogOpened}>
+            {items ? renderEntries(RContext, items()) : null}
+          </RContext.Content>
         </RContext.Portal>
       </RContext.Root>
     </MenuOffer.Provider>
