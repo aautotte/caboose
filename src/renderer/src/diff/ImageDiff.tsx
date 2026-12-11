@@ -25,7 +25,9 @@ export function ImageDiff({
   const [error, setError] = useState<string | null>(null)
   const [layout, setLayout] = useState<Layout>('side')
   const [at, setAt] = useState(50)
-  const [dims, setDims] = useState<{ old?: string; new?: string }>({})
+  // Each size is kept with the image it was measured on. A reload that brings back the same image doesn't load it
+  // again (its src is unchanged), so the size has to outlive the reload rather than be cleared and wait for onLoad.
+  const [measuredOn, setMeasuredOn] = useState<{ old?: { data: string; size: string }; new?: { data: string; size: string } }>({})
   const srcKey = JSON.stringify(source)
 
   useEffect(() => {
@@ -35,7 +37,6 @@ export function ImageDiff({
       .then((v) => {
         if (!live) return
         setImages(v)
-        setDims({})
       })
       .catch((e: Error) => live && setError(e.message))
     return () => {
@@ -52,7 +53,13 @@ export function ImageDiff({
   const url = (s: ImageSide): string => `data:${images.mime};base64,${s.data}`
   const measured = (which: 'old' | 'new') => (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget
-    setDims((d) => ({ ...d, [which]: `${img.naturalWidth} × ${img.naturalHeight}` }))
+    const data = images[which]?.data
+    if (data) setMeasuredOn((d) => ({ ...d, [which]: { data, size: `${img.naturalWidth} × ${img.naturalHeight}` } }))
+  }
+  const m = measuredOn
+  const dims = {
+    old: m.old && m.old.data === images.old?.data ? m.old.size : undefined,
+    new: m.new && m.new.data === images.new?.data ? m.new.size : undefined
   }
   const both = !!images.old?.data && !!images.new?.data
   const pane = (which: 'old' | 'new', label: string): React.JSX.Element => {
