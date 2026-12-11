@@ -3,6 +3,7 @@
 // reviews and a #number on their branch in the graph; checking one out from this repository and from a fork; a
 // refused sign-in; the gh CLI's sign-in; a token GitHub stops accepting.
 import { test, expect } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { axe, dialog, gitIn, grid, launch, makeRepo, seed, toGraph, writeAndCommit, type Harness } from './harness'
@@ -159,8 +160,15 @@ test('F84-H5: the gh CLI’s sign-in is used when asked; a token GitHub stops ac
     ),
     'the gh CLI isn’t installed here'
   )
+  // How long gh takes here, for when the wait below runs out: on a cold Windows runner it has taken over 10 s.
+  const t = Date.now()
+  try {
+    execFileSync('gh', ['auth', 'token', '--hostname', 'github.com'], { env: h.env, stdio: 'ignore', timeout: 30_000 })
+  } catch {}
+  console.log(`gh auth token took ${Date.now() - t} ms`)
   await h.page.getByRole('button', { name: 'Use the gh CLI’s sign-in' }).click()
-  await expect(account()).toContainText('Signed in as octo')
+  // Longer than the app gives gh (15 s), so a gh that's too slow fails in the app, with its message, not here.
+  await expect(account()).toContainText('Signed in as octo', { timeout: 20_000 })
   await expect(pull(12)).toBeVisible()
   expect(gh.requests.filter((r) => r.path === '/graphql').at(-1)!.auth).toBe('Bearer gho_cli_token')
 
