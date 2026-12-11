@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dialog, gitIn, grid, launch, makeRepo, openWip, seed, toGraph, writeAndCommit, type Harness } from './harness'
+import { dialog, gitIn, grid, launch, makeRepo, openWip, seed, seeEdits, toGraph, writeAndCommit, type Harness } from './harness'
 
 let h: Harness
 let repo = ''
@@ -143,6 +143,7 @@ test('F45-H8: Track with Git LFS › All *.psd files: the rule goes in .gitattri
 
 test('F45-H9: Track one file whose name has a space and brackets, then Stop tracking it; the other rules stay', async () => {
   writeFileSync(join(repo, 'big [v2].dat'), big(6))
+  await seeEdits(h.page)
   await lfsItem(/big \[v2\]\.dat/, 'Track with Git LFS', 'Only big [v2].dat')
   await expect(toasts().getByText('Tracking big [v2].dat with Git LFS')).toBeVisible()
   // How git-lfs writes one file's rule: the space as [[:space:]], the brackets escaped.
