@@ -12,6 +12,7 @@ import { GraphLayouts, Prefs, RefView, RepoPrefs } from './settings'
 import { Profiles, PROFILE_KEYS } from './profiles'
 import { applyGpuSetting } from './gpu'
 import { GitHub } from './github'
+import { installDesktopEntry } from './desktop-entry'
 
 // Flags:
 //   --view=design            the primitives page
@@ -86,6 +87,11 @@ else moveLegacyData()
 applyGpuSetting()
 // Groups the window under Caboose's own taskbar entry and icon on Windows, not Electron's.
 if (process.platform === 'win32') app.setAppUserModelId('app.caboose')
+// Gives the dock and window list Caboose's icon on Linux, where an AppImage installs no .desktop file of its own.
+installDesktopEntry(
+  app.isPackaged ? join(process.resourcesPath, 'icons', 'linux') : join(__dirname, '../../resources/linux'),
+  'A desktop Git client with a commit graph'
+)
 
 const db = openDb(join(app.getPath('userData'), DB_FILE))
 const send = (channel: string, payload: unknown): void => {

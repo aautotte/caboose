@@ -83,6 +83,13 @@
           "icon.ico",
           "icon.png"
         ]
+      },
+      {
+        "from": "resources/linux",
+        "to": "icons/linux",
+        "filter": [
+          "*.png"
+        ]
       }
     ],
     "npmRebuild": false,
