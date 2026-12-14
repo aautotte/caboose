@@ -122,7 +122,8 @@ test('F08-H3 renaming a branch points its upstream at the new name; one tracking
   await menu(h.page, local(/^new-name/), 'Push')
   await dialog(h.page).getByRole('button', { name: 'Publish branch' }).click()
   await expect.poll(() => h.git(join(seed, 'branchy-origin.git'), 'branch', '--list', 'new-name')).toBe('new-name')
-  expect(h.git(repo, 'rev-parse', '--abbrev-ref', 'new-name@{upstream}')).toBe('origin/new-name')
+  // git push updates origin/new-name here a moment after the remote has the branch.
+  await expect.poll(h.gitOr(repo, 'rev-parse', '--abbrev-ref', 'new-name@{upstream}')).toBe('origin/new-name')
   h.git(repo, 'branch', '-D', 'new-name', 'still-topic')
   h.git(repo, 'push', '-q', 'origin', '--delete', 'old-name', 'new-name')
 })
