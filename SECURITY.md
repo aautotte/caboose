@@ -21,3 +21,18 @@ Include what you did, what happened, and the version or commit you were on. I'll
 - **Commands run without a shell.** Git always gets an argument list, so repository paths, branch names and
   messages are never read as shell syntax.
 - **Profiles store no secrets.** A profile's SSH key setting is a file name in `~/.ssh`, not the key itself.
+
+## The AppImage runs without Chromium's sandbox
+
+On Linux, the dock entry Caboose writes for its AppImage starts it with `--no-sandbox`. Chromium confines each window
+with a user namespace or a setuid helper. Ubuntu 23.10 and later block the first for apps without an AppArmor
+profile, and an AppImage can't use the second because it's mounted without setuid, so without the flag the app
+doesn't start at all.
+
+The flag turns off that operating-system confinement only. The page in the window still has no Node.js access, runs
+with context isolation, loads scripts only from the app itself, can't navigate away, and reaches the main process
+only through the fixed set of calls in its preload script, each checked against its sender.
+
+If your system can run the sandbox (an AppArmor profile for the AppImage, or unprivileged user namespaces allowed),
+edit `~/.local/share/applications/caboose.desktop`: remove `--no-sandbox`, and remove the `X-Caboose-Written=true`
+line so Caboose leaves your copy alone.
