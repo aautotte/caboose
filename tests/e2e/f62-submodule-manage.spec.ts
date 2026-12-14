@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { dialog, gitIn, launch, makeRepo, seed, type Harness } from './harness'
+import { commitRow, dialog, gitIn, launch, makeRepo, seed, type Harness } from './harness'
 
 let h: Harness
 const repo = join(seed, 'submgr')
@@ -129,6 +129,10 @@ test('F62-H6: adding one in the same folder again gets a new name; a submodule t
   expect(stagedModules('submodule.libs/a-2.branch')).toBe('main')
   expect(existsSync(join(repo, 'libs', 'a', 'a.txt'))).toBe(true)
   h.git(repo, 'commit', '-q', '-m', 'Add libs/a again')
+  // Seeing that commit, the app sets up any submodule it brings in that isn't set up. Wait until it has: a watcher
+  // slow to report it (macOS) had the app set libs/a up again after its local copy was removed below.
+  await refocus()
+  await expect(commitRow(h.page, 'Add libs/a again')).toBeVisible()
 
   await pick(row('libs/a'), 'Remove local copy…')
   await dialog(h.page).getByRole('button', { name: 'Remove local copy' }).click()
