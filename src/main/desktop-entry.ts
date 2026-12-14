@@ -2,7 +2,7 @@
 // file whose name matches the window's app id, not from the window: Wayland has no window icon for them to read. An
 // AppImage installs nothing, so Caboose showed a generic icon. When it runs from an AppImage it writes its own entry
 // and icons into the user's data folder, and rewrites them when the AppImage has moved.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -13,19 +13,29 @@ const SIZES = [16, 24, 32, 48, 64, 128, 256, 512]
 /** Marks an entry Caboose wrote, so one the user (or an AppImage manager) made is never overwritten. */
 const MARK = 'X-Caboose-Written=true'
 
-/** Quotes a path for a .desktop Exec line (the spec's double-quote rules). */
-function quoteExec(path: string): string {
-  return `"${path.replace(/[\\"`$]/g, (c) => `\\${c}`)}"`
+/**
+ * Writes a path as one argument of a .desktop Exec line. The spec stacks three rules: inside double quotes, \, ", ` and
+ * $ take a backslash; a literal % is written %% so it isn't read as a field code; and the key's value is a string, whose
+ * own escaping doubles every backslash again. A path with a control character (a line break above all) can't be written
+ * at all, so it gives null.
+ */
+function quoteExec(path: string): string | null {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are exactly what this rejects.
+  if (/[\u0000-\u001f\u007f]/.test(path)) return null
+  const quoted = path.replace(/[\\"`$]/g, (c) => `\\${c}`).replace(/%/g, '%%')
+  return `"${quoted.replace(/\\/g, '\\\\')}"`
 }
 
-/** The .desktop entry that starts the AppImage at `appImage`. */
-export function desktopEntry(appImage: string, comment: string): string {
+/** The .desktop entry that starts the AppImage at `appImage`, or null when its path can't go in an Exec line. */
+export function desktopEntry(appImage: string, comment: string): string | null {
+  const exec = quoteExec(appImage)
+  if (exec === null) return null
   return [
     '[Desktop Entry]',
     'Type=Application',
     'Name=Caboose',
     `Comment=${comment}`,
-    `Exec=${quoteExec(appImage)} --no-sandbox %U`,
+    `Exec=${exec} --no-sandbox %U`,
     `Icon=${ICON_NAME}`,
     'Terminal=false',
     'Categories=Development;RevisionControl;',
@@ -48,6 +58,8 @@ export function installDesktopEntry(iconDir: string, comment: string, env: NodeJ
     const file = join(apps, DESKTOP_FILE)
     const old = existsSync(file) ? readFileSync(file, 'utf8') : null
     if (old !== null && !old.includes(MARK)) return
+    const entry = desktopEntry(appImage, comment)
+    if (entry === null) return
     for (const size of SIZES) {
       const src = join(iconDir, `${size}x${size}.png`)
       if (!existsSync(src)) continue
@@ -58,10 +70,14 @@ export function installDesktopEntry(iconDir: string, comment: string, env: NodeJ
       mkdirSync(dir, { recursive: true })
       writeFileSync(dest, png)
     }
-    const entry = desktopEntry(appImage, comment)
     if (old === entry) return
     mkdirSync(apps, { recursive: true })
-    writeFileSync(file, entry)
+    // Written beside it and renamed over, so a start killed mid-write leaves the old entry or the new one, never a
+    // truncated file without MARK that every later start would take for the user's and leave broken. The temp name
+    // doesn't end in .desktop, so launchers watching the folder ignore it.
+    const tmp = `${file}.${process.pid}.tmp`
+    writeFileSync(tmp, entry)
+    renameSync(tmp, file)
   } catch (e) {
     console.warn('Could not install the desktop entry:', e instanceof Error ? e.message : e)
   }
