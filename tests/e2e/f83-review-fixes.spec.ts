@@ -65,27 +65,47 @@ test('F83-H1: a branch picked in the panel whose commit is off screen comes to t
   expect(await scrollTop()).toBe(0)
 })
 
+/** The number of the lowest "Step n" row wholly in view: which one depends on the window's height. */
+const lowestInView = (): Promise<number> =>
+  grid(h.page).evaluate((el) => {
+    const bottom = el.getBoundingClientRect().top + el.clientHeight
+    const shown = [...el.querySelectorAll('[role="row"][aria-label^="Step "]')]
+      .filter((r) => r.getBoundingClientRect().bottom <= bottom)
+      .map((r) => Number.parseInt(r.getAttribute('aria-label')!.slice(5), 10))
+    return Math.min(...shown)
+  })
+const step = (n: number) => commitRow(h.page, `Step ${n},`)
+
 test('F83-H2: clicking a row, and arrow keys, leave the list where it is', async () => {
   await grid(h.page).evaluate((el) => (el.scrollTop = 0))
-  // Near the bottom of the view.
-  await commitRow(h.page, 'Step 63').click()
-  await expect(commitRow(h.page, 'Step 63')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(scrollTop).toBe(0)
+  // Near the bottom of the view, with the row below it in view too: the window is shorter on some runners.
+  const low = await lowestInView()
+  await step(low + 1).click()
+  await expect(step(low + 1)).toHaveAttribute('aria-selected', 'true')
   expect(await scrollTop()).toBe(0)
   await h.page.keyboard.press('ArrowUp')
-  await expect(commitRow(h.page, 'Step 64')).toHaveAttribute('aria-selected', 'true')
+  await expect(step(low + 2)).toHaveAttribute('aria-selected', 'true')
   await h.page.keyboard.press('ArrowDown')
   await h.page.keyboard.press('ArrowDown')
-  await expect(commitRow(h.page, 'Step 62')).toHaveAttribute('aria-selected', 'true')
+  await expect(step(low)).toHaveAttribute('aria-selected', 'true')
   expect(await scrollTop()).toBe(0)
 })
 
 test('F83-H3: double-clicking a row near the bottom checks out that row’s branch', async () => {
   await grid(h.page).evaluate((el) => (el.scrollTop = 0))
-  const row = commitRow(h.page, 'Step 62')
-  await expect(row).toBeInViewport()
+  const row = step(62)
+  // Brought just up to the bottom of the view, if a short window has it below.
+  await grid(h.page).evaluate((el) => {
+    const r = el.querySelector('[role="row"][aria-label^="Step 62,"]')!.getBoundingClientRect()
+    el.scrollTop += Math.max(0, Math.ceil(r.bottom - (el.getBoundingClientRect().top + el.clientHeight)))
+  })
+  // Wholly in view top to bottom (its width runs past the list's, which scrolls sideways).
+  expect(await lowestInView()).toBeLessThanOrEqual(62)
+  const top = await scrollTop()
   await row.dblclick()
   await expect.poll(head).toBe('near')
-  expect(await scrollTop()).toBe(0)
+  expect(await scrollTop()).toBe(top)
   h.git(repo, 'switch', '-q', 'main')
   await expect(local('main')).toHaveAttribute('aria-current', 'true')
 })
@@ -126,7 +146,9 @@ test('F83-H5: an untracked file in the way says to move it, not to commit it', a
 test('F83-H6: with nothing in the way it switches as before, and Undo goes back', async () => {
   h.git(repo, 'clean', '-qf')
   await h.page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await createBranchAt('Step 40', 'mid')
+  // A row near the bottom, with the list there: the list only draws the rows near what's in view.
+  await grid(h.page).evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await createBranchAt('Step 5,', 'mid')
   await expect(toasts()).toContainText('Created and switched to mid')
   await expect.poll(head).toBe('mid')
   await h.page
@@ -135,7 +157,7 @@ test('F83-H6: with nothing in the way it switches as before, and Undo goes back'
     .click()
   await expect.poll(head).toBe('main')
   // A name that's taken is still refused in the dialog, before anything runs.
-  await commitRow(h.page, 'Step 40').click({ button: 'right' })
+  await commitRow(h.page, 'Step 5,').click({ button: 'right' })
   await h.page.getByRole('menuitem', { name: 'Create branch here…' }).click()
   await dialog(h.page).getByLabel('Branch name').fill('mid')
   await expect(dialog(h.page)).toContainText('A branch with that name already exists.')

@@ -14,12 +14,21 @@ export type MenuEntry =
   | { type: 'separator' }
   | { type: 'sub'; label: string; icon?: ReactNode; items: MenuEntry[] }
 
-const menuPanel = 'z-(--gc-z-dropdown) min-w-50 rounded-md border border-border bg-surface-raised p-1 shadow-pop'
+type MenuParts = typeof RMenu | typeof RContext
+
+const menuPanel = 'z-(--gc-z-dropdown) min-w-50 overflow-y-auto rounded-md border border-border bg-surface-raised p-1 shadow-pop'
+/**
+ * A menu taller than the room the window has (a short window, a long commit menu) scrolls instead of running off its
+ * edge, where its last items couldn't be reached. Radix measures that room under a different name for each kind.
+ */
+const panelFor = (P: MenuParts): string =>
+  cn(
+    menuPanel,
+    P === RMenu ? 'max-h-(--radix-dropdown-menu-content-available-height)' : 'max-h-(--radix-context-menu-content-available-height)'
+  )
 const menuItem =
   'flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-base outline-none select-none ' +
   'data-highlighted:bg-row-selected data-disabled:text-disabled data-[state=open]:bg-row-selected'
-
-type MenuParts = typeof RMenu | typeof RContext
 
 function renderEntries(P: MenuParts, entries: MenuEntry[]): ReactNode {
   return entries.map((e, i) => {
@@ -35,7 +44,7 @@ function renderEntries(P: MenuParts, entries: MenuEntry[]): ReactNode {
             </span>
           </P.SubTrigger>
           <P.Portal>
-            <P.SubContent className={menuPanel} sideOffset={4}>
+            <P.SubContent className={panelFor(P)} sideOffset={4}>
               {renderEntries(P, e.items)}
             </P.SubContent>
           </P.Portal>
@@ -64,7 +73,7 @@ export function DropdownMenu({ trigger, items }: { trigger: ReactNode; items: Me
     <RMenu.Root>
       <RMenu.Trigger asChild>{trigger}</RMenu.Trigger>
       <RMenu.Portal>
-        <RMenu.Content className={menuPanel} sideOffset={4} align="start" onCloseAutoFocus={unlessDialogOpened}>
+        <RMenu.Content className={panelFor(RMenu)} sideOffset={4} align="start" onCloseAutoFocus={unlessDialogOpened}>
           {renderEntries(RMenu, items)}
         </RMenu.Content>
       </RMenu.Portal>
@@ -77,7 +86,7 @@ export function ContextMenu({ children, items }: { children: ReactNode; items: M
     <RContext.Root>
       <RContext.Trigger asChild>{children}</RContext.Trigger>
       <RContext.Portal>
-        <RContext.Content className={menuPanel} onCloseAutoFocus={unlessDialogOpened}>
+        <RContext.Content className={panelFor(RContext)} onCloseAutoFocus={unlessDialogOpened}>
           {renderEntries(RContext, items)}
         </RContext.Content>
       </RContext.Portal>
@@ -114,7 +123,7 @@ export function SharedContextMenu({ children }: { children: ReactNode }): React.
           {children}
         </RContext.Trigger>
         <RContext.Portal>
-          <RContext.Content className={menuPanel} onCloseAutoFocus={unlessDialogOpened}>
+          <RContext.Content className={panelFor(RContext)} onCloseAutoFocus={unlessDialogOpened}>
             {items ? renderEntries(RContext, items()) : null}
           </RContext.Content>
         </RContext.Portal>
@@ -170,9 +179,11 @@ export function Dialog({
               field.focus()
             }
           }}
-          className="fixed top-1/2 left-1/2 z-(--gc-z-modal) w-(--gc-modal-w) max-w-[calc(100vw-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-surface-raised p-5 shadow-modal"
+          // In a window too short for it, the title and buttons stay put and what's between them scrolls: centred
+          // and taller than the window, its buttons were off screen.
+          className="fixed top-1/2 left-1/2 z-(--gc-z-modal) flex max-h-[calc(100vh-(--spacing(8)))] w-(--gc-modal-w) max-w-[calc(100vw-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg bg-surface-raised p-5 shadow-modal"
         >
-          <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="mb-4 flex shrink-0 items-start justify-between gap-4">
             <RDialog.Title className="text-lg text-text">{title}</RDialog.Title>
             <RDialog.Close
               aria-label="Close"
@@ -181,13 +192,14 @@ export function Dialog({
               <X size={14} />
             </RDialog.Close>
           </div>
-          <div className="flex flex-col gap-3">{children}</div>
+          {/* -m-1 p-1: room for the focus rings of fields at its edges, which the scrolling would clip. */}
+          <div className="-m-1 flex min-h-0 flex-col gap-3 overflow-y-auto p-1">{children}</div>
           {error ? (
-            <p role="alert" className="mt-3 text-base text-danger">
+            <p role="alert" className="mt-3 shrink-0 text-base text-danger">
               {error}
             </p>
           ) : null}
-          <div className="mt-5 flex justify-end gap-2">{footer}</div>
+          <div className="mt-5 flex shrink-0 justify-end gap-2">{footer}</div>
         </RDialog.Content>
       </RDialog.Portal>
     </RDialog.Root>
