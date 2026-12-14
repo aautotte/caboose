@@ -35,6 +35,10 @@ export function desktopEntry(appImage: string, comment: string): string | null {
     'Type=Application',
     'Name=Caboose',
     `Comment=${comment}`,
+    // --no-sandbox turns off Chromium's process sandbox, and has to: an AppImage can't start with it on many distros.
+    // Chromium sandboxes through a user namespace or a setuid chrome-sandbox helper. Ubuntu 23.10 and later block
+    // unprivileged user namespaces for apps without an AppArmor profile, and an AppImage is mounted nosuid, so neither
+    // works and Electron aborts at start. The window keeps its other protections (see SECURITY.md).
     `Exec=${exec} --no-sandbox %U`,
     `Icon=${ICON_NAME}`,
     'Terminal=false',
