@@ -147,6 +147,9 @@ export interface AxeIssue {
  */
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 export async function axe(page: Page): Promise<AxeIssue[]> {
+  // A control that was just enabled fades from the disabled colours: measured mid-fade, its contrast fails. Wait
+  // for colour transitions to end. Looping animations, like a spinner, never end and don't change contrast.
+  await page.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition) || a.playState !== 'running'))
   await page.evaluate(axeSource)
   const violations = (await page.evaluate(async () => {
     const w = window as unknown as { axe: { run: (ctx: Document, opts: unknown) => Promise<{ violations: unknown[] }> } }
