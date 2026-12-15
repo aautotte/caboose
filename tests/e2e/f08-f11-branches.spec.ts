@@ -266,7 +266,9 @@ test('F09-E4 a branch folded into “+N” on a shared commit can still be merge
   await row.getByRole('button', { name: /more on this commit: .*topic/ }).click()
   await h.page.getByRole('menuitem', { name: 'topic', exact: true }).click()
   await h.page.getByRole('menuitem', { name: 'Merge topic into main', exact: true }).click()
-  await expect.poll(() => existsSync(join(repo, 'topic.txt'))).toBe(true)
+  // Until the merge commit: git writes topic.txt before it, and F09-E3 next reads HEAD.
+  await expect.poll(h.gitOr(repo, 'branch', '--merged', 'HEAD', '--list', 'topic')).toContain('topic')
+  expect(existsSync(join(repo, 'topic.txt'))).toBe(true)
 })
 
 test('F09-E3 a merge that would overwrite local changes changes nothing', async () => {
